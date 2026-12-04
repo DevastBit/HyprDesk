@@ -33,3 +33,6 @@ noctalia msg panel-toggle devastbit/hyprdesk:dashboard
 ```
 
 Add the HyprDesk shortcut from Noctalia's Control Center shortcuts settings.
+
+
+Before opening a detailed GTK tool, the panel reads the active Noctalia palette through the plugin API and synchronizes it with HyprDesk. All GTK tools share the same Noctalia-derived CSS theme, including the current light/dark mode, surface colors, text, accent, hover, outline and error colors.

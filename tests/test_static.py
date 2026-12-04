@@ -77,8 +77,9 @@ keybind_cli = Path("hyprdesk").read_text()
 assert keybind_manifest["enabled_by_default"] is False
 assert '_run_hyprctl("binds", "-j")' in keybind_backend
 assert "BEGIN_MARKER" in keybind_backend and "END_MARKER" in keybind_backend
-assert "hl.unbind(item.key)" in keybind_backend
-assert "hl.bind(item.key" in keybind_backend
+assert 'lines.append(f"{indent}hl.unbind({unbind})")' in keybind_backend
+assert 'lines.append(f"{indent}hl.bind({key}, {expression}{flag_table})")' in keybind_backend
+assert "scan_lua_keybinds" in keybind_backend
 assert "add_keybind" in keybind_gui and "update_keybind" in keybind_gui
 assert "delete_keybind" in keybind_gui and "Gtk.SearchEntry" in keybind_gui
 assert 'label="Capture"' in keybind_gui and "capture_shortcut" in keybind_gui

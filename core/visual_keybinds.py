@@ -273,6 +273,8 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         raise ModuleError(f"Shortcut already managed by HyprDesk: {validated['key']}")
     active = _active_binds()
     collisions = [bind for bind in active if str(bind.get("key", "")).upper() == validated["key"]]
+    if allow_conflict and any(str(bind.get("submap", "")) for bind in collisions):
+        raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
     if collisions and not allow_conflict:
         raise ModuleError(
             f"Shortcut conflicts with an existing Hyprland binding ({collisions[0].get('dispatcher', 'unknown')}). "
@@ -309,6 +311,8 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
             and str(bind.get("key", "")).upper() == previous["key"]
         )
     ]
+    if allow_conflict and any(str(bind.get("submap", "")) for bind in collisions):
+        raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
     if collisions and not allow_conflict:
         raise ModuleError("Shortcut conflicts with an existing Hyprland binding; confirm an override to continue")
     items[index] = validated

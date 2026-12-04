@@ -510,7 +510,11 @@ def _active_binds() -> list[dict[str, Any]]:
     for index, bind in enumerate(data):
         if not isinstance(bind, dict):
             continue
-        raw_key = str(bind.get("key", ""))
+        raw_key = str(bind.get("key", "") or "")
+        if not raw_key and bind.get("keycode") is not None:
+            raw_key = f"code:{bind.get('keycode')}"
+        if not raw_key and bind.get("catchall"):
+            raw_key = "catchall"
         mask = bind.get("modmask", 0)
         modifiers = []
         if isinstance(mask, int):

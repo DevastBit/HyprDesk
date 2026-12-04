@@ -206,7 +206,7 @@ def list_keybinds() -> list[dict[str, Any]]:
     return active + managed
 
 
-def add_keybind(item: dict[str, Any]) -> None:
+def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
     validated = _validate(item)
     items = _load_managed()
     if any(existing["id"] == validated["id"] for existing in items):
@@ -215,10 +215,10 @@ def add_keybind(item: dict[str, Any]) -> None:
         raise ModuleError(f"Shortcut already managed by HyprDesk: {validated['key']}")
     active = _active_binds()
     collisions = [bind for bind in active if str(bind.get("key", "")).upper() == validated["key"]]
-    if collisions:
+    if collisions and not allow_conflict:
         raise ModuleError(
             f"Shortcut conflicts with an existing Hyprland binding ({collisions[0].get('dispatcher', 'unknown')}). "
-            "Remove or change the original binding before adding this shortcut."
+            "Use the explicit override option to shadow it without editing the original config."
         )
     items.append(validated)
     _save_managed(items)
@@ -233,7 +233,7 @@ def add_keybind(item: dict[str, Any]) -> None:
             raise
 
 
-def update_keybind(bind_id: str, item: dict[str, Any]) -> None:
+def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = False) -> None:
     validated = _validate({**item, "id": bind_id})
     items = _load_managed()
     index = next((i for i, current in enumerate(items) if current["id"] == bind_id), None)
@@ -251,8 +251,8 @@ def update_keybind(bind_id: str, item: dict[str, Any]) -> None:
             and str(bind.get("key", "")).upper() == previous["key"]
         )
     ]
-    if collisions:
-        raise ModuleError("Shortcut conflicts with an existing Hyprland binding")
+    if collisions and not allow_conflict:
+        raise ModuleError("Shortcut conflicts with an existing Hyprland binding; confirm an override to continue")
     items[index] = validated
     _save_managed(items)
     atomic_write(GENERATED_FILE, _render(items))

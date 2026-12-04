@@ -215,6 +215,7 @@ def main() -> int:
                         if not self.confirm_override():
                             dialog.destroy()
                             return
+                        values["replaces_key"] = item["key"]
                         add_keybind(values, allow_conflict=True)
                     else:
                         add_keybind(values)

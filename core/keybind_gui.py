@@ -142,16 +142,17 @@ def main() -> int:
 
         def selection_changed(self, _selection):
             item = self.selected()
-            editable = bool(item and item["managed"])
+            editable = item is not None
             self.edit_button.set_sensitive(editable)
-            self.remove_button.set_sensitive(editable)
+            self.edit_button.set_label("Edit" if item and item["managed"] else "Override")
+            self.remove_button.set_sensitive(bool(item and item["managed"]))
 
         def add_dialog(self, _button):
             self.show_editor(None)
 
         def edit_selected(self, _button):
             item = self.selected()
-            if item and item["managed"]:
+            if item:
                 self.show_editor(item)
 
         def show_editor(self, item):
@@ -181,7 +182,9 @@ def main() -> int:
                 entry.set_placeholder_text(placeholder)
                 if item and key in item:
                     entry.set_text(str(item[key]))
-                if item and key == "id":
+                if item and key == "id" and not item["managed"]:
+                    entry.set_text("override-" + str(item["id"]))
+                if item and key == "id" and item["managed"]:
                     entry.set_sensitive(False)
                 fields[key] = entry
                 area.pack_start(entry, False, False, 0)
@@ -193,8 +196,17 @@ def main() -> int:
             if dialog.run() == Gtk.ResponseType.OK:
                 values = {key: widget.get_text() for key, widget in fields.items()}
                 try:
-                    if item:
-                        update_keybind(item["id"], values)
+                    if item and item["managed"]:
+                        allow_conflict = item["key"] != values["key"]
+                        if allow_conflict and not self.confirm_override():
+                            dialog.destroy()
+                            return
+                        update_keybind(item["id"], values, allow_conflict=allow_conflict)
+                    elif item:
+                        if not self.confirm_override():
+                            dialog.destroy()
+                            return
+                        add_keybind(values, allow_conflict=True)
                     else:
                         add_keybind(values)
                     self.status.set_text("Shortcut saved and Hyprland reloaded.")
@@ -202,6 +214,22 @@ def main() -> int:
                 except (ModuleError, ValueError) as error:
                     self.show_error("Could not save shortcut", error)
             dialog.destroy()
+
+        def confirm_override(self):
+            dialog = Gtk.MessageDialog(
+                transient_for=self, flags=Gtk.DialogFlags.MODAL,
+                message_type=Gtk.MessageType.WARNING,
+                buttons=Gtk.ButtonsType.NONE,
+                text="Override an existing Hyprland shortcut?",
+            )
+            dialog.format_secondary_text(
+                "HyprDesk will unbind this shortcut after your normal config loads, then install the new action. Your original config is not edited; deleting or disabling the HyprDesk override restores the original shortcut."
+            )
+            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Override", Gtk.ResponseType.OK)
+            accepted = dialog.run() == Gtk.ResponseType.OK
+            dialog.destroy()
+            return accepted
 
         def delete_selected(self, _button):
             item = self.selected()
@@ -214,7 +242,7 @@ def main() -> int:
                 text="Delete this HyprDesk shortcut?",
             )
             dialog.format_secondary_text(
-                "Only the selected HyprDesk-managed shortcut will be removed. Other Hyprland config files are not modified."
+                "Only the selected HyprDesk-managed shortcut will be removed. If it overrides an existing shortcut, the original binding is restored on reload."
             )
             dialog.add_button("Delete", Gtk.ResponseType.OK)
             if dialog.run() == Gtk.ResponseType.OK:

@@ -51,7 +51,7 @@ def main() -> int:
             self.search.connect("search-changed", lambda *_: self.filter_rows())
             outer.pack_start(self.search, False, False, 0)
 
-            self.store = Gtk.ListStore(str, str, str, str, str, str, str, bool, str, str, str)
+            self.store = Gtk.ListStore(str, str, str, str, str, str, str, bool, str, str)
             self.tree = Gtk.TreeView(model=self.store)
             for title_text, index, width in (
                 ("Shortcut", 0, 180), ("What it does", 1, 240),

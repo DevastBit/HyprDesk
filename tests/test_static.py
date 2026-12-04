@@ -162,3 +162,19 @@ assert '"hyprdesk", "utilities"' in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/panel.luau"
 ).read_text()
 print("Desktop Utilities checks passed.")
+
+
+gtk_theme_source = Path("core/gtk_theme.py").read_text()
+assert "save_noctalia_palette" in gtk_theme_source
+assert "apply_noctalia_theme" in gtk_theme_source
+assert "noctalia-palette.json" in gtk_theme_source
+assert "noctalia.getColor(\"surface\")" in dashboard_panel
+assert '"hyprdesk", "theme", "sync", "--palette-json"' in dashboard_panel
+for gui_path in (
+    "core/settings_gui.py",
+    "core/keybind_gui.py",
+    "core/window_workspace_gui.py",
+    "core/desktop_utilities_gui.py",
+):
+    gui_source = Path(gui_path).read_text()
+    assert "apply_noctalia_theme(Gtk, Gdk)" in gui_source

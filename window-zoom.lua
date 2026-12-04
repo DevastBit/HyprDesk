@@ -128,7 +128,9 @@ end
 
 hl.unbind("ALT + TAB")
 hl.unbind("ALT + SHIFT + TAB")
-hl.unbind(RESTORE_KEYBIND)
+for _, keybind in ipairs({"SUPER + M", "SUPER + SHIFT + M", "SUPER + ALT + M"}) do
+    hl.unbind(keybind)
+end
 
 hl.bind("ALT + TAB", function() open_switcher(false) end)
 hl.bind("ALT + SHIFT + TAB", function() open_switcher(true) end)

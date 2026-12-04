@@ -224,9 +224,15 @@ def _active_binds() -> list[dict[str, Any]]:
     return result
 
 
+def integration_installed() -> bool:
+    return MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8")
+
+
 def list_keybinds() -> list[dict[str, Any]]:
+    installed = integration_installed()
     managed = [
-        {**item, "source": "HyprDesk", "managed": True, "submap": ""}
+        {**item, "source": "HyprDesk" if installed else "HyprDesk (inactive)",
+         "managed": True, "submap": "", "active": installed}
         for item in _load_managed()
     ]
     active = _active_binds()
@@ -286,7 +292,7 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
     items[index] = validated
     _save_managed(items)
     atomic_write(GENERATED_FILE, _render(items))
-    installed = MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8")
+    installed = integration_installed()
     if installed:
         try:
             _run_hyprctl("reload")

@@ -9,6 +9,7 @@ from visual_keybinds import (
     list_keybinds,
     update_keybind,
     integration_installed,
+    describe_binding,
 )
 
 
@@ -50,11 +51,11 @@ def main() -> int:
             self.search.connect("search-changed", lambda *_: self.filter_rows())
             outer.pack_start(self.search, False, False, 0)
 
-            self.store = Gtk.ListStore(str, str, str, str, str, str, str, bool, str)
+            self.store = Gtk.ListStore(str, str, str, str, str, str, str, bool, str, str, str)
             self.tree = Gtk.TreeView(model=self.store)
             for title_text, index, width in (
-                ("Shortcut", 0, 180), ("Action", 1, 160),
-                ("Arguments", 2, 240), ("Description", 3, 220),
+                ("Shortcut", 0, 180), ("What it does", 1, 240),
+                ("Dispatcher / arguments", 2, 260), ("Description", 3, 220),
                 ("Source", 4, 100), ("Submap", 5, 100), ("Status", 6, 130),
             ):
                 renderer = Gtk.CellRendererText()
@@ -97,10 +98,14 @@ def main() -> int:
             query = self.search.get_text().casefold().strip()
             self.store.clear()
             for item in self.rows:
+                action, details = describe_binding(
+                    item.get("dispatcher", ""), item.get("args", ""), item.get("description", "")
+                )
+                command = item.get("dispatcher", "") + ((" " + item.get("args", "")) if item.get("args", "") else "")
                 values = [
                     item.get("key", ""),
-                    item.get("dispatcher", ""),
-                    item.get("args", ""),
+                    action,
+                    command,
                     item.get("description", ""),
                     item.get("source", ""),
                     item.get("submap", ""),
@@ -112,6 +117,7 @@ def main() -> int:
                     ),
                     bool(item.get("managed")),
                     item.get("id", ""),
+                    details,
                 ]
                 searchable = " ".join(str(value) for value in values[:7]).casefold()
                 if not query or query in searchable:
@@ -131,6 +137,8 @@ def main() -> int:
                 "status": model.get_value(iterator, 6),
                 "managed": model.get_value(iterator, 7),
                 "id": model.get_value(iterator, 8),
+                "details": model.get_value(iterator, 9),
+                "action": model.get_value(iterator, 1),
             }
 
         def selection_changed(self, _selection):
@@ -139,6 +147,10 @@ def main() -> int:
             self.edit_button.set_sensitive(editable)
             self.edit_button.set_label("Edit" if item and item["managed"] else "Override")
             self.remove_button.set_sensitive(bool(item and item["managed"]))
+            if item:
+                self.status.set_text(item["action"] + " — " + item["details"])
+            else:
+                self.status.set_text("Select a shortcut to see what it does. Active Hyprland shortcuts are read-only; HyprDesk shortcuts can be edited.")
 
         def add_dialog(self, _button):
             self.show_editor(None)

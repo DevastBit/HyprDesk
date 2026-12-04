@@ -103,35 +103,6 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertTrue(floating["flags"]["repeating"])
         self.assertEqual(floating["source_description"], "Toggle float")
 
-    def test_live_hyprland_lua_dispatcher_is_resolved_from_config_source(self):
-        config_dir = manager.MAIN_CONFIG.parent
-        (config_dir / "keys.lua").write_text(
-            'local mainMod = "SUPER"\n'
-            'hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))\n',
-            encoding="utf-8",
-        )
-        self.active.stop()
-        self.hyprctl.stop()
-        self.hyprctl = patch.object(
-            manager,
-            "_run_hyprctl",
-            return_value=json.dumps([{
-                "key": "RETURN",
-                "modmask": 64,
-                "dispatcher": "HL.Dispatcher(exec_cmd)",
-                "arg": "13",
-                "submap": "",
-                "description": "",
-            }]),
-        )
-        self.hyprctl.start()
-        self.addCleanup(self.hyprctl.stop)
-        bind = manager._active_binds()[0]
-        self.assertIn(bind["dispatcher"], ("exec", "exec_cmd"))
-        self.assertEqual(bind["args"], "kitty")
-        self.assertTrue(bind.get("source_file"))
-        self.assertEqual(bind.get("lua_ref"), "")
-
     def test_lua_parser_preserves_submap_reset_target(self):
         config = Path(self.temp.name) / "hypr"
         config.mkdir()

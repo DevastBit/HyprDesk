@@ -49,6 +49,11 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn('key = "SUPER + RETURN"', generated)
         self.assertIn("hyprctl dispatch exec kitty", generated)
 
+    def test_modifier_order_is_canonicalized(self):
+        manager.add_keybind(self.item(key="SUPER + SHIFT + RETURN"))
+        saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(saved[0]["key"], "SHIFT + SUPER + RETURN")
+
     def test_duplicate_id_and_key_are_rejected(self):
         manager.add_keybind(self.item())
         with self.assertRaises(ModuleError):

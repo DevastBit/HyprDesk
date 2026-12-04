@@ -696,6 +696,10 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
     ]
     if any(str(bind.get("submap", "")) for bind in [*collisions, *replaced]) and not promoted:
         raise ModuleError("Submap shortcut could not be migrated safely.")
+    if validated["replaces_key"] and len(replaced) > 1 and not promoted:
+        raise ModuleError(
+            "This key triggers multiple source actions. Rebuild them together in one custom Lua callback before overriding."
+        )
     if collisions and not allow_conflict:
         raise ModuleError(
             f"Shortcut conflicts with an existing Hyprland binding ({collisions[0].get('dispatcher', 'unknown')}). "

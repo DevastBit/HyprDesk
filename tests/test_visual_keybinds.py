@@ -113,11 +113,14 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn("SUPER + RETURN", manager.GENERATED_FILE.read_text(encoding="utf-8"))
 
     def test_install_and_uninstall_only_touch_marked_import(self):
+        manager.MAIN_CONFIG.chmod(0o640)
         manager.install()
+        self.assertEqual(manager.MAIN_CONFIG.stat().st_mode & 0o777, 0o640)
         content = manager.MAIN_CONFIG.read_text(encoding="utf-8")
         self.assertIn(manager.BEGIN_MARKER, content)
         self.assertIn(str(manager.GENERATED_FILE), content)
         manager.uninstall()
+        self.assertEqual(manager.MAIN_CONFIG.stat().st_mode & 0o777, 0o640)
         content = manager.MAIN_CONFIG.read_text(encoding="utf-8")
         self.assertNotIn(manager.BEGIN_MARKER, content)
         self.assertIn("local hl = require", content)

@@ -68,6 +68,10 @@ render = function()
             quickButton("Theme mode", "theme-mode-toggle"),
             quickButton("Appearance", "settings-open", "theme"),
             quickButton("Control Center", "panel-toggle", "control-center"),
+        }),
+        ui.row({ gap = 6 }, {
+            quickButton("Clipboard history", "panel-toggle", "clipboard"),
+            quickButton("Screenshot region", "screenshot-region"),
         }),        }),
     }))
 

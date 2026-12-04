@@ -364,6 +364,7 @@ def main() -> int:
                             return
                         update_keybind(item["id"], values, allow_conflict=allow_conflict)
                     elif item:
+                        values["source_submap"] = item.get("submap", "")
                         if not self.confirm_override():
                             dialog.destroy()
                             return

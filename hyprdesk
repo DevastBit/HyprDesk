@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import sys
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve()
+if SCRIPT.parent.name == "bin" and (Path.home() / ".local/share/hyprdesk/core").is_dir():
+    ROOT = Path.home() / ".local/share/hyprdesk"
+else:
+    ROOT = SCRIPT.parent
+
+sys.path.insert(0, str(ROOT / "core"))
+from module_manager import ModuleManager, ModuleError, open_editor  # noqa: E402
+
+
+def parser() -> argparse.ArgumentParser:
+    cli = argparse.ArgumentParser(prog="hyprdesk", description="Manage the HyprDesk tool suite.")
+    sub = cli.add_subparsers(dest="command", required=True)
+    sub.add_parser("install", help="Enable modules marked for default installation.")
+    sub.add_parser("settings", help="Open the graphical settings window.")
+    sub.add_parser("list", help="List registered modules.")
+    module = sub.add_parser("module", help="Manage individual modules.")
+    actions = module.add_subparsers(dest="module_action", required=True)
+    actions.add_parser("list", help="List modules and their status.")
+    for action in ("enable", "disable", "configure"):
+        command = actions.add_parser(action)
+        command.add_argument("module_id")
+    config = sub.add_parser("configure", help="Open global settings.")
+    config.add_argument("module_id", nargs="?")
+    return cli
+
+
+def install_manager() -> None:
+    home = Path.home()
+    data = home / ".local/share/hyprdesk"
+    binary = home / ".local/bin/hyprdesk"
+    if ROOT.resolve() != data.resolve():
+        data.mkdir(parents=True, exist_ok=True)
+        for directory in ("core", "modules", "settings"):
+            source = ROOT / directory
+            if source.exists():
+                target = data / directory
+                if target.exists():
+                    shutil.rmtree(target)
+                shutil.copytree(source, target)
+        shutil.copy2(ROOT / "hyprdesk", binary)
+        binary.parent.mkdir(parents=True, exist_ok=True)
+        os.chmod(binary, 0o755)
+    print("HyprDesk manager installed. Ensure ~/.local/bin is in PATH.")
+
+
+def main() -> int:
+    args = parser().parse_args()
+    manager = ModuleManager(ROOT)
+    try:
+        if args.command == "install":
+            install_manager()
+            manager.install_all()
+        elif args.command in ("list",):
+            args.command = "module"
+            args.module_action = "list"
+        if args.command == "settings":
+            from settings_gui import main as gui_main
+            return gui_main(ROOT)
+        if args.command == "configure":
+            open_editor(manager.configure(args.module_id))
+        elif args.command == "module":
+            if args.module_action == "list":
+                for module_id, info in manager.status().items():
+                    status = "enabled" if info["enabled"] else "disabled"
+                    print(f"{module_id:24} {status:8} {info['name']}")
+            elif args.module_action == "enable":
+                manager.enable(args.module_id)
+                print(f"Enabled: {args.module_id}")
+            elif args.module_action == "disable":
+                manager.disable(args.module_id)
+                print(f"Disabled: {args.module_id}")
+            elif args.module_action == "configure":
+                open_editor(manager.configure(args.module_id))
+        return 0
+    except ModuleError as error:
+        print(f"hyprdesk: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

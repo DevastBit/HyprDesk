@@ -102,10 +102,11 @@ A native GTK editor for Hyprland shortcuts, also launchable from the Noctalia Hy
 
 - Lists active keybinds reported by `hyprctl binds -j`, including modifier, dispatcher, arguments, submap and description when exposed by Hyprland.
 - Adds, edits and deletes HyprDesk-managed shortcuts with a visual form.
+- Lets you select an existing active shortcut and create a confirmed HyprDesk override for it. The original Lua config is not rewritten; removing the override restores the original binding on reload.
 - Searches the live list and flags collisions with managed shortcuts.
 - Uses a dedicated generated Lua file and a clearly marked import in `hyprland.lua`; it never rewrites unrelated user keybind declarations or imported configuration files.
 - Changes are written atomically and trigger a Hyprland reload; failed reloads restore the previous managed data.
-- Existing user-defined bindings are shown read-only. The editor does not guess how to rewrite arbitrary Lua callback bodies. A shortcut that conflicts with an existing binding must first be changed in its original source.
+- Existing user-defined bindings are never rewritten in place. They can be overridden from the editor after an explicit confirmation; the original definition is preserved and returns when the override is deleted or the module is disabled. Arbitrary Lua callback bodies remain source-preserved.
 - No daemon, polling process or third-party keybind manager is required.
 
 Enable the module from HyprDesk Settings or the dashboard, then open the editor with `hyprdesk keybinds`. The module is disabled by default because enabling it adds a marked import to the user's Hyprland Lua config. Disable it to remove only that import and its generated file.
@@ -115,6 +116,7 @@ CLI operations are also available:
 ```bash
 hyprdesk keybind list
 hyprdesk keybind add --key "SUPER + RETURN" --dispatcher exec --args "kitty" --description "Open terminal"
+hyprdesk keybind add --key "SUPER + RETURN" --dispatcher exec --args "foot" --override --description "Override terminal shortcut"
 hyprdesk keybind update open-terminal --key "SUPER + SHIFT + RETURN" --dispatcher exec --args "foot"
 hyprdesk keybind delete open-terminal
 ```
@@ -123,7 +125,7 @@ hyprdesk keybind delete open-terminal
 - Unified module and settings manager with schema-driven per-module controls (implemented foundation).
 - Window controls, switcher, minimize/restore and layout tools.
 - Workspace and overview tools.
-- Visual keybind editor (initial managed editor implemented; advanced editing of arbitrary Lua callback definitions remains intentionally read-only).
+- Visual keybind editor (managed editing and safe overrides implemented; arbitrary Lua callback bodies remain source-preserved).
 - Noctalia-integrated quick settings and appearance controls.
 - Optional utilities such as clipboard and screenshot tools.
 

@@ -216,14 +216,14 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
         source = _mask_comments(original)
         submap_resets = {}
         for definition in re.finditer(
-            r"hl\.define_submap\s*\(\s*('([^']*)'|\\"([^\"]*)\\")\s*,?\s*",
+            r'hl\.define_submap\s*\(\s*"([^"]+)"\s*,?\s*',
             source,
         ):
-            submap_name = definition.group(2) or definition.group(3) or ""
+            submap_name = definition.group(1)
             tail = source[definition.end():definition.end() + 180]
-            reset_match = re.match(r"('([^']*)'|\\"([^"]*)\\")\s*,\s*function", tail)
+            reset_match = re.match(r'"([^"]+)"\s*,\s*function', tail)
             if reset_match:
-                submap_resets[submap_name] = reset_match.group(2) or reset_match.group(3) or ""
+                submap_resets[submap_name] = reset_match.group(1)
             else:
                 submap_resets.setdefault(submap_name, "")
         variables = {}

@@ -828,11 +828,33 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
             raise
 
 
-def delete_keybind(bind_id: str) -> None:
+def delete_keybind(bind_id: str) -> bool:
     items = _load_managed()
-    updated = [item for item in items if item["id"] != bind_id]
-    if len(updated) == len(items):
+    index = next((i for i, current in enumerate(items) if current["id"] == bind_id), None)
+    if index is None:
         raise ModuleError(f"Unknown managed keybind: {bind_id}")
+    previous = items[index]
+    source_backup = previous.get("source_backup", {})
+    restored_source = bool(source_backup)
+    if restored_source:
+        restored = _validate({
+            **source_backup,
+            "id": bind_id,
+            "replaces_key": "",
+            "source_backup": {},
+        })
+        if any(
+            i != index
+            and current["key"].upper() == restored["key"].upper()
+            and current.get("submap", "") == restored["submap"]
+            for i, current in enumerate(items)
+        ):
+            raise ModuleError("Cannot restore the original shortcut because another managed shortcut now uses that key in the same submap.")
+        updated = list(items)
+        updated[index] = restored
+    else:
+        updated = [item for item in items if item["id"] != bind_id]
+    _normalize_submap_resets(updated)
     _save_managed(updated)
     _write_generated(_render(updated))
     installed = integration_installed()
@@ -843,3 +865,4 @@ def delete_keybind(bind_id: str) -> None:
             _save_managed(items)
             _write_generated(_render(items))
             raise
+    return restored_source

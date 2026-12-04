@@ -102,6 +102,56 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertTrue(floating["flags"]["repeating"])
         self.assertEqual(floating["source_description"], "Toggle float")
 
+    def test_lua_parser_preserves_submap_reset_target(self):
+        config = Path(self.temp.name) / "hypr"
+        config.mkdir()
+        (config / "submaps.lua").write_text(
+            'hl.define_submap("resize", "reset", function()\\n'
+            '    hl.bind("LEFT", hl.dsp.window.resize({ x = -10, y = 0 }), { repeating = true })\\n'
+            'end)\\n',
+            encoding="utf-8",
+        )
+        indexed = scan_lua_keybinds(config)
+        bind = indexed["left"][0]
+        self.assertEqual(bind["submap_resets"]["resize"], "reset")
+
+    def test_submap_override_migrates_literal_binds_without_dropping_neighbors(self):
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {
+                "key": "LEFT", "dispatcher": "window.resize",
+                "args": '{ x = -10, y = 0 }', "description": "",
+                "submap": "resize", "submap_reset": "reset",
+                "flags": {"repeating": True}, "source_resolved": True,
+                "action_kind": "dispatcher",
+                "lua_expression": "hl.dsp.window.resize({ x = -10, y = 0 })",
+                "managed_by_hyprdesk": False,
+            },
+            {
+                "key": "RIGHT", "dispatcher": "window.resize",
+                "args": '{ x = 10, y = 0 }', "description": "",
+                "submap": "resize", "submap_reset": "reset",
+                "flags": {"repeating": True}, "source_resolved": True,
+                "action_kind": "dispatcher",
+                "lua_expression": "hl.dsp.window.resize({ x = 10, y = 0 })",
+                "managed_by_hyprdesk": False,
+            },
+        ])
+        self.active.start()
+        manager.add_keybind(self.item(
+            id="close-left",
+            key="LEFT",
+            dispatcher="window.close",
+            args="",
+            replaces_key="LEFT",
+            submap="resize",
+            submap_reset="reset",
+        ), allow_conflict=True)
+        generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
+        self.assertIn('hl.define_submap("resize", "reset", function()', generated)
+        self.assertIn('hl.bind("RIGHT", hl.dsp.window.resize({ x = 10, y = 0 })', generated)
+        self.assertIn('hl.bind("LEFT", hl.dsp.window.close()', generated)
+
     def test_generated_bind_preserves_flags_submap_and_lua_dispatcher(self):
         item = manager._validate(self.item(
             dispatcher="window.float",

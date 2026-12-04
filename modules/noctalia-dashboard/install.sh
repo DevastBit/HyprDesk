@@ -30,15 +30,21 @@ enable_plugin() {
         die "Refusing to overwrite an unmanaged plugin directory: $PLUGIN_DIR"
     fi
 
-    local stage backup
+    local stage backup plugin_list attempt
     stage="$(mktemp -d "${PLUGIN_DIR}.stage.XXXXXX")"
     backup=""
+
+    cleanup_stage() {
+        [[ -n "${stage:-}" && -d "$stage" ]] && rm -rf -- "$stage"
+    }
+    trap cleanup_stage RETURN
 
     cp -a -- "$ROOT/plugins/hyprdesk/." "$stage/"
     python3 - "$stage/plugin.toml" <<'PY'
 import pathlib
 import sys
 import tomllib
+
 manifest = pathlib.Path(sys.argv[1])
 data = tomllib.loads(manifest.read_text(encoding="utf-8"))
 if data.get("id") != "devastbit/hyprdesk":
@@ -58,33 +64,35 @@ PY
     fi
     if ! mv -- "$stage" "$PLUGIN_DIR"; then
         if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
-        rm -rf -- "$stage"
         die "Could not install the HyprDesk plugin files."
     fi
     stage=""
 
-    # Noctalia discovers local plugin manifests during config reload.
     if ! noctalia msg config-reload; then
         restore_previous_plugin
         die "Noctalia could not reload its config after installing the plugin."
     fi
 
+    # The IPC command acknowledges the request before its worker finishes.
+    # Wait until the plugin manager reports the completed enabled state.
     if ! noctalia msg plugins enable "$PLUGIN_ID"; then
         restore_previous_plugin
-        die "Noctalia could not enable $PLUGIN_ID from its local plugin directory."
+        die "Noctalia rejected the enable request for $PLUGIN_ID."
     fi
 
-    local plugin_list
-    if ! plugin_list="$(noctalia msg plugins list 2>&1)"; then
-        noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
-        restore_previous_plugin
-        die "Could not verify the Noctalia plugin list: $plugin_list"
-    fi
-    if ! grep -Fq "$PLUGIN_ID" <<< "$plugin_list"; then
+    plugin_list=""
+    for attempt in $(seq 1 80); do
+        if plugin_list="$(noctalia msg plugins list 2>&1)" &&
+            grep -Eq "^(${PLUGIN_ID//\//\\/})[[:space:]].*[[:space:]]enabled([[:space:]]|$)" <<< "$plugin_list"; then
+            break
+        fi
+        sleep 0.25
+    done
+
+    if ! grep -Eq "^(${PLUGIN_ID//\//\\/})[[:space:]].*[[:space:]]enabled([[:space:]]|$)" <<< "$plugin_list"; then
         printf '%s\n' "$plugin_list" >&2
-        noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
         restore_previous_plugin
-        die "Noctalia did not report $PLUGIN_ID after config reload and enable."
+        die "Timed out waiting for Noctalia to finish enabling $PLUGIN_ID. Check the Noctalia log for the exact manifest or runtime error."
     fi
 
     printf '%s\n' enabled > "$MARKER"

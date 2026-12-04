@@ -56,6 +56,10 @@ def screenshot_directory() -> Path:
     return directory / "Screenshots"
 
 
+def _timestamp_filename() -> str:
+    return datetime.now().strftime("hyprdesk-%Y%m%d-%H%M%S.png")
+
+
 def take_screenshot(region: bool = False) -> Path:
     if not shutil.which("grim"):
         raise ModuleError("grim is not installed. Install grim to capture screenshots.")
@@ -64,7 +68,7 @@ def take_screenshot(region: bool = False) -> Path:
         directory.mkdir(parents=True, exist_ok=True)
     except OSError as error:
         raise ModuleError(f"Cannot create screenshot directory: {error}") from error
-    filename = datetime.now().strftime("hyprdesk-%Y%m%d-%H%M%S.png")
+    filename = _timestamp_filename()
     target = directory / filename
     args = ["grim"]
     if region:

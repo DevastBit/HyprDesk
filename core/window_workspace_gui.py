@@ -11,6 +11,9 @@ from window_workspace import (
     list_monitors,
     list_windows,
     list_workspaces,
+    minimize_window,
+    restore_all_minimized,
+    restore_window,
     move_window,
     move_workspace_to_monitor,
     rename_workspace,
@@ -78,6 +81,9 @@ def main() -> int:
                 ("Float / Tile", self.float_selected_window),
                 ("Maximize", self.fullscreen_selected_window),
                 ("Pin", self.pin_selected_window),
+                ("Minimize", self.minimize_selected_window),
+                ("Restore", self.restore_selected_window),
+                ("Restore all", self.restore_all_windows),
                 ("Close window", self.close_selected_window),
             ):
                 button = Gtk.Button(label=label)
@@ -153,6 +159,7 @@ def main() -> int:
                     state = ", ".join(name for name, enabled in (
                         ("Floating", item["floating"]), ("Maximized", item["fullscreen"]),
                         ("Pinned", item["pinned"]), ("Focused", item["focused"]),
+                        ("Minimized", item["minimized"]),
                     ) if enabled) or "Tiled"
                     self.window_store.append([
                         item["title"], item["class"], str(item["workspace_name"]),
@@ -236,6 +243,19 @@ def main() -> int:
             item = self.selected_window()
             if item:
                 self.run_action(lambda: toggle_pin(item["address"]))
+
+        def minimize_selected_window(self):
+            item = self.selected_window()
+            if item:
+                self.run_action(lambda: minimize_window(item["address"]))
+
+        def restore_selected_window(self):
+            item = self.selected_window()
+            if item:
+                self.run_action(lambda: restore_window(item["address"]))
+
+        def restore_all_windows(self):
+            self.run_action(restore_all_minimized)
 
         def focus_selected_workspace(self):
             item = self.selected_workspace()

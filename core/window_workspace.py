@@ -166,6 +166,7 @@ def restore_all_minimized() -> int:
 
 def list_windows() -> list[dict[str, Any]]:
     windows = _json_array("clients")
+    minimized = _load_minimized()
     result = []
     for item in windows:
         address = str(item.get("address", ""))
@@ -184,6 +185,7 @@ def list_windows() -> list[dict[str, Any]]:
             "pinned": bool(item.get("pinned", False)),
             "focused": bool(item.get("focusHistoryID", -1) == 0),
             "mapped": bool(item.get("mapped", True)),
+            "minimized": address in minimized,
         })
     return sorted(result, key=lambda row: (str(row["workspace_name"]), row["title"].casefold()))
 

@@ -35,7 +35,7 @@ def save_noctalia_palette(payload: str) -> Path:
     palette["dark"] = bool(data.get("dark", True))
     _PALETTE_PATH.parent.mkdir(parents=True, exist_ok=True)
     temporary = _PALETTE_PATH.with_suffix(".tmp")
-    temporary.write_text(json.dumps(palette, indent=2) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(palette, indent=2) + "\n", encoding="utf-8")
     os.chmod(temporary, 0o600)
     temporary.replace(_PALETTE_PATH)
     return _PALETTE_PATH

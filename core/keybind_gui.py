@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import sys
-from pathlib import Path
 
 from module_manager import ModuleError
 from visual_keybinds import (
@@ -17,7 +16,7 @@ def main() -> int:
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk, GLib
+        from gi.repository import Gtk
     except (ImportError, ValueError):
         print("Visual Keybind Manager requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         return 2
@@ -105,25 +104,17 @@ def main() -> int:
             self.selection_changed(self.tree.get_selection())
 
         def filter_rows(self):
-            query = self.search.get_text().casefold()
-            for row in self.store:
-                text = " ".join(str(row[index]) for index in range(5)).casefold()
-                self.tree.set_cursor(self.store.get_path(row)) if False else None
-                row_visible = not query or query in text
-                row[5] = bool(row[5])
-                # Keep filtering in the model by hiding unmatched rows.
-                if not hasattr(self, "filter_model"):
-                    self.filter_model = Gtk.TreeModelFilter(model=self.store)
-                    self.filter_model.set_visible_func(
-                        lambda model, tree_iter, _data: (
-                            not self.search.get_text().casefold()
-                            or self.search.get_text().casefold() in " ".join(
-                                str(model.get_value(tree_iter, index)) for index in range(5)
-                            ).casefold()
-                        )
+            if not hasattr(self, "filter_model") and len(self.store) > 0:
+                self.filter_model = Gtk.TreeModelFilter(model=self.store)
+                self.filter_model.set_visible_func(
+                    lambda model, tree_iter, _data: (
+                        not self.search.get_text().casefold()
+                        or self.search.get_text().casefold() in " ".join(
+                            str(model.get_value(tree_iter, index)) for index in range(5)
+                        ).casefold()
                     )
-                    self.tree.set_model(self.filter_model)
-                break
+                )
+                self.tree.set_model(self.filter_model)
             if hasattr(self, "filter_model"):
                 self.filter_model.refilter()
 

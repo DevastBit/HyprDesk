@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import subprocess
 import sys
 
 from module_manager import ModuleError
@@ -24,18 +23,7 @@ def main() -> int:
         print("Visual Keybind Manager requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         return 2
 
-    settings = Gtk.Settings.get_default()
-    try:
-        color_scheme = subprocess.run(
-            ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
-            check=False, capture_output=True, text=True, timeout=2,
-        ).stdout.strip().strip("'")
-        if color_scheme == "prefer-dark":
-            settings.set_property("gtk-application-prefer-dark-theme", True)
-        elif color_scheme == "prefer-light":
-            settings.set_property("gtk-application-prefer-dark-theme", False)
-    except (OSError, subprocess.TimeoutExpired):
-        pass
+    # GTK reads the user's configured theme and color scheme automatically.
 
     class KeybindWindow(Gtk.Window):
         def __init__(self):
@@ -202,6 +190,7 @@ def main() -> int:
                 "dispatcher": ("Dispatcher", "exec_cmd"),
                 "args": ("Command or dispatcher arguments", "kitty"),
                 "submap": ("Submap", ""),
+                "submap_reset": ("Submap reset target", "reset"),
                 "description": ("What this shortcut does", "Open the terminal"),
             }
             initial = dict(item or {})
@@ -212,6 +201,8 @@ def main() -> int:
                 initial["lua_expression"] = ""
             if item and item.get("action_kind") == "command":
                 initial["dispatcher"] = "exec_cmd"
+                initial["lua_expression"] = ""
+            elif item and item.get("action_kind") == "dispatcher":
                 initial["lua_expression"] = ""
             if item and item.get("action_kind") == "lua":
                 initial["dispatcher"] = "custom"

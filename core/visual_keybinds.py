@@ -51,9 +51,22 @@ def _save_managed(items: list[dict[str, Any]]) -> None:
     atomic_write(STATE_FILE, json.dumps(items, ensure_ascii=False, indent=2) + "\n")
 
 
+def _normalize_key(value: str) -> str:
+    parts = [part.strip().upper() for part in value.split("+") if part.strip()]
+    if not parts:
+        return ""
+    modifiers = set(parts[:-1])
+    order = ("SHIFT", "CAPS", "CTRL", "ALT", "MOD2", "MOD3", "SUPER", "MOD5")
+    normalized = [modifier for modifier in order if modifier in modifiers]
+    unknown = modifiers.difference(order)
+    if unknown:
+        normalized.extend(sorted(unknown))
+    return " + ".join([*normalized, parts[-1]])
+
+
 def _validate(item: dict[str, Any]) -> dict[str, str]:
     bind_id = str(item.get("id", "")).strip()
-    key = str(item.get("key", "")).strip().upper()
+    key = _normalize_key(str(item.get("key", "")).strip())
     dispatcher = str(item.get("dispatcher", "")).strip()
     args = str(item.get("args", "")).strip()
     description = str(item.get("description", "")).strip()

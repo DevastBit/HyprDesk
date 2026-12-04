@@ -60,3 +60,10 @@ The optional `window-workspace-manager` module provides a GTK 3 interface and CL
 ## Noctalia-native quick controls
 
 The Noctalia dashboard invokes documented Noctalia 5.6 IPC commands only in response to explicit button presses. Volume, brightness, Wi-Fi, Bluetooth, night light, caffeine, DND and theme mode remain owned by Noctalia; HyprDesk does not duplicate their services or poll their state.
+
+
+## Unified Noctalia access and GTK theme
+
+The Noctalia Dashboard plugin is the central entry point for module lifecycle controls, quick shell actions and launchers for detailed HyprDesk tools. Full editors remain separate windows where their workspace is too large for a shell panel.
+
+Before launching a GTK tool, the plugin reads the active Noctalia palette through the supported `noctalia.getColor()` and `noctalia.isDarkMode()` APIs, then sends the validated palette to `hyprdesk theme sync`. GTK applications use the shared CSS provider in `core/gtk_theme.py`. The palette cache is user-local and does not modify Noctalia configuration or install a background service.

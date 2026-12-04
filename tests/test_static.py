@@ -133,3 +133,24 @@ assert 'sub.add_parser("layout"' in window_cli
 assert '"hyprdesk", "windows"' in dashboard_panel
 assert "open_window_workspace_manager" in settings_gui
 print("Window and Workspace Manager checks passed.")
+
+
+from pathlib import Path
+import tomllib
+
+utilities_manifest = tomllib.loads(
+    Path("modules/desktop-utilities/module.toml").read_text()
+)
+utilities_backend = Path("core/desktop_utilities.py").read_text()
+utilities_gui = Path("core/desktop_utilities_gui.py").read_text()
+utilities_cli = Path("hyprdesk").read_text()
+
+assert utilities_manifest["enabled_by_default"] is False
+assert "wl-paste" in utilities_backend and "wl-copy" in utilities_backend
+assert "grim" in utilities_backend and "slurp" in utilities_backend
+assert "O_EXCL" in utilities_backend
+assert "clipboard_read" in utilities_gui and "take_screenshot" in utilities_gui
+assert 'sub.add_parser("utilities"' in utilities_cli
+assert 'sub.add_parser("clipboard"' in utilities_cli
+assert 'sub.add_parser("screenshot"' in utilities_cli
+print("Desktop Utilities checks passed.")

@@ -269,15 +269,17 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn('hl.unbind("SUPER + RETURN")', generated)
         self.assertIn('hl.bind("SHIFT + SUPER + RETURN"', generated)
 
-    def test_submap_shortcuts_cannot_be_overridden(self):
+    def test_global_shortcut_can_share_a_key_with_a_submap(self):
         self.active.stop()
         self.active = patch.object(manager, "_active_binds", return_value=[
             {"key": "SUPER + RETURN", "dispatcher": "exec", "args": "foot", "submap": "resize"}
         ])
         self.active.start()
         self.addCleanup(self.active.stop)
-        with self.assertRaises(ModuleError):
-            manager.add_keybind(self.item(), allow_conflict=True)
+        manager.add_keybind(self.item(), allow_conflict=True)
+        saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(saved[0]["key"], "SUPER + RETURN")
+        self.assertEqual(saved[0]["submap"], "")
 
     def test_active_conflict_can_be_explicitly_overridden(self):
         self.active.stop()

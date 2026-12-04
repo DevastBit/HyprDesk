@@ -62,3 +62,29 @@ assert 'actions.add_parser("set"' in cli_source
 assert 'module_settings_payload(args.module_id)' in cli_source
 assert 'manager.update_module_settings(args.module_id, values)' in cli_source
 print("Module settings CLI checks passed.")
+
+from pathlib import Path
+import tomllib
+
+keybind_manifest = tomllib.loads(
+    Path("modules/visual-keybind-manager/module.toml").read_text()
+)
+keybind_backend = Path("core/visual_keybinds.py").read_text()
+keybind_gui = Path("core/keybind_gui.py").read_text()
+keybind_installer = Path("modules/visual-keybind-manager/install.sh").read_text()
+keybind_cli = Path("hyprdesk").read_text()
+
+assert keybind_manifest["enabled_by_default"] is False
+assert "hyprctl binds" in keybind_backend
+assert "BEGIN_MARKER" in keybind_backend and "END_MARKER" in keybind_backend
+assert "hl.unbind(item.key)" in keybind_backend
+assert "hl.bind(item.key" in keybind_backend
+assert "add_keybind" in keybind_gui and "update_keybind" in keybind_gui
+assert "delete_keybind" in keybind_gui and "Gtk.SearchEntry" in keybind_gui
+assert "hyprdesk keybind install" in keybind_installer
+assert 'sub.add_parser("keybinds"' in keybind_cli
+assert 'key_actions.add_parser("add"' in keybind_cli
+assert 'key_actions.add_parser("update"' in keybind_cli
+assert 'key_actions.add_parser("delete"' in keybind_cli
+assert '"hyprdesk", "keybinds"' in dashboard_panel
+print("Visual Keybind Manager checks passed.")

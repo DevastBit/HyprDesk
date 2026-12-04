@@ -90,7 +90,7 @@ def describe_binding(dispatcher: str, args: str = "", description: str = "") -> 
     detail = raw_args or "No arguments"
 
     if explicit:
-        return explicit, f"{_DISPATCHER_LABELS.get(name, name or 'Unknown action')} · {detail}"
+        return explicit, f"Hyprland dispatcher: {name or 'unknown'} · {_DISPATCHER_LABELS.get(name, 'Unknown action')} · {detail}"
 
     if name in ("exec", "execr"):
         command = parts[0] if parts else ""

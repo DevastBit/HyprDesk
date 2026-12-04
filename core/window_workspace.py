@@ -270,3 +270,30 @@ def move_workspace_to_monitor(workspace: str, monitor: str) -> None:
     if not MONITOR_PATTERN.fullmatch(monitor):
         raise ModuleError("Invalid monitor name.")
     _dispatch("moveworkspacetomonitor", f"{target} {monitor}")
+
+
+SUPPORTED_LAYOUTS = {"dwindle", "master", "scrolling"}
+
+
+def current_layout() -> str:
+    try:
+        value = json.loads(_hyprctl("getoption", "general:layout", "-j"))
+    except json.JSONDecodeError as error:
+        raise ModuleError("Hyprland returned an invalid layout setting.") from error
+    if not isinstance(value, dict):
+        raise ModuleError("Hyprland returned an invalid layout setting.")
+    return str(value.get("str") or value.get("value") or "unknown")
+
+
+def set_layout(layout: str) -> None:
+    if layout not in SUPPORTED_LAYOUTS:
+        raise ModuleError("Supported layouts are dwindle, master and scrolling.")
+    _hyprctl("keyword", "general:layout", layout)
+
+
+def adjust_split_ratio(delta: float) -> None:
+    if isinstance(delta, bool) or not isinstance(delta, (int, float)):
+        raise ModuleError("Split ratio adjustment must be numeric.")
+    if not -0.5 <= float(delta) <= 0.5 or float(delta) == 0:
+        raise ModuleError("Split ratio adjustment must be between -0.5 and 0.5.")
+    _dispatch("splitratio", f"{float(delta):+g}")

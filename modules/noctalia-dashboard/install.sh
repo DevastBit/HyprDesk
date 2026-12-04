@@ -12,14 +12,24 @@ die() { printf 'hyprdesk-noctalia-dashboard: %s\n' "$*" >&2; exit 1; }
 enable_plugin() {
     command -v noctalia >/dev/null 2>&1 || die "Noctalia command was not found."
     noctalia msg status >/dev/null 2>&1 || die "Noctalia is not running; start the shell and retry."
+    [[ -f "$ROOT/plugins/hyprdesk/plugin.toml" ]] || die "The HyprDesk plugin manifest is missing from $ROOT/plugins/hyprdesk."
     mkdir -p "$(dirname -- "$MARKER")"
 
     noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
     noctalia msg plugins source remove "$SOURCE_ID" >/dev/null 2>&1 || true
-    noctalia msg plugins source add "$SOURCE_ID" path "$ROOT/plugins" >/dev/null         || die "Could not register the local HyprDesk plugin source."
-    noctalia msg plugins enable "$PLUGIN_ID" >/dev/null         || die "Noctalia could not enable the HyprDesk dashboard plugin."
+    noctalia msg plugins source add "$SOURCE_ID" path "$ROOT/plugins" >/dev/null || die "Could not register the local HyprDesk plugin source."
+    noctalia msg plugins enable "$PLUGIN_ID" >/dev/null || die "Noctalia could not enable the HyprDesk dashboard plugin."
+
+    local plugin_list
+    plugin_list="$(noctalia msg plugins list 2>&1)" || die "Noctalia could not report its loaded plugins: $plugin_list"
+    if ! grep -Fq "$PLUGIN_ID" <<< "$plugin_list"; then
+        printf '%s\n' "Noctalia plugin list:" "$plugin_list" >&2
+        die "Noctalia accepted the enable request but did not discover $PLUGIN_ID. Check the source path and plugin manifest."
+    fi
+
     printf '%s\n' enabled > "$MARKER"
-    printf '%s\n' "HyprDesk dashboard enabled in Noctalia."
+    printf '%s\n' "HyprDesk plugin discovered by Noctalia."
+    printf '%s\n' "$plugin_list"
 }
 
 disable_plugin() {

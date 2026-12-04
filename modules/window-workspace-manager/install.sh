@@ -19,6 +19,7 @@ case "${1:-enable}" in
         printf '%s\n' "Window and Workspace Manager enabled."
         ;;
     disable|uninstall)
+        hyprdesk window restore-all
         rm -f -- "$MARKER"
         rmdir --ignore-fail-on-non-empty "$(dirname -- "$MARKER")" 2>/dev/null || true
         printf '%s\n' "Window and Workspace Manager disabled."

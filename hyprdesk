@@ -31,6 +31,10 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("keybinds", help="Open the visual Hyprland keybind editor.")
     sub.add_parser("windows", help="Open the visual window and workspace manager.")
     sub.add_parser("utilities", help="Open clipboard and screenshot utilities.")
+    theme = sub.add_parser("theme", help="Integrate GTK tools with the active Noctalia palette.")
+    theme_actions = theme.add_subparsers(dest="theme_action", required=True)
+    theme_sync = theme_actions.add_parser("sync", help="Save the active Noctalia palette for GTK tools.")
+    theme_sync.add_argument("--palette-json", required=True)
     clipboard = sub.add_parser("clipboard", help="Manage the Wayland text clipboard.")
     clipboard_actions = clipboard.add_subparsers(dest="clipboard_action", required=True)
     clipboard_actions.add_parser("show", help="Print current clipboard text.")
@@ -155,6 +159,11 @@ def main() -> int:
         elif args.command == "list":
             args.command = "module"
             args.module_action = "list"
+        if args.command == "theme":
+            from gtk_theme import save_noctalia_palette
+            path = save_noctalia_palette(args.palette_json)
+            print(f"Noctalia palette saved to {path}")
+            return 0
         if args.command == "settings":
             from settings_gui import main as gui_main
             return gui_main(ROOT)

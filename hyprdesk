@@ -36,6 +36,12 @@ def parser() -> argparse.ArgumentParser:
     for action in ("enable", "disable", "update", "configure"):
         command = actions.add_parser(action)
         command.add_argument("module_id")
+        if action == "configure":
+            command.add_argument("--json", action="store_true", help="Print the module settings schema and values.")
+    set_setting = actions.add_parser("set", help="Set a module setting.")
+    set_setting.add_argument("module_id")
+    set_setting.add_argument("key")
+    set_setting.add_argument("value")
     config = sub.add_parser("configure", help="Open global settings.")
     config.add_argument("module_id", nargs="?")
     sub.add_parser("uninstall", help="Remove the manager application files.")
@@ -117,7 +123,30 @@ def main() -> int:
                 manager.refresh(args.module_id)
                 print(f"Updated: {args.module_id}")
             elif args.module_action == "configure":
-                open_editor(manager.configure(args.module_id))
+                if args.json:
+                    print(json.dumps(manager.module_settings_payload(args.module_id), ensure_ascii=False))
+                else:
+                    open_editor(manager.configure(args.module_id))
+            elif args.module_action == "set":
+                schema = manager.module_schema(args.module_id)
+                setting = next((item for item in schema if item.get("key") == args.key), None)
+                if setting is None:
+                    raise ModuleError(f"Unknown setting for {args.module_id}: {args.key}")
+                if setting["type"] == "boolean":
+                    if args.value.lower() not in ("true", "false"):
+                        raise ModuleError(f"{args.key} must be true or false")
+                    value = args.value.lower() == "true"
+                elif setting["type"] == "integer":
+                    try:
+                        value = int(args.value)
+                    except ValueError as error:
+                        raise ModuleError(f"{args.key} must be an integer") from error
+                else:
+                    value = args.value
+                values = manager.load_module_settings(args.module_id)
+                values[args.key] = value
+                manager.update_module_settings(args.module_id, values)
+                print(f"Updated {args.module_id}.{args.key}")
         return 0
     except ModuleError as error:
         print(f"hyprdesk: {error}", file=sys.stderr)

@@ -65,6 +65,17 @@ class VisualKeybindTests(unittest.TestCase):
         with self.assertRaises(ModuleError):
             manager.add_keybind(self.item())
 
+    def test_active_conflict_can_be_explicitly_overridden(self):
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {"key": "SUPER + RETURN", "dispatcher": "exec", "args": "foot"}
+        ])
+        self.active.start()
+        self.addCleanup(self.active.stop)
+        manager.add_keybind(self.item(), allow_conflict=True)
+        saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(saved[0]["key"], "SUPER + RETURN")
+
     def test_update_and_delete_managed_keybind(self):
         manager.add_keybind(self.item())
         manager.update_keybind("open-terminal", self.item(
@@ -109,6 +120,7 @@ class VisualKeybindTests(unittest.TestCase):
             side_effect=ModuleError("reload failed"),
         )
         self.hyprctl.start()
+        self.addCleanup(self.hyprctl.stop)
         with self.assertRaises(ModuleError):
             manager.update_keybind("open-terminal", self.item(args="foot"))
         saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))

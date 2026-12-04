@@ -54,6 +54,8 @@ render = function()
         ui.row({ gap = 6 }, {
             quickButton("Bluetooth", "bluetooth-toggle"),
             quickButton("Night light", "nightlight-toggle"),
+        }),
+        ui.row({ gap = 6 }, {
             quickButton("Caffeine", "caffeine-toggle"),
             quickButton("Do not disturb", "notification-dnd-toggle"),
         }),

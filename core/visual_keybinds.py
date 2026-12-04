@@ -63,6 +63,18 @@ _DISPATCHER_LABELS = {
     "forcerendererreload": "Reload the renderer",
     "dpms": "Turn displays on or off",
     "togglespecialworkspace": "Toggle the special workspace",
+    "window.close": "Close the focused window",
+    "window.float": "Toggle floating / tiled mode",
+    "window.fullscreen": "Toggle fullscreen",
+    "window.pseudo": "Toggle pseudo-tile mode",
+    "window.move": "Move the focused window",
+    "window.resize": "Resize the focused window",
+    "window.cycle_next": "Focus the next window",
+    "focus": "Change keyboard focus",
+    "layout": "Change the active layout",
+    "submap": "Switch keyboard submap",
+    "workspace.toggle_special": "Toggle a special workspace",
+    "workspace.focus": "Switch workspace",
 }
 
 _DIRECTION_LABELS = {

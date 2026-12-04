@@ -41,6 +41,28 @@ class VisualKeybindTests(unittest.TestCase):
         values.update(overrides)
         return values
 
+
+    def test_describe_exec_known_application(self):
+        action, details = manager.describe_binding("exec", "kitty")
+        self.assertEqual(action, "Launch Kitty terminal")
+        self.assertIn("Command: kitty", details)
+
+    def test_describe_workspace_and_direction_dispatchers(self):
+        action, _ = manager.describe_binding("workspace", "3")
+        self.assertEqual(action, "Switch to workspace 3")
+        action, _ = manager.describe_binding("movefocus", "l")
+        self.assertEqual(action, "Focus the window to the left")
+
+    def test_explicit_description_is_preferred(self):
+        action, details = manager.describe_binding("killactive", "", "Close my current app")
+        self.assertEqual(action, "Close my current app")
+        self.assertIn("killactive", details)
+
+    def test_unknown_dispatcher_keeps_raw_information(self):
+        action, details = manager.describe_binding("customaction", "some arguments")
+        self.assertIn("customaction", action)
+        self.assertIn("some arguments", details)
+
     def test_add_persists_and_generates_lua(self):
         manager.add_keybind(self.item())
         saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))

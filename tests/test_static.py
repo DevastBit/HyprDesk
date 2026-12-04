@@ -121,11 +121,15 @@ assert "close_selected_window" in window_gui
 assert "minimize_selected_window" in window_gui
 assert "restore_all_windows" in window_gui
 assert "restore_all_minimized" in window_backend
+assert "SUPPORTED_LAYOUTS" in window_backend
+assert "Gtk.FlowBox" in window_gui
+assert "set_layout(value)" in window_gui
 assert "minimized-windows.json" in window_backend
 assert "create_workspace_dialog" in window_gui
 assert 'sub.add_parser("windows"' in window_cli
 assert 'sub.add_parser("window"' in window_cli
 assert 'sub.add_parser("workspace"' in window_cli
+assert 'sub.add_parser("layout"' in window_cli
 assert '"hyprdesk", "windows"' in dashboard_panel
 assert "open_window_workspace_manager" in settings_gui
 print("Window and Workspace Manager checks passed.")

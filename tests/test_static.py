@@ -153,4 +153,8 @@ assert "clipboard_read" in utilities_gui and "take_screenshot" in utilities_gui
 assert 'sub.add_parser("utilities"' in utilities_cli
 assert 'sub.add_parser("clipboard"' in utilities_cli
 assert 'sub.add_parser("screenshot"' in utilities_cli
+assert "open_desktop_utilities" in Path("core/settings_gui.py").read_text()
+assert '"hyprdesk", "utilities"' in Path(
+    "modules/noctalia-dashboard/plugins/hyprdesk/panel.luau"
+).read_text()
 print("Desktop Utilities checks passed.")

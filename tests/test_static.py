@@ -154,6 +154,10 @@ assert 'sub.add_parser("utilities"' in utilities_cli
 assert 'sub.add_parser("clipboard"' in utilities_cli
 assert 'sub.add_parser("screenshot"' in utilities_cli
 assert "open_desktop_utilities" in Path("core/settings_gui.py").read_text()
+assert 'quickButton("Volume −", "volume-down")' in dashboard_panel
+assert 'quickButton("Wi-Fi", "wifi-toggle")' in dashboard_panel
+assert 'quickButton("Toggle light / dark", "theme-mode-toggle")' in dashboard_panel
+assert 'quickButton("Appearance settings", "settings-open theme")' in dashboard_panel
 assert '"hyprdesk", "utilities"' in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/panel.luau"
 ).read_text()

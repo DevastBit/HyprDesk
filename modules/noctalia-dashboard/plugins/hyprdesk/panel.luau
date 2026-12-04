@@ -9,8 +9,12 @@ local message = "Manage desktop tools and their settings from one place."
 
 local render
 
-local function runNoctaliaAction(command, label)
-    local accepted = noctalia.runAsync({ "noctalia", "msg", command }, function(result)
+local function runNoctaliaAction(commandParts, label)
+    local argv = { "noctalia", "msg" }
+    for _, part in ipairs(commandParts) do
+        table.insert(argv, part)
+    end
+    local accepted = noctalia.runAsync(argv, function(result)
         if result.exitCode ~= 0 then
             noctalia.notifyError("HyprDesk", result.stderr ~= "" and result.stderr or (label .. " failed."))
             return
@@ -24,13 +28,14 @@ local function runNoctaliaAction(command, label)
     end
 end
 
-local function quickButton(label, command)
+local function quickButton(label, ...)
+    local commandParts = { ... }
     return ui.button({
         text = label,
         controlSize = "sm",
         variant = "secondary",
         onClick = function()
-            runNoctaliaAction(command, label)
+            runNoctaliaAction(commandParts, label)
         end,
     })
 end
@@ -61,8 +66,8 @@ render = function()
         }),
         ui.row({ gap = 6 }, {
             quickButton("Toggle light / dark", "theme-mode-toggle"),
-            quickButton("Appearance settings", "settings-open theme"),
-            quickButton("Open Control Center", "panel-toggle control-center"),
+            quickButton("Appearance settings", "settings-open", "theme"),
+            quickButton("Open Control Center", "panel-toggle", "control-center"),
         }),        }),
     }))
 

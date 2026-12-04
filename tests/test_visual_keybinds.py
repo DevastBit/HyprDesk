@@ -101,6 +101,12 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertTrue(rows[0]["conflict"])
         self.assertTrue(rows[1]["managed"])
 
+    def test_shortcuts_created_before_enable_are_installed_later(self):
+        manager.add_keybind(self.item())
+        manager.install()
+        self.assertIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
+        self.assertIn("SUPER + RETURN", manager.GENERATED_FILE.read_text(encoding="utf-8"))
+
     def test_install_and_uninstall_only_touch_marked_import(self):
         manager.install()
         content = manager.MAIN_CONFIG.read_text(encoding="utf-8")

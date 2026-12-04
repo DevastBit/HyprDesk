@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HyprDesk Settings
+Comment=Manage HyprDesk tools and desktop preferences
+Exec=hyprdesk settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;
+StartupNotify=true

@@ -35,9 +35,8 @@ class DesktopUtilitiesTests(unittest.TestCase):
             with patch.dict(os.environ, {"HOME": home}, clear=False), patch.object(
                 utilities.shutil, "which", return_value="/usr/bin/grim"
             ), patch.object(utilities, "_run") as run, patch.object(
-                utilities.datetime, "now"
-            ) as now:
-                now.return_value.strftime.return_value = "hyprdesk-20261204-160000.png"
+                utilities, "_timestamp_filename", return_value="hyprdesk-20261204-160000.png"
+            ):
                 target = utilities.screenshot_directory() / "hyprdesk-20261204-160000.png"
                 run.side_effect = lambda args, **kwargs: (
                     target.write_bytes(b"png") or type("Result", (), {"stdout": ""})()

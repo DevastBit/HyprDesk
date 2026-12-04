@@ -1,11 +1,20 @@
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from module_manager import ModuleManager, ModuleError, config_dir, state_path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+from module_manager import (  # noqa: E402
+    ModuleManager,
+    ModuleError,
+    config_dir,
+    load_global_settings,
+    save_global_settings,
+    state_path,
+)
 
 
 class ModuleManagerTests(unittest.TestCase):
@@ -25,11 +34,11 @@ class ModuleManagerTests(unittest.TestCase):
         self.env.start()
         self.addCleanup(self.env.stop)
         (self.module_dir / "enable.sh").write_text(
-            "#!/usr/bin/env bash\nmkdir -p \"$XDG_STATE_HOME/sample\"\ntouch \"$XDG_STATE_HOME/sample/enabled\"\n",
+            '#!/usr/bin/env bash\nmkdir -p "$XDG_STATE_HOME/sample"\ntouch "$XDG_STATE_HOME/sample/enabled"\n',
             encoding="utf-8",
         )
         (self.module_dir / "disable.sh").write_text(
-            "#!/usr/bin/env bash\nrm -f \"$XDG_STATE_HOME/sample/enabled\"\n",
+            '#!/usr/bin/env bash\nrm -f "$XDG_STATE_HOME/sample/enabled"\n',
             encoding="utf-8",
         )
         (self.module_dir / "module.toml").write_text(
@@ -71,6 +80,15 @@ class ModuleManagerTests(unittest.TestCase):
         self.assertEqual(global_path, config_dir() / "settings.toml")
         self.assertTrue(global_path.is_file())
         self.assertTrue(module_path.is_file())
+
+    def test_global_settings_round_trip(self):
+        settings = load_global_settings()
+        settings["appearance"]["theme"] = "dark"
+        settings["appearance"]["compact_mode"] = True
+        save_global_settings(settings)
+        loaded = load_global_settings()
+        self.assertEqual(loaded["appearance"]["theme"], "dark")
+        self.assertTrue(loaded["appearance"]["compact_mode"])
 
 
 if __name__ == "__main__":

@@ -161,7 +161,11 @@ def main() -> int:
             args.module_action = "list"
         if args.command == "theme":
             from gtk_theme import save_noctalia_palette
-            path = save_noctalia_palette(args.palette_json)
+            try:
+                path = save_noctalia_palette(args.palette_json)
+            except ValueError as error:
+                print(f"hyprdesk: {error}", file=sys.stderr)
+                return 2
             print(f"Noctalia palette saved to {path}")
             return 0
         if args.command == "settings":

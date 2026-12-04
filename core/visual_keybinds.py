@@ -89,6 +89,11 @@ def describe_binding(dispatcher: str, args: str = "", description: str = "") -> 
         parts = raw_args.split()
     detail = raw_args or "No arguments"
 
+    if name == "__lua":
+        label = explicit or "Lua callback (action not exposed by Hyprland)"
+        reference = f"Opaque Lua registry reference: {raw_args}" if raw_args else "Hyprland does not expose the callback source through hyprctl"
+        return label, reference
+
     if explicit:
         return explicit, f"Hyprland dispatcher: {name or 'unknown'} · {_DISPATCHER_LABELS.get(name, 'Unknown action')} · {detail}"
 
@@ -382,7 +387,8 @@ def _active_binds() -> list[dict[str, Any]]:
             "key_raw": raw_key,
             "modmask": mask,
             "dispatcher": str(bind.get("dispatcher", "")),
-            "args": str(bind.get("arg", "")),
+            "args": "" if str(bind.get("dispatcher", "")) == "__lua" else str(bind.get("arg", "")),
+            "lua_ref": str(bind.get("arg", "")) if str(bind.get("dispatcher", "")) == "__lua" else "",
             "submap": str(bind.get("submap", "")),
             "description": str(bind.get("description", "")),
             "source": "Hyprland",

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 MARKER="$STATE_HOME/hyprdesk/visual-keybind-manager.enabled"
 

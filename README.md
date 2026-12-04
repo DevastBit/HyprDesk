@@ -36,6 +36,8 @@ hyprdesk module enable window-zoom
 hyprdesk module disable window-zoom
 hyprdesk module update window-zoom
 hyprdesk module configure window-zoom
+hyprdesk module configure window-zoom --json
+hyprdesk module set window-zoom restore_keybind "SUPER + SHIFT + M"
 hyprdesk configure
 hyprdesk settings
 hyprdesk uninstall

@@ -544,6 +544,8 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         ),
         None,
     )
+    if selected_source and not selected_source.get("submap") and validated["submap"]:
+        raise ModuleError("Moving a global shortcut into a submap is not safe to automate. Create a separate submap entry instead.")
     submap_names = {validated["submap"]} if validated["submap"] else set()
     if selected_source and selected_source.get("submap"):
         submap_names.add(str(selected_source["submap"]))

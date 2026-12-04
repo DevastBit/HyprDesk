@@ -180,6 +180,16 @@ def install() -> None:
             raise ModuleError(f"Refusing to overwrite an unmanaged file: {GENERATED_FILE}")
     previous_generated = GENERATED_FILE.read_text(encoding="utf-8") if GENERATED_FILE.exists() else None
     items = _load_managed()
+    active = _active_binds()
+    for item in items:
+        collisions = [
+            bind for bind in active
+            if str(bind.get("key", "")).upper() == item["key"]
+        ]
+        if any(str(bind.get("submap", "")) for bind in collisions):
+            raise ModuleError(
+                f"Cannot activate {item['key']}: it now collides with a submap shortcut."
+            )
     _write_generated(_render(items))
     try:
         original = _update_import(True)

@@ -1,0 +1,9 @@
+id = "window-workspace-manager"
+name = "Window and Workspace Manager"
+description = "Visual overview and controls for windows, workspaces and monitors."
+category = "Window management"
+version = "0.1.0"
+enabled_by_default = false
+enabled_marker = "{state}/hyprdesk/window-workspace-manager.enabled"
+enable = ["bash", "{module_dir}/install.sh", "enable"]
+disable = ["bash", "{module_dir}/install.sh", "disable"]

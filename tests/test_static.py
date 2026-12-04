@@ -75,7 +75,7 @@ keybind_installer = Path("modules/visual-keybind-manager/install.sh").read_text(
 keybind_cli = Path("hyprdesk").read_text()
 
 assert keybind_manifest["enabled_by_default"] is False
-assert "hyprctl binds" in keybind_backend
+assert '_run_hyprctl("binds", "-j")' in keybind_backend
 assert "BEGIN_MARKER" in keybind_backend and "END_MARKER" in keybind_backend
 assert "hl.unbind(item.key)" in keybind_backend
 assert "hl.bind(item.key" in keybind_backend

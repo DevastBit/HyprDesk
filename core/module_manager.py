@@ -4,7 +4,6 @@ import json
 import os
 import shlex
 import subprocess
-import sys
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -71,6 +70,17 @@ class ModuleManager:
         self._modules = modules
         return modules
 
+    def _marker_path(self, module: dict[str, Any]) -> Path | None:
+        marker = module.get("enabled_marker")
+        if not marker:
+            return None
+        substitutions = {
+            "root": str(self.root),
+            "module_dir": str(module["_manifest"].parent),
+            "state": str(xdg_path("XDG_STATE_HOME", ".local/state")),
+        }
+        return Path(str(marker).format(**substitutions)).expanduser()
+
     def status(self) -> dict[str, dict[str, Any]]:
         try:
             saved = json.loads(state_path().read_text(encoding="utf-8"))
@@ -82,12 +92,16 @@ class ModuleManager:
         result: dict[str, dict[str, Any]] = {}
         for module_id, module in self.discover().items():
             entry = saved.get(module_id, {})
+            marker = self._marker_path(module)
+            enabled = bool(entry.get("enabled", False))
+            if marker is not None and marker.exists():
+                enabled = True
             result[module_id] = {
                 "name": module.get("name", module_id),
                 "description": module.get("description", ""),
                 "category": module.get("category", "Other"),
                 "version": str(module.get("version", "0.1.0")),
-                "enabled": bool(entry.get("enabled", False)),
+                "enabled": enabled,
                 "available": True,
             }
         return result
@@ -109,7 +123,11 @@ class ModuleManager:
         command = module.get(action)
         if not isinstance(command, list) or not command:
             raise ModuleError(f"Module {module_id} does not define {action}")
-        substitutions = {"root": str(self.root), "module_dir": str(module["_manifest"].parent)}
+        substitutions = {
+            "root": str(self.root),
+            "module_dir": str(module["_manifest"].parent),
+            "state": str(xdg_path("XDG_STATE_HOME", ".local/state")),
+        }
         args = [str(part).format(**substitutions) for part in command]
         try:
             completed = subprocess.run(args, cwd=self.root, check=False)
@@ -165,14 +183,9 @@ def open_editor(path: Path) -> None:
     if editor:
         command = shlex.split(editor) + [str(path)]
     else:
-        candidates = ("xdg-open", "gedit", "mousepad", "kate")
-        executable = next((name for name in candidates if _which(name)), None)
+        from shutil import which
+        executable = next((which(name) for name in ("xdg-open", "gedit", "mousepad", "kate") if which(name)), None)
         if executable is None:
             raise ModuleError("No text editor found; set EDITOR or VISUAL.")
         command = [executable, str(path)]
     subprocess.Popen(command, start_new_session=True)
-
-
-def _which(command: str) -> str | None:
-    from shutil import which
-    return which(command)

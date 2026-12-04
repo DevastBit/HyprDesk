@@ -196,7 +196,7 @@ def main() -> int:
             initial = dict(item or {})
             if item and not item.get("managed") and not item.get("source_resolved"):
                 raw = str(item.get("dispatcher", ""))
-                initial["dispatcher"] = "exec_cmd" if "exec_cmd" in raw else "window.close"
+                initial["dispatcher"] = "exec_cmd" if "exec_cmd" in raw else "custom"
                 initial["args"] = ""
                 initial["lua_expression"] = ""
             if item and item.get("action_kind") == "command":

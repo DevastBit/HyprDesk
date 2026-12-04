@@ -110,6 +110,46 @@ class VisualKeybindTests(unittest.TestCase):
         indexed = scan_lua_keybinds(config)
         self.assertEqual(indexed["alt + t"][0]["args"], "foot")
 
+    def test_active_bind_rows_attach_parsed_lua_source_metadata(self):
+        self.active.stop()
+        self.hyprctl.stop()
+        self.hyprctl = patch.object(
+            manager,
+            "_run_hyprctl",
+            return_value=json.dumps([{
+                "key": "RETURN",
+                "modmask": 64,
+                "dispatcher": "HL.Dispatcher(exec_cmd)",
+                "arg": "13",
+                "submap": "",
+                "description": "",
+            }]),
+        )
+        self.hyprctl.start()
+        self.addCleanup(self.hyprctl.stop)
+        source_item = {
+            "dispatcher": "exec_cmd",
+            "args": "kitty",
+            "lua_expression": 'hl.dsp.exec_cmd("kitty")',
+            "action_kind": "command",
+            "source_expression": 'hl.dsp.exec_cmd("kitty")',
+            "source_resolved": True,
+            "flags": {"locked": True},
+            "source_file": "/tmp/hypr/keys.lua",
+            "source_line": 12,
+            "source_description": "Open terminal",
+            "submap_resets": {},
+        }
+        with patch.object(manager, "scan_lua_keybinds", side_effect=[
+            {}, {"super + return": [source_item]}
+        ]):
+            bind = manager._active_binds()[0]
+        self.assertEqual(bind["dispatcher"], "exec_cmd")
+        self.assertEqual(bind["args"], "kitty")
+        self.assertEqual(bind["source_file"], "/tmp/hypr/keys.lua")
+        self.assertTrue(bind["flags"]["locked"])
+        self.assertEqual(bind["description"], "Open terminal")
+
     def test_lua_parser_preserves_submap_reset_target(self):
         config = Path(self.temp.name) / "hypr"
         config.mkdir()

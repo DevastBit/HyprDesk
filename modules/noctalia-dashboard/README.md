@@ -10,6 +10,7 @@ This module adds a small HyprDesk dashboard to Noctalia without changing Noctali
 - Enable and disable actions for each module.
 - In-panel controls for each module's declared boolean, integer, choice and text settings.
 - On-demand quick controls for volume, brightness, Wi-Fi, Bluetooth, night light, caffeine, Do Not Disturb, and theme mode.
+- Direct shortcuts to Noctalia's native clipboard history and region screenshot panels.
 - An Appearance Settings action that opens Noctalia's native theme settings.
 - A button that opens the detailed GTK settings manager for global preferences and fallback configuration.
 

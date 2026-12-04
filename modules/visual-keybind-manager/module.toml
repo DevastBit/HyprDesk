@@ -1,0 +1,9 @@
+id = "visual-keybind-manager"
+name = "Visual Keybind Manager"
+description = "Browse active Hyprland shortcuts and visually create, edit and remove HyprDesk-managed keybinds."
+category = "System tools"
+version = "0.1.0"
+enabled_by_default = false
+enabled_marker = "{state}/hyprdesk/visual-keybind-manager.enabled"
+enable = ["bash", "{module_dir}/install.sh", "enable"]
+disable = ["bash", "{module_dir}/install.sh", "disable"]

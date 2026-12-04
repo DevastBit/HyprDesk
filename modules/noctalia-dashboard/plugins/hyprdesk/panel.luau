@@ -115,6 +115,9 @@ local function render()
     panel.render(ui.column({ flexGrow = 1, gap = 12 }, {
         ui.row({ align = "center", gap = 8 }, {
             ui.label({ text = "HyprDesk", fontSize = 18, flexGrow = 1 }),
+            ui.button({ text = "Keybinds", variant = "secondary", onClick = function()
+                noctalia.runAsync({ "hyprdesk", "keybinds" })
+            end }),
             ui.button({ text = "Refresh", variant = "secondary", onClick = function()
                 refreshModules()
             end }),

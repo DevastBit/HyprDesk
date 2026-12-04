@@ -128,6 +128,26 @@ hyprdesk layout set master
 hyprdesk layout split 0.05
 ```
 
+### Desktop Utilities
+
+Optional Wayland clipboard and screenshot tools, available from the Noctalia dashboard, GTK settings and CLI.
+
+- Read, edit, copy and clear text clipboard content on demand using `wl-clipboard`.
+- Capture full-screen or selected-region screenshots with `grim` and optional `slurp`.
+- Save timestamped screenshots under `Pictures/Screenshots` without overwriting existing files.
+- Clipboard content is never stored or logged; no clipboard-history daemon is installed.
+
+Requirements: `wl-clipboard`, `grim`, optional `slurp`, GTK 3 and python-gobject.
+
+```bash
+hyprdesk utilities
+hyprdesk clipboard show
+hyprdesk clipboard copy "Hello from HyprDesk"
+hyprdesk clipboard clear
+hyprdesk screenshot full
+hyprdesk screenshot region
+```
+
 ### Visual Keybind Manager
 
 A native GTK editor for Hyprland shortcuts, also launchable from the Noctalia HyprDesk dashboard.

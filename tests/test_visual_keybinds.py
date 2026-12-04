@@ -180,6 +180,8 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn('hl.define_submap("resize", "reset", function()', generated)
         self.assertIn('hl.bind("RIGHT", hl.dsp.window.resize({ x = 10, y = 0 })', generated)
         self.assertIn('hl.bind("LEFT", hl.dsp.window.close()', generated)
+        manager.install()
+        self.assertIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
 
     def test_generated_bind_preserves_flags_submap_and_lua_dispatcher(self):
         item = manager._validate(self.item(
@@ -319,18 +321,16 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
         self.assertIn("SUPER + RETURN", manager.GENERATED_FILE.read_text(encoding="utf-8"))
 
-    def test_install_rejects_new_submap_collisions(self):
+    def test_install_allows_same_key_in_a_different_submap(self):
         manager._save_managed([manager._validate(self.item())])
         self.active.stop()
         self.active = patch.object(manager, "_active_binds", return_value=[
-            {"key": "SUPER + RETURN", "dispatcher": "exec", "args": "foot", "submap": "resize"}
+            {"key": "SUPER + RETURN", "dispatcher": "exec_cmd", "args": "foot", "submap": "resize"}
         ])
         self.active.start()
         self.addCleanup(self.active.stop)
-        with self.assertRaises(ModuleError):
-            manager.install()
-        self.assertFalse(manager.GENERATED_FILE.exists())
-        self.assertNotIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
+        manager.install()
+        self.assertIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
 
     def test_install_and_uninstall_only_touch_marked_import(self):
         manager.MAIN_CONFIG.chmod(0o640)

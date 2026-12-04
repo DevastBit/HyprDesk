@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -57,6 +58,9 @@ def main(root: Path) -> int:
             preferences = Gtk.Button(label="Preferences")
             preferences.connect("clicked", self.open_preferences)
             footer.pack_start(preferences, False, False, 0)
+            keybinds = Gtk.Button(label="Visual Keybinds")
+            keybinds.connect("clicked", self.open_keybind_manager)
+            footer.pack_start(keybinds, False, False, 0)
             close = Gtk.Button(label="Close")
             close.connect("clicked", lambda *_: self.destroy())
             footer.pack_end(close, False, False, 0)
@@ -193,6 +197,15 @@ def main(root: Path) -> int:
                 except ModuleError as error:
                     self.show_error("Could not save module settings", error)
             dialog.destroy()
+
+        def open_keybind_manager(self, _button):
+            try:
+                subprocess.Popen(
+                    [sys.executable, str(root / "hyprdesk"), "keybinds"],
+                    start_new_session=True,
+                )
+            except OSError as error:
+                self.show_error("Could not open Visual Keybind Manager", error)
 
         def open_preferences(self, _button):
             try:

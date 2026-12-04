@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import subprocess
 import sys
 
 from module_manager import ModuleError
@@ -22,6 +23,19 @@ def main() -> int:
     except (ImportError, ValueError):
         print("Visual Keybind Manager requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         return 2
+
+    settings = Gtk.Settings.get_default()
+    try:
+        color_scheme = subprocess.run(
+            ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
+            check=False, capture_output=True, text=True, timeout=2,
+        ).stdout.strip().strip("'")
+        if color_scheme == "prefer-dark":
+            settings.set_property("gtk-application-prefer-dark-theme", True)
+        elif color_scheme == "prefer-light":
+            settings.set_property("gtk-application-prefer-dark-theme", False)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
     class KeybindWindow(Gtk.Window):
         def __init__(self):

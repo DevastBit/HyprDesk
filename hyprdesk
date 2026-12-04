@@ -30,6 +30,15 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("settings", help="Open the graphical settings window.")
     sub.add_parser("keybinds", help="Open the visual Hyprland keybind editor.")
     sub.add_parser("windows", help="Open the visual window and workspace manager.")
+    sub.add_parser("utilities", help="Open clipboard and screenshot utilities.")
+    clipboard = sub.add_parser("clipboard", help="Manage the Wayland text clipboard.")
+    clipboard_actions = clipboard.add_subparsers(dest="clipboard_action", required=True)
+    clipboard_actions.add_parser("show", help="Print current clipboard text.")
+    clipboard_copy = clipboard_actions.add_parser("copy", help="Copy text to the clipboard.")
+    clipboard_copy.add_argument("text")
+    clipboard_actions.add_parser("clear", help="Clear the clipboard.")
+    screenshot = sub.add_parser("screenshot", help="Capture a Wayland screenshot.")
+    screenshot.add_argument("mode", choices=("full", "region"))
     window = sub.add_parser("window", help="Inspect and control Hyprland windows.")
     window_actions = window.add_subparsers(dest="window_action", required=True)
     window_actions.add_parser("list", help="List open windows as JSON.")
@@ -155,6 +164,25 @@ def main() -> int:
         if args.command == "windows":
             from window_workspace_gui import main as gui_main
             return gui_main()
+        if args.command == "utilities":
+            from desktop_utilities_gui import main as gui_main
+            return gui_main()
+        if args.command == "clipboard":
+            from desktop_utilities import clipboard_clear, clipboard_copy, clipboard_read
+            if args.clipboard_action == "show":
+                print(clipboard_read(), end="")
+            elif args.clipboard_action == "copy":
+                clipboard_copy(args.text)
+                print("Clipboard updated.")
+            elif args.clipboard_action == "clear":
+                clipboard_clear()
+                print("Clipboard cleared.")
+            return 0
+        if args.command == "screenshot":
+            from desktop_utilities import take_screenshot
+            path = take_screenshot(args.mode == "region")
+            print(path)
+            return 0
         if args.command == "window":
             from window_workspace import (
                 close_window, focus_window, list_windows, move_window,

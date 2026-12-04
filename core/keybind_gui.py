@@ -118,14 +118,16 @@ def main() -> int:
             query = self.search.get_text().casefold().strip()
             self.store.clear()
             for item in self.rows:
-                action, details = describe_binding(
-                    item.get("dispatcher", ""), item.get("args", ""), item.get("description", "")
-                )
                 dispatcher = item.get("dispatcher", "")
-                command = (
-                    "Lua callback (opaque)" if dispatcher == "__lua"
-                    else dispatcher + ((" " + item.get("args", "")) if item.get("args", "") else "")
-                )
+                if not item.get("source_resolved", True) and dispatcher.startswith("HL.Dispatcher"):
+                    action = "Action source not resolved"
+                    details = "Hyprland exposes an internal dispatcher wrapper. The original Lua source was not matched."
+                else:
+                    action, details = describe_binding(
+                        dispatcher, item.get("args", ""), item.get("description", "")
+                    )
+                expression = item.get("lua_expression") or item.get("source_expression", "")
+                command = expression or dispatcher + ((" " + item.get("args", "")) if item.get("args", "") else "")
                 values = [
                     item.get("key", ""),
                     action,
@@ -134,15 +136,14 @@ def main() -> int:
                     item.get("source", ""),
                     item.get("submap", ""),
                     "Overridden" if item.get("conflict") else (
-                        "Overrides " + item.get("replaces_key", "") if item.get("managed") and item.get("replaces_key")
-                        else "Managed active" if item.get("managed") and item.get("active")
+                        "Managed active" if item.get("managed") and item.get("active")
                         else "Managed inactive" if item.get("managed")
                         else "Active"
                     ),
                     bool(item.get("managed")),
                     item.get("id", ""),
                     details,
-                    item.get("dispatcher", ""),
+                    dispatcher,
                     item.get("args", ""),
                 ]
                 searchable = " ".join(str(value) for value in values[:7]).casefold()
@@ -153,30 +154,25 @@ def main() -> int:
             model, iterator = self.tree.get_selection().get_selected()
             if iterator is None:
                 return None
-            return {
-                "key": model.get_value(iterator, 0),
-                "dispatcher": model.get_value(iterator, 10),
-                "args": model.get_value(iterator, 11),
-                "description": model.get_value(iterator, 3),
-                "source": model.get_value(iterator, 4),
-                "submap": model.get_value(iterator, 5),
-                "status": model.get_value(iterator, 6),
-                "managed": model.get_value(iterator, 7),
-                "id": model.get_value(iterator, 8),
-                "details": model.get_value(iterator, 9),
-                "action": model.get_value(iterator, 1),
-            }
+            bind_id = model.get_value(iterator, 8)
+            return next((dict(item) for item in self.rows if item.get("id") == bind_id), None)
 
         def selection_changed(self, _selection):
             item = self.selected()
             editable = item is not None
             self.edit_button.set_sensitive(editable)
-            self.edit_button.set_label("Edit" if item and item["managed"] else "Override")
-            self.remove_button.set_sensitive(bool(item and item["managed"]))
+            self.edit_button.set_label("Edit" if item and item.get("managed") else "Edit / Override")
+            self.remove_button.set_sensitive(bool(item and item.get("managed")))
             if item:
-                self.status.set_text(item["action"] + " — " + item["details"])
+                action, details = describe_binding(
+                    item.get("dispatcher", ""), item.get("args", ""), item.get("description", "")
+                )
+                source = item.get("source_file", "")
+                line = item.get("source_line", 0)
+                source_note = f"Source: {source}:{line}" if source else "Source: live Hyprland bind data"
+                self.status.set_text(f"{action} — {details} — {source_note}")
             else:
-                self.status.set_text("Select a shortcut to see what it does. Active Hyprland shortcuts are read-only; HyprDesk shortcuts can be edited.")
+                self.status.set_text("Select a shortcut to inspect its action, source, submap and bind flags.")
 
         def add_dialog(self, _button):
             self.show_editor(None)
@@ -192,55 +188,165 @@ def main() -> int:
                 transient_for=self, flags=Gtk.DialogFlags.MODAL,
             )
             dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-            dialog.add_button("Save", Gtk.ResponseType.OK)
-            dialog.set_default_size(500, 360)
+            dialog.add_button("Save changes", Gtk.ResponseType.OK)
+            dialog.set_default_size(680, 720)
+            dialog.set_resizable(True)
             area = dialog.get_content_area()
             area.set_border_width(16)
             area.set_spacing(8)
+
             fields = {}
-            specs = [
-                ("id", "Internal ID", "my-shortcut"),
-                ("key", "Shortcut", "SUPER + ALT + K"),
-                ("dispatcher", "Action type", "exec"),
-                ("args", "Command / arguments", "kitty"),
-                ("description", "Description", "Open terminal"),
-            ]
-            for key, label_text, placeholder in specs:
+            defaults = {
+                "id": ("Internal ID", "my-shortcut"),
+                "key": ("Shortcut", "SUPER + ALT + K"),
+                "dispatcher": ("Dispatcher", "exec_cmd"),
+                "args": ("Command or dispatcher arguments", "kitty"),
+                "submap": ("Submap", ""),
+                "description": ("What this shortcut does", "Open the terminal"),
+            }
+            initial = dict(item or {})
+            if item and not item.get("managed") and not item.get("source_resolved"):
+                raw = str(item.get("dispatcher", ""))
+                initial["dispatcher"] = "exec_cmd" if "exec_cmd" in raw else "window.close"
+                initial["args"] = ""
+                initial["lua_expression"] = ""
+            if item and item.get("action_kind") == "command":
+                initial["dispatcher"] = "exec_cmd"
+                initial["lua_expression"] = ""
+            if item and item.get("action_kind") == "lua":
+                initial["dispatcher"] = "custom"
+                initial["lua_expression"] = item.get("lua_expression", item.get("source_expression", ""))
+
+            scroller = Gtk.ScrolledWindow()
+            scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            body.set_border_width(4)
+            scroller.add(body)
+            area.pack_start(scroller, True, True, 0)
+
+            for key, (label_text, placeholder) in defaults.items():
                 label = Gtk.Label(label=label_text)
                 label.set_xalign(0)
-                area.pack_start(label, False, False, 0)
+                body.pack_start(label, False, False, 0)
                 entry = Gtk.Entry()
                 entry.set_placeholder_text(placeholder)
-                if item and key in item:
-                    entry.set_text(str(item[key]))
-                if item and not item["managed"] and item.get("dispatcher") == "__lua":
-                    if key == "dispatcher":
-                        entry.set_text("exec")
-                    elif key == "args":
-                        entry.set_text("")
-                if item and key == "id" and not item["managed"]:
-                    entry.set_text("override-" + str(item["id"]))
-                if item and key == "id" and item["managed"]:
+                if key in initial:
+                    entry.set_text(str(initial.get(key, "")))
+                if key == "id" and item and item.get("managed"):
                     entry.set_sensitive(False)
                 fields[key] = entry
                 if key == "key":
-                    key_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-                    key_row.pack_start(entry, True, True, 0)
+                    row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                    row.pack_start(entry, True, True, 0)
                     capture = Gtk.Button(label="Capture")
                     capture.connect("clicked", self.capture_shortcut, entry)
-                    key_row.pack_end(capture, False, False, 0)
-                    area.pack_start(key_row, False, False, 0)
+                    row.pack_end(capture, False, False, 0)
+                    body.pack_start(row, False, False, 0)
                 else:
-                    area.pack_start(entry, False, False, 0)
-            hint = Gtk.Label(label="Use a Hyprland dispatcher such as exec, killactive, togglefloating, fullscreen, workspace or movefocus. Separate arguments with spaces; shell quoting is supported.")
-            hint.set_xalign(0)
-            hint.set_line_wrap(True)
-            area.pack_start(hint, False, False, 6)
+                    body.pack_start(entry, False, False, 0)
+
+            action_hint = Gtk.Label(
+                label="Use a typed dispatcher such as exec_cmd, window.close, window.float, window.move, window.resize, focus, layout or submap. For commands, enter the complete command in the arguments field."
+            )
+            action_hint.set_xalign(0)
+            action_hint.set_line_wrap(True)
+            body.pack_start(action_hint, False, False, 4)
+
+            flags_frame = Gtk.Frame(label="Bind flags")
+            flags_grid = Gtk.Grid(column_spacing=14, row_spacing=6)
+            flags_grid.set_border_width(10)
+            flags_frame.add(flags_grid)
+            flag_names = [
+                ("locked", "Works while input is locked"),
+                ("release", "Trigger on key release"),
+                ("click", "Trigger on click release"),
+                ("drag", "Trigger on drag"),
+                ("long_press", "Trigger on long press"),
+                ("repeating", "Repeat while held"),
+                ("non_consuming", "Pass key to active app"),
+                ("auto_consuming", "Consume only on success"),
+                ("transparent", "Allow lower-priority binds"),
+                ("ignore_mods", "Ignore extra modifiers"),
+                ("mouse", "Mouse binding"),
+                ("submap_universal", "Works in every submap"),
+                ("dont_inhibit", "Do not inhibit"),
+            ]
+            flag_checks = {}
+            current_flags = initial.get("flags", {}) or {}
+            for index, (name, label_text) in enumerate(flag_names):
+                check = Gtk.CheckButton.new_with_label(label_text)
+                check.set_active(bool(current_flags.get(name, False)))
+                flags_grid.attach(check, index % 2, index // 2, 1, 1)
+                flag_checks[name] = check
+            body.pack_start(flags_frame, False, False, 4)
+
+            description_label = Gtk.Label(label="Description")
+            description_label.set_xalign(0)
+            body.pack_start(description_label, False, False, 0)
+            description_view = Gtk.TextView()
+            description_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            description_view.set_size_request(-1, 72)
+            description_buffer = description_view.get_buffer()
+            description_buffer.set_text(str(initial.get("description", "")))
+            description_scroll = Gtk.ScrolledWindow()
+            description_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            description_scroll.set_min_content_height(76)
+            description_scroll.add(description_view)
+            body.pack_start(description_scroll, False, False, 0)
+
+            advanced = Gtk.Expander(label="Advanced Lua expression")
+            advanced_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            advanced_hint = Gtk.Label(
+                label="Optional. A non-empty expression replaces the dispatcher and arguments. Use only trusted Lua code; it runs when Hyprland loads this configuration."
+            )
+            advanced_hint.set_xalign(0)
+            advanced_hint.set_line_wrap(True)
+            advanced_box.pack_start(advanced_hint, False, False, 0)
+            lua_view = Gtk.TextView()
+            lua_view.set_monospace(True)
+            lua_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            lua_view.set_size_request(-1, 120)
+            lua_buffer = lua_view.get_buffer()
+            lua_buffer.set_text(str(initial.get("lua_expression", "")))
+            lua_scroll = Gtk.ScrolledWindow()
+            lua_scroll.set_min_content_height(124)
+            lua_scroll.add(lua_view)
+            advanced_box.pack_start(lua_scroll, False, False, 0)
+            advanced.add(advanced_box)
+            body.pack_start(advanced, False, False, 4)
+
+            if item and item.get("source_file"):
+                source_label = Gtk.Label(
+                    label=f"Read from {item.get('source_file')}:{item.get('source_line', 0)}"
+                )
+                source_label.set_xalign(0)
+                source_label.set_selectable(True)
+                source_label.set_line_wrap(True)
+                body.pack_start(source_label, False, False, 0)
+            if item and not item.get("source_resolved", True) and not item.get("managed"):
+                warning = Gtk.Label(
+                    label="The original Lua expression could not be matched automatically. Enter the intended command or Lua expression before saving the override."
+                )
+                warning.set_xalign(0)
+                warning.set_line_wrap(True)
+                body.pack_start(warning, False, False, 0)
+
             dialog.show_all()
             if dialog.run() == Gtk.ResponseType.OK:
                 values = {key: widget.get_text() for key, widget in fields.items()}
+                start, end = description_buffer.get_bounds()
+                values["description"] = description_buffer.get_text(start, end, True)
+                start, end = lua_buffer.get_bounds()
+                values["lua_expression"] = lua_buffer.get_text(start, end, True).strip()
+                values["flags"] = {
+                    name: check.get_active() for name, check in flag_checks.items()
+                }
+                values["action_kind"] = "lua" if values["lua_expression"] else (
+                    "command" if values["dispatcher"] in ("exec", "exec_cmd", "execr", "exec_raw")
+                    else "dispatcher"
+                )
                 try:
-                    if item and item["managed"]:
+                    if item and item.get("managed"):
                         allow_conflict = item["key"] != values["key"]
                         if allow_conflict and not self.confirm_override():
                             dialog.destroy()

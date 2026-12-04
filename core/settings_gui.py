@@ -33,7 +33,6 @@ def main(root: Path) -> int:
 
             outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
             self.add(outer)
-
             header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             title = Gtk.Label()
             title.set_markup("<span size='x-large' weight='bold'>HyprDesk Settings</span>")
@@ -47,7 +46,6 @@ def main(root: Path) -> int:
             subtitle = Gtk.Label(label="Tools and preferences for your Noctalia + Hyprland desktop.")
             subtitle.set_xalign(0)
             outer.pack_start(subtitle, False, False, 0)
-
             self.list_box = Gtk.ListBox()
             self.list_box.set_selection_mode(Gtk.SelectionMode.NONE)
             scroll = Gtk.ScrolledWindow()
@@ -74,38 +72,42 @@ def main(root: Path) -> int:
                 self.list_box.add(Gtk.Label(label=str(error)))
                 self.show_all()
                 return
-
             if not modules:
                 empty = Gtk.Label(label="No modules are registered yet.")
                 empty.set_margin_top(30)
                 self.list_box.add(empty)
-
+            categories = {}
             for module_id, info in modules.items():
-                row = Gtk.ListBoxRow()
-                line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-                line.set_border_width(12)
-                details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-                name = Gtk.Label()
-                name.set_markup(f"<b>{GLib.markup_escape_text(info['name'])}</b>")
-                name.set_xalign(0)
-                description = Gtk.Label(label=info["description"])
-                description.set_xalign(0)
-                description.set_line_wrap(True)
-                details.pack_start(name, False, False, 0)
-                details.pack_start(description, False, False, 0)
-                line.pack_start(details, True, True, 0)
-
-                configure = Gtk.Button(label="Configure")
-                configure.connect("clicked", self.configure_module, module_id)
-                line.pack_end(configure, False, False, 0)
-
-                toggle = Gtk.Switch()
-                toggle.set_active(info["enabled"])
-                toggle.connect("notify::active", self.toggle_module, module_id)
-                line.pack_end(toggle, False, False, 0)
-
-                row.add(line)
-                self.list_box.add(row)
+                categories.setdefault(info["category"], []).append((module_id, info))
+            for category, entries in categories.items():
+                heading = Gtk.Label()
+                heading.set_markup(f"<b>{GLib.markup_escape_text(category)}</b>")
+                heading.set_xalign(0)
+                heading.set_margin_top(12)
+                self.list_box.add(heading)
+                for module_id, info in entries:
+                    row = Gtk.ListBoxRow()
+                    line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+                    line.set_border_width(12)
+                    details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                    name = Gtk.Label()
+                    name.set_markup(f"<b>{GLib.markup_escape_text(info['name'])}</b>")
+                    name.set_xalign(0)
+                    description = Gtk.Label(label=info["description"])
+                    description.set_xalign(0)
+                    description.set_line_wrap(True)
+                    details.pack_start(name, False, False, 0)
+                    details.pack_start(description, False, False, 0)
+                    line.pack_start(details, True, True, 0)
+                    configure = Gtk.Button(label="Settings")
+                    configure.connect("clicked", self.configure_module, module_id)
+                    line.pack_end(configure, False, False, 0)
+                    toggle = Gtk.Switch()
+                    toggle.set_active(info["enabled"])
+                    toggle.connect("notify::active", self.toggle_module, module_id)
+                    line.pack_end(toggle, False, False, 0)
+                    row.add(line)
+                    self.list_box.add(row)
             self.show_all()
 
         def toggle_module(self, widget, _property, module_id):
@@ -119,10 +121,80 @@ def main(root: Path) -> int:
                 self.populate()
 
         def configure_module(self, _button, module_id):
+            schema = manager.module_schema(module_id)
+            if not schema:
+                try:
+                    open_editor(manager.configure(module_id))
+                except ModuleError as error:
+                    self.show_error("Could not open module settings", error)
+                return
             try:
-                open_editor(manager.configure(module_id))
+                values = manager.load_module_settings(module_id)
             except ModuleError as error:
-                self.show_error("Could not open module settings", error)
+                self.show_error("Could not read module settings", error)
+                return
+            dialog = Gtk.Dialog(title=f"{module_id} Settings", transient_for=self, flags=Gtk.DialogFlags.MODAL)
+            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Save", Gtk.ResponseType.OK)
+            dialog.set_default_size(460, 360)
+            area = dialog.get_content_area()
+            area.set_border_width(18)
+            area.set_spacing(12)
+            controls = {}
+            for item in schema:
+                key = item["key"]
+                label = Gtk.Label(label=item.get("label", key.replace("_", " ").title()))
+                label.set_xalign(0)
+                area.pack_start(label, False, False, 0)
+                kind = item["type"]
+                if kind == "boolean":
+                    control = Gtk.CheckButton()
+                    control.set_active(bool(values[key]))
+                elif kind == "integer":
+                    lower, upper = int(item.get("min", 0)), int(item.get("max", 100))
+                    adjustment = Gtk.Adjustment(value=int(values[key]), lower=lower, upper=upper, step_increment=int(item.get("step", 1)), page_increment=int(item.get("step", 1)) * 10)
+                    control = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=0)
+                elif kind == "choice":
+                    control = Gtk.ComboBoxText()
+                    for choice in item.get("choices", []):
+                        control.append(str(choice), str(choice).replace("_", " ").title())
+                    control.set_active_id(str(values[key]))
+                elif kind == "string":
+                    control = Gtk.Entry()
+                    control.set_text(str(values[key]))
+                else:
+                    continue
+                controls[key] = control
+                area.pack_start(control, False, False, 0)
+                description = item.get("description")
+                if description:
+                    hint = Gtk.Label(label=description)
+                    hint.set_xalign(0)
+                    hint.set_line_wrap(True)
+                    area.pack_start(hint, False, False, 0)
+            dialog.show_all()
+            response = dialog.run()
+            if response == Gtk.ResponseType.OK:
+                updated = {}
+                for item in schema:
+                    key = item["key"]
+                    control = controls[key]
+                    if item["type"] == "boolean":
+                        updated[key] = control.get_active()
+                    elif item["type"] == "integer":
+                        updated[key] = control.get_value_as_int()
+                    elif item["type"] == "choice":
+                        updated[key] = control.get_active_id()
+                    else:
+                        updated[key] = control.get_text()
+                try:
+                    manager.save_module_settings(module_id, updated)
+                    if manager.status()[module_id]["enabled"]:
+                        manager._run_action(module_id, "enable")
+                    self.show_info("Settings saved", "The module settings were saved. Changes have been applied.")
+                except ModuleError as error:
+                    self.show_error("Could not save module settings", error)
+            dialog.destroy()
 
         def open_preferences(self, _button):
             try:
@@ -130,12 +202,7 @@ def main(root: Path) -> int:
             except ModuleError as error:
                 self.show_error("Could not read preferences", error)
                 return
-
-            dialog = Gtk.Dialog(
-                title="HyprDesk Preferences",
-                transient_for=self,
-                flags=Gtk.DialogFlags.MODAL,
-            )
+            dialog = Gtk.Dialog(title="HyprDesk Preferences", transient_for=self, flags=Gtk.DialogFlags.MODAL)
             dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
             dialog.add_button("Save", Gtk.ResponseType.OK)
             dialog.set_default_size(460, 420)
@@ -168,19 +235,15 @@ def main(root: Path) -> int:
             compact = Gtk.CheckButton(label="Compact settings layout")
             compact.set_active(settings["appearance"]["compact_mode"])
             area.pack_start(compact, False, False, 0)
-
             confirm = Gtk.CheckButton(label="Confirm module enable and disable actions")
             confirm.set_active(settings["behavior"]["confirm_module_changes"])
             area.pack_start(confirm, False, False, 0)
-
             restore = Gtk.CheckButton(label="Restore managed changes when removing modules")
             restore.set_active(settings["behavior"]["restore_previous_state_on_uninstall"])
             area.pack_start(restore, False, False, 0)
-
             background = Gtk.CheckButton(label="Allow optional background services")
             background.set_active(settings["performance"]["start_background_services"])
             area.pack_start(background, False, False, 0)
-
             note = Gtk.Label(label="Background services are disabled by default to keep resource use low.")
             note.set_xalign(0)
             note.set_line_wrap(True)
@@ -201,14 +264,14 @@ def main(root: Path) -> int:
             dialog.destroy()
 
         def show_error(self, heading, error):
-            dialog = Gtk.MessageDialog(
-                transient_for=self,
-                flags=Gtk.DialogFlags.MODAL,
-                message_type=Gtk.MessageType.ERROR,
-                buttons=Gtk.ButtonsType.CLOSE,
-                text=heading,
-            )
+            dialog = Gtk.MessageDialog(transient_for=self, flags=Gtk.DialogFlags.MODAL, message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE, text=heading)
             dialog.format_secondary_text(str(error))
+            dialog.run()
+            dialog.destroy()
+
+        def show_info(self, heading, message):
+            dialog = Gtk.MessageDialog(transient_for=self, flags=Gtk.DialogFlags.MODAL, message_type=Gtk.MessageType.INFO, buttons=Gtk.ButtonsType.OK, text=heading)
+            dialog.format_secondary_text(message)
             dialog.run()
             dialog.destroy()
 

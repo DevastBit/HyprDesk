@@ -158,10 +158,19 @@ class ModuleManager:
         self._run_action(module_id, "disable")
         self._save_state(module_id, False)
 
+    def refresh(self, module_id: str) -> None:
+        current = self.status().get(module_id)
+        if current is None:
+            raise ModuleError(f"Unknown module: {module_id}")
+        if not current["enabled"]:
+            self.enable(module_id)
+            return
+        self._run_action(module_id, "enable")
+
     def install_all(self) -> None:
         for module_id, module in self.discover().items():
             if bool(module.get("enabled_by_default", False)):
-                self.enable(module_id)
+                self.refresh(module_id)
 
     def configure(self, module_id: str | None = None) -> Path:
         if module_id is not None and module_id not in self.discover():

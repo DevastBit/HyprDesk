@@ -183,7 +183,7 @@ def _action(expression: str) -> dict[str, Any]:
         "lua_expression": value,
         "action_kind": "lua",
         "source_expression": value,
-        "source_resolved": bool(value),
+        "source_resolved": value.startswith("hl.dsp."),
     }
 
 

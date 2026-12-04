@@ -3,12 +3,21 @@ set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_ID="devastbit/hyprdesk"
-DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
-STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+DATA_HOME="${NOCTALIA_DATA_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}}"
+STATE_HOME="${NOCTALIA_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}"
 PLUGIN_DIR="$DATA_HOME/noctalia/plugins/hyprdesk"
-MARKER="$STATE_HOME/hyprdesk/noctalia-dashboard.enabled"
+MARKER="$STATE_HOME/noctalia/hyprdesk/noctalia-dashboard.enabled"
 
 die() { printf 'hyprdesk-noctalia-dashboard: %s\n' "$*" >&2; exit 1; }
+
+restore_previous_plugin() {
+    rm -rf -- "$PLUGIN_DIR"
+    if [[ -n "${backup:-}" && -e "$backup" ]]; then
+        mv -- "$backup" "$PLUGIN_DIR"
+        backup=""
+    fi
+    noctalia msg config-reload >/dev/null 2>&1 || true
+}
 
 enable_plugin() {
     command -v noctalia >/dev/null 2>&1 || die "Noctalia command was not found."
@@ -54,25 +63,28 @@ PY
     fi
     stage=""
 
+    # Noctalia discovers local plugin manifests during config reload.
+    if ! noctalia msg config-reload; then
+        restore_previous_plugin
+        die "Noctalia could not reload its config after installing the plugin."
+    fi
+
     if ! noctalia msg plugins enable "$PLUGIN_ID"; then
-        rm -rf -- "$PLUGIN_DIR"
-        if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
+        restore_previous_plugin
         die "Noctalia could not enable $PLUGIN_ID from its local plugin directory."
     fi
 
     local plugin_list
     if ! plugin_list="$(noctalia msg plugins list 2>&1)"; then
         noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
-        rm -rf -- "$PLUGIN_DIR"
-        if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
+        restore_previous_plugin
         die "Could not verify the Noctalia plugin list: $plugin_list"
     fi
     if ! grep -Fq "$PLUGIN_ID" <<< "$plugin_list"; then
         printf '%s\n' "$plugin_list" >&2
         noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
-        rm -rf -- "$PLUGIN_DIR"
-        if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
-        die "Noctalia did not report $PLUGIN_ID after enabling it."
+        restore_previous_plugin
+        die "Noctalia did not report $PLUGIN_ID after config reload and enable."
     fi
 
     printf '%s\n' enabled > "$MARKER"
@@ -90,6 +102,7 @@ disable_plugin() {
     noctalia msg plugins disable "$PLUGIN_ID" >/dev/null || die "Noctalia could not disable $PLUGIN_ID."
     rm -rf -- "$PLUGIN_DIR"
     rm -f -- "$MARKER"
+    noctalia msg config-reload >/dev/null 2>&1 || true
     printf '%s\n' "HyprDesk dashboard disabled and its managed local plugin files removed."
 }
 

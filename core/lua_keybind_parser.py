@@ -110,7 +110,7 @@ def _lua_string(expression: str) -> str | None:
 
 
 def _resolve_string(expression: str, variables: dict[str, str]) -> str | None:
-    parts = re.split(r"\\s*\\.\\.\\s*", expression.strip())
+    parts = re.split(r"\s*\.\.\s*", expression.strip())
     if not parts:
         return None
     resolved = []
@@ -130,7 +130,7 @@ def _flags(expression: str) -> dict[str, Any]:
     result: dict[str, Any] = {}
     if not expression.startswith("{"):
         return result
-    for match in re.finditer(r"([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(true|false|'[^']*'|\"[^\"]*\")", expression):
+    for match in re.finditer(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(true|false|'[^']*'|\"[^\"]*\")", expression):
         key, value = match.groups()
         if value == "true":
             result[key] = True
@@ -143,12 +143,12 @@ def _flags(expression: str) -> dict[str, Any]:
 
 def _action(expression: str) -> dict[str, Any]:
     value = expression.strip()
-    match = re.match(r"^(hl\\.dsp\\.[A-Za-z0-9_.]+)\\s*\\((.*)\\)$", value, re.DOTALL)
+    match = re.match(r"^(hl\.dsp\.[A-Za-z0-9_.]+)\s*\((.*)\)$", value, re.DOTALL)
     if match:
         path, arguments = match.groups()
         path = path.removeprefix("hl.dsp.")
         if path == "exec_cmd":
-            command = _lua_string(arguments.split(",", 1)[0].strip())
+            command = _lua_string(_split_arguments(arguments)[0]) if _split_arguments(arguments) else None
             if command is not None:
                 return {
                     "dispatcher": "exec_cmd",
@@ -167,7 +167,7 @@ def _action(expression: str) -> dict[str, Any]:
             "source_resolved": True,
         }
     if value.startswith("function"):
-        calls = re.findall(r"hl\\.dsp\\.([A-Za-z0-9_.]+)\\s*\\(", value)
+        calls = re.findall(r"hl\.dsp\.([A-Za-z0-9_.]+)\s*\(", value)
         return {
             "dispatcher": "__lua",
             "args": "",
@@ -214,11 +214,11 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
             continue
         source = _mask_comments(original)
         variables = {}
-        for variable in re.finditer(r'\\blocal\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*"([^"]*)"', source):
+        for variable in re.finditer(r'\blocal\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"', source):
             variables[variable.group(1)] = variable.group(2)
-        for variable in re.finditer(r"\\blocal\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*'([^']*)'", source):
+        for variable in re.finditer(r"\blocal\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'([^']*)'", source):
             variables[variable.group(1)] = variable.group(2)
-        for match in re.finditer(r"\\bhl\\.bind\\s*\\(", source):
+        for match in re.finditer(r"\bhl\.bind\s*\(", source):
             opening = source.find("(", match.start())
             closing = _matching(source, opening)
             if closing < 0:

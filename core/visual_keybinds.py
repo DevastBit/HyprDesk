@@ -530,27 +530,61 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
     ):
         raise ModuleError(f"Original shortcut is already replaced: {validated['replaces_key']}")
     active = _active_binds()
-    if validated["submap"] and any(
-        bind.get("submap") == validated["submap"] and not bind.get("managed_by_hyprdesk")
-        for bind in active
-    ):
-        raise ModuleError(
-            "This submap already contains source-owned bindings. HyprDesk will not redefine it and risk removing those bindings."
-        )
+    source_submap_binds = [
+        bind for bind in active
+        if validated["submap"]
+        and bind.get("submap") == validated["submap"]
+        and not bind.get("managed_by_hyprdesk")
+    ]
+    promoted = []
+    if source_submap_binds:
+        keys = [str(bind.get("key", "")).upper() for bind in source_submap_binds]
+        if len(keys) != len(set(keys)):
+            raise ModuleError("This submap contains multiple actions on the same key and cannot be migrated without changing behavior.")
+        if any(
+            not bind.get("source_resolved")
+            or bind.get("action_kind") not in ("command", "dispatcher")
+            or not str(bind.get("lua_expression", "")).startswith("hl.dsp.")
+            for bind in source_submap_binds
+        ):
+            raise ModuleError("This submap contains a custom Lua callback or unresolved action. It must be reviewed manually before safe visual migration.")
+        target_found = False
+        for index, bind in enumerate(source_submap_binds):
+            source_key = str(bind.get("key", ""))
+            slug = re.sub(r"[^a-z0-9]+", "-", source_key.lower()).strip("-")[:28] or "key"
+            bind_id = f"submap-{index}-{slug}"
+            if validated["replaces_key"] and source_key.upper() == validated["replaces_key"].upper():
+                promoted.append({**validated, "id": bind_id, "replaces_key": source_key})
+                target_found = True
+            else:
+                promoted.append(_validate({
+                    "id": bind_id,
+                    "key": source_key,
+                    "dispatcher": bind["dispatcher"],
+                    "args": bind.get("args", ""),
+                    "description": bind.get("description", ""),
+                    "submap": validated["submap"],
+                    "flags": bind.get("flags", {}),
+                    "action_kind": bind.get("action_kind", "dispatcher"),
+                }))
+        if validated["replaces_key"] and not target_found:
+            raise ModuleError("The selected shortcut was not found in its reported submap.")
+        if not validated["replaces_key"]:
+            promoted.append(validated)
     collisions = [bind for bind in active if str(bind.get("key", "")).upper() == validated["key"].upper()]
     replaced = [
         bind for bind in active
         if validated["replaces_key"]
         and str(bind.get("key", "")).upper() == validated["replaces_key"].upper()
     ]
-    if any(str(bind.get("submap", "")) for bind in [*collisions, *replaced]):
-        raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
+    if any(str(bind.get("submap", "")) for bind in [*collisions, *replaced]) and not promoted:
+        raise ModuleError("Submap shortcut could not be migrated safely.")
     if collisions and not allow_conflict:
         raise ModuleError(
             f"Shortcut conflicts with an existing Hyprland binding ({collisions[0].get('dispatcher', 'unknown')}). "
             "Use the explicit override option to shadow it without editing the original config."
         )
-    items.append(validated)
+    items.extend(promoted if promoted else [validated])
     _save_managed(items)
     _write_generated(_render(items))
     if MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8"):

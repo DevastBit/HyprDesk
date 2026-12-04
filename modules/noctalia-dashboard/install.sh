@@ -31,7 +31,7 @@ data = tomllib.loads(manifest.read_text(encoding="utf-8"))
 
 if data.get("id") != "devastbit/hyprdesk":
     raise SystemExit("Plugin manifest id must be devastbit/hyprdesk.")
-if not re.fullmatch(r"(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)", str(data.get("version", ""))):
+if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", str(data.get("version", ""))):
     raise SystemExit("Plugin version must use MAJOR.MINOR.PATCH.")
 if data.get("plugin_api") != 56:
     raise SystemExit("Plugin manifest must target Noctalia plugin API 56.")

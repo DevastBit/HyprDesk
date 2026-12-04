@@ -10,6 +10,11 @@ When an active shortcut is edited to use a different key, the generated integrat
 
 The generated integration is stored at `$XDG_CONFIG_HOME/hyprdesk/keybinds.lua`; the shortcut data is stored separately in `keybinds.json`. The import is bounded by unique markers in the main Hyprland Lua config. Writes are atomic, preserve the main config's permissions, and refuse symlink replacement or unowned generated files. A failed reload rolls back the previous generated content and managed data.
 
+## Requirements
+
+- Python 3.11 and `hyprctl` for the backend.
+- PyGObject with GTK 3 and GDK 3 for the visual editor and keyboard capture.
+
 ## Use
 
 Open the editor from the Noctalia HyprDesk dashboard or run:

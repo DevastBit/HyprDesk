@@ -188,10 +188,8 @@ def main(root: Path) -> int:
                     else:
                         updated[key] = control.get_text()
                 try:
-                    manager.save_module_settings(module_id, updated)
-                    if manager.status()[module_id]["enabled"]:
-                        manager._run_action(module_id, "enable")
-                    self.show_info("Settings saved", "The module settings were saved. Changes have been applied.")
+                    manager.update_module_settings(module_id, updated)
+                    self.show_info("Settings saved", "The module settings were saved and applied.")
                 except ModuleError as error:
                     self.show_error("Could not save module settings", error)
             dialog.destroy()

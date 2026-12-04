@@ -73,6 +73,18 @@ PY
         die "Noctalia could not reload its config after installing the plugin."
     fi
 
+    # Verify discovery separately so a path or manifest problem is not
+    # mistaken for the asynchronous enable operation still being in flight.
+    if ! plugin_list="$(noctalia msg plugins list 2>&1)"; then
+        restore_previous_plugin
+        die "Could not read the Noctalia plugin list after config reload: $plugin_list"
+    fi
+    if ! grep -Fq "$PLUGIN_ID" <<< "$plugin_list"; then
+        printf '%s\\n' "$plugin_list" >&2
+        restore_previous_plugin
+        die "Noctalia did not discover the local plugin at $PLUGIN_DIR. Check the running shell's NOCTALIA_DATA_HOME and the Noctalia log."
+    fi
+
     # The IPC command acknowledges the request before its worker finishes.
     # Wait until the plugin manager reports the completed enabled state.
     if ! noctalia msg plugins enable "$PLUGIN_ID"; then

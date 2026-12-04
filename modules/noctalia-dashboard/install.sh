@@ -24,11 +24,6 @@ enable_plugin() {
     local stage backup
     stage="$(mktemp -d "${PLUGIN_DIR}.stage.XXXXXX")"
     backup=""
-    cleanup() {
-        [[ -n "$stage" ]] && rm -rf -- "$stage"
-        [[ -n "$backup" && -e "$backup" ]] && rm -rf -- "$backup"
-    }
-    trap cleanup RETURN
 
     cp -a -- "$ROOT/plugins/hyprdesk/." "$stage/"
     python3 - "$stage/plugin.toml" <<'PY'
@@ -54,6 +49,7 @@ PY
     fi
     if ! mv -- "$stage" "$PLUGIN_DIR"; then
         if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
+        rm -rf -- "$stage"
         die "Could not install the HyprDesk plugin files."
     fi
     stage=""
@@ -65,9 +61,17 @@ PY
     fi
 
     local plugin_list
-    plugin_list="$(noctalia msg plugins list 2>&1)" || die "Could not verify the Noctalia plugin list: $plugin_list"
+    if ! plugin_list="$(noctalia msg plugins list 2>&1)"; then
+        noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
+        rm -rf -- "$PLUGIN_DIR"
+        if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
+        die "Could not verify the Noctalia plugin list: $plugin_list"
+    fi
     if ! grep -Fq "$PLUGIN_ID" <<< "$plugin_list"; then
         printf '%s\n' "$plugin_list" >&2
+        noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
+        rm -rf -- "$PLUGIN_DIR"
+        if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
         die "Noctalia did not report $PLUGIN_ID after enabling it."
     fi
 

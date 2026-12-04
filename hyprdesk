@@ -29,6 +29,28 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("install", help="Install the manager and default modules.")
     sub.add_parser("settings", help="Open the graphical settings window.")
     sub.add_parser("keybinds", help="Open the visual Hyprland keybind editor.")
+    sub.add_parser("windows", help="Open the visual window and workspace manager.")
+    window = sub.add_parser("window", help="Inspect and control Hyprland windows.")
+    window_actions = window.add_subparsers(dest="window_action", required=True)
+    window_actions.add_parser("list", help="List open windows as JSON.")
+    for action in ("focus", "close", "float", "fullscreen", "pin"):
+        command = window_actions.add_parser(action)
+        command.add_argument("address")
+    window_move = window_actions.add_parser("move")
+    window_move.add_argument("address")
+    window_move.add_argument("workspace")
+    workspace = sub.add_parser("workspace", help="Inspect and control Hyprland workspaces.")
+    workspace_actions = workspace.add_subparsers(dest="workspace_action", required=True)
+    workspace_actions.add_parser("list", help="List workspaces as JSON.")
+    for action in ("focus", "create"):
+        command = workspace_actions.add_parser(action)
+        command.add_argument("target")
+    workspace_rename = workspace_actions.add_parser("rename")
+    workspace_rename.add_argument("workspace_id", type=int)
+    workspace_rename.add_argument("name")
+    workspace_monitor = workspace_actions.add_parser("move-monitor")
+    workspace_monitor.add_argument("workspace")
+    workspace_monitor.add_argument("monitor")
     keybind = sub.add_parser("keybind", help="Manage Hyprland shortcuts.")
     key_actions = keybind.add_subparsers(dest="key_action", required=True)
     key_actions.add_parser("list", help="List active and HyprDesk-managed shortcuts.")
@@ -122,6 +144,45 @@ def main() -> int:
         if args.command == "keybinds":
             from keybind_gui import main as gui_main
             return gui_main()
+        if args.command == "windows":
+            from window_workspace_gui import main as gui_main
+            return gui_main()
+        if args.command == "window":
+            from window_workspace import (
+                close_window, focus_window, list_windows, move_window,
+                toggle_floating, toggle_fullscreen, toggle_pin,
+            )
+            if args.window_action == "list":
+                print(json.dumps(list_windows(), ensure_ascii=False, indent=2))
+            else:
+                actions = {
+                    "focus": lambda: focus_window(args.address),
+                    "close": lambda: close_window(args.address),
+                    "float": lambda: toggle_floating(args.address),
+                    "fullscreen": lambda: toggle_fullscreen(args.address),
+                    "pin": lambda: toggle_pin(args.address),
+                    "move": lambda: move_window(args.address, args.workspace),
+                }
+                actions[args.window_action]()
+                print("Window action sent to Hyprland.")
+            return 0
+        if args.command == "workspace":
+            from window_workspace import (
+                create_workspace, focus_workspace, list_workspaces,
+                move_workspace_to_monitor, rename_workspace,
+            )
+            if args.workspace_action == "list":
+                print(json.dumps(list_workspaces(), ensure_ascii=False, indent=2))
+            elif args.workspace_action == "focus":
+                focus_workspace(args.target)
+            elif args.workspace_action == "create":
+                create_workspace(args.target)
+            elif args.workspace_action == "rename":
+                rename_workspace(args.workspace_id, args.name)
+            elif args.workspace_action == "move-monitor":
+                move_workspace_to_monitor(args.workspace, args.monitor)
+            print("Workspace action completed.")
+            return 0
         if args.command == "keybind":
             from visual_keybinds import (
                 add_keybind, delete_keybind, install as install_keybinds,

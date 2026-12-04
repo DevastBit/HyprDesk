@@ -179,7 +179,15 @@ def main() -> int:
                 if item and key == "id" and item["managed"]:
                     entry.set_sensitive(False)
                 fields[key] = entry
-                area.pack_start(entry, False, False, 0)
+                if key == "key":
+                    key_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                    key_row.pack_start(entry, True, True, 0)
+                    capture = Gtk.Button(label="Capture")
+                    capture.connect("clicked", self.capture_shortcut, entry)
+                    key_row.pack_end(capture, False, False, 0)
+                    area.pack_start(key_row, False, False, 0)
+                else:
+                    area.pack_start(entry, False, False, 0)
             hint = Gtk.Label(label="Use a Hyprland dispatcher such as exec, killactive, togglefloating, fullscreen, workspace or movefocus. Separate arguments with spaces; shell quoting is supported.")
             hint.set_xalign(0)
             hint.set_line_wrap(True)
@@ -208,6 +216,43 @@ def main() -> int:
                     self.refresh()
                 except (ModuleError, ValueError) as error:
                     self.show_error("Could not save shortcut", error)
+            dialog.destroy()
+
+        def capture_shortcut(self, _button, target):
+            from gi.repository import Gdk
+            dialog = Gtk.Dialog(title="Capture shortcut", transient_for=self, flags=Gtk.DialogFlags.MODAL)
+            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+            dialog.set_default_size(360, 140)
+            area = dialog.get_content_area()
+            area.set_border_width(16)
+            prompt = Gtk.Label(label="Press the key combination you want to assign.")
+            prompt.set_line_wrap(True)
+            area.pack_start(prompt, True, True, 0)
+            capture_area = Gtk.EventBox()
+            capture_area.set_can_focus(True)
+            capture_area.add(Gtk.Label(label="Waiting for shortcut…"))
+            area.pack_start(capture_area, True, True, 0)
+
+            def on_key_press(_widget, event):
+                name = Gdk.keyval_name(event.keyval)
+                if not name or name in ("Shift_L", "Shift_R", "Control_L", "Control_R",
+                                        "Alt_L", "Alt_R", "Super_L", "Super_R", "Meta_L", "Meta_R"):
+                    return True
+                modifiers = []
+                for mask, label in ((Gdk.ModifierType.SHIFT_MASK, "SHIFT"),
+                                    (Gdk.ModifierType.CONTROL_MASK, "CTRL"),
+                                    (Gdk.ModifierType.ALT_MASK, "ALT"),
+                                    (Gdk.ModifierType.SUPER_MASK, "SUPER")):
+                    if event.state & mask:
+                        modifiers.append(label)
+                target.set_text(" + ".join([*modifiers, name]))
+                dialog.response(Gtk.ResponseType.OK)
+                return True
+
+            capture_area.connect("key-press-event", on_key_press)
+            dialog.show_all()
+            capture_area.grab_focus()
+            dialog.run()
             dialog.destroy()
 
         def confirm_override(self):

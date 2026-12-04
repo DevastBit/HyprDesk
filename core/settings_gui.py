@@ -64,6 +64,9 @@ def main(root: Path) -> int:
             windows = Gtk.Button(label="Windows & Workspaces")
             windows.connect("clicked", self.open_window_workspace_manager)
             footer.pack_start(windows, False, False, 0)
+            utilities = Gtk.Button(label="Desktop Utilities")
+            utilities.connect("clicked", self.open_desktop_utilities)
+            footer.pack_start(utilities, False, False, 0)
             close = Gtk.Button(label="Close")
             close.connect("clicked", lambda *_: self.destroy())
             footer.pack_end(close, False, False, 0)
@@ -218,6 +221,15 @@ def main(root: Path) -> int:
                 )
             except OSError as error:
                 self.show_error("Could not open Window and Workspace Manager", error)
+
+        def open_desktop_utilities(self, _button):
+            try:
+                subprocess.Popen(
+                    [sys.executable, str(Path(sys.argv[0]).resolve()), "utilities"],
+                    start_new_session=True,
+                )
+            except OSError as error:
+                self.show_error("Could not open Desktop Utilities", error)
 
         def open_preferences(self, _button):
             try:

@@ -20,5 +20,7 @@ jobs:
         run: luac -p window-zoom.lua
       - name: Check shell style
         run: find . -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -v
       - name: Run static tests
         run: python3 tests/test_static.py

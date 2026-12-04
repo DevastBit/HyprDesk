@@ -101,8 +101,9 @@ The module manager invokes that same installer and preserves its rollback behavi
 A native GTK editor for Hyprland shortcuts, also launchable from the Noctalia HyprDesk dashboard.
 
 - Lists active keybinds reported by `hyprctl binds -j`, including modifier, dispatcher, arguments, submap and description when exposed by Hyprland.
-- Adds, edits and deletes HyprDesk-managed shortcuts with a visual form.
+- Adds, edits and deletes HyprDesk-managed shortcuts with a visual form and keyboard shortcut capture.
 - Lets you select an existing active shortcut and create a confirmed HyprDesk override for it. The original Lua config is not rewritten; removing the override restores the original binding on reload.
+- Integrates into both the Noctalia dashboard and the unified GTK settings window.
 - Searches the live list and flags collisions with managed shortcuts.
 - Uses a dedicated generated Lua file and a clearly marked import in `hyprland.lua`; it never rewrites unrelated user keybind declarations or imported configuration files.
 - Changes are written atomically and trigger a Hyprland reload; failed reloads restore the previous managed data.

@@ -1,41 +1,42 @@
 --!strict
--- Lightweight Noctalia dashboard. The manager remains on-demand; no service or polling loop.
+-- Noctalia-native HyprDesk dashboard. Commands run only after user interaction or panel open.
 
 local modules = {}
+local selectedSettings = nil
 local loading = false
-local message = "Manage optional desktop tools from one place."
+local message = "Manage desktop tools and their settings from one place."
 
 local function render()
-    local rows = {}
+    local body = {}
 
-    table.insert(rows, ui.row({ align = "center", gap = 10 }, {
-        ui.label({ text = "HyprDesk", fontSize = 18, flexGrow = 1 }),
-        ui.button({ text = "Refresh", variant = "secondary", onClick = function()
-            refreshModules()
-        end }),
-        ui.button({ glyph = "settings", tooltip = "Open detailed settings", onClick = function()
-            noctalia.runAsync({ "hyprdesk", "settings" })
-        end }),
-    }))
-
-    table.insert(rows, ui.label({ text = message, color = "on_surface_variant" }))
+    table.insert(body, ui.label({ text = message, color = "on_surface_variant" }))
 
     if loading then
-        table.insert(rows, ui.label({ text = "Loading modules…" }))
+        table.insert(body, ui.label({ text = "Loading…" }))
     elseif #modules == 0 then
-        table.insert(rows, ui.label({ text = "No modules were returned. Check that the hyprdesk command is available." }))
+        table.insert(body, ui.label({
+            text = "No modules were returned. Check that hyprdesk is available in PATH.",
+            color = "on_surface_variant",
+        }))
     else
-        local moduleRows = {}
         for _, item in ipairs(modules) do
             local module = item
             local state = module.enabled and "Enabled" or "Disabled"
             local action = module.enabled and "Disable" or "Enable"
-            table.insert(moduleRows, ui.row({ align = "center", gap = 10 }, {
+            table.insert(body, ui.row({ align = "center", gap = 10 }, {
                 ui.column({ flexGrow = 1, gap = 3 }, {
                     ui.label({ text = module.name, fontSize = 14 }),
                     ui.label({ text = module.description, color = "on_surface_variant", fontSize = 11 }),
                 }),
-                ui.label({ text = state, color = module.enabled and "primary" or "secondary" }),
+                ui.label({ text = state, color = module.enabled and "primary" or "on_surface_variant" }),
+                module.has_settings and ui.button({
+                    glyph = "settings-2",
+                    tooltip = "Configure " .. module.name,
+                    variant = "ghost",
+                    onClick = function()
+                        loadModuleSettings(module.id)
+                    end,
+                }) or ui.box({ width = 1, height = 1, opacity = 0 }),
                 ui.button({
                     text = action,
                     controlSize = "sm",
@@ -46,17 +47,80 @@ local function render()
                 }),
             }))
         end
-        table.insert(rows, ui.scroll({ flexGrow = 1, gap = 10 }, moduleRows))
     end
 
-    table.insert(rows, ui.row({ align = "center", gap = 8 }, {
-        ui.label({ text = "No background service is used.", color = "on_surface_variant", fontSize = 11, flexGrow = 1 }),
-        ui.button({ text = "Close", variant = "ghost", onClick = function()
-            panel.close()
-        end }),
+    if selectedSettings ~= nil then
+        table.insert(body, ui.row({ align = "center", gap = 8 }, {
+            ui.label({ text = selectedSettings.id .. " settings", fontSize = 15, flexGrow = 1 }),
+            ui.button({ text = "Back", variant = "ghost", onClick = function()
+                selectedSettings = nil
+                message = "Manage desktop tools and their settings from one place."
+                render()
+            end }),
+        }))
+
+        for _, item in ipairs(selectedSettings.settings) do
+            local setting = item
+            table.insert(body, ui.column({ gap = 6 }, {
+                ui.label({ text = setting.label or setting.key, fontSize = 13 }),
+                setting.description and ui.label({
+                    text = setting.description,
+                    color = "on_surface_variant",
+                    fontSize = 11,
+                }) or ui.box({ width = 1, height = 1, opacity = 0 }),
+                setting.type == "boolean" and ui.toggle({
+                    checked = setting.value,
+                    onChange = function(value)
+                        setModuleSetting(selectedSettings.id, setting.key, value)
+                    end,
+                }) or setting.type == "integer" and ui.slider({
+                    min = setting.min or 0,
+                    max = setting.max or 100,
+                    step = setting.step or 1,
+                    value = setting.value,
+                    onChange = function(value)
+                        setModuleSetting(selectedSettings.id, setting.key, value)
+                    end,
+                }) or setting.type == "choice" and ui.select({
+                    options = setting.choices,
+                    selectedIndex = table.find(setting.choices, setting.value) or 1,
+                    onChange = function(_index, value)
+                        setModuleSetting(selectedSettings.id, setting.key, value)
+                    end,
+                }) or setting.type == "string" and ui.input({
+                    value = setting.value,
+                    placeholder = setting.label or setting.key,
+                    onSubmit = function(value)
+                        setModuleSetting(selectedSettings.id, setting.key, value)
+                    end,
+                }) or ui.label({ text = "Unsupported setting type: " .. tostring(setting.type) }),
+            }))
+        end
+    end
+
+    table.insert(body, ui.label({
+        text = "No background service is used. Status refreshes only when this panel is opened or refreshed.",
+        color = "on_surface_variant",
+        fontSize = 10,
     }))
 
-    panel.render(ui.column({ flexGrow = 1, gap = 14 }, rows))
+    panel.render(ui.column({ flexGrow = 1, gap = 12 }, {
+        ui.row({ align = "center", gap = 8 }, {
+            ui.label({ text = "HyprDesk", fontSize = 18, flexGrow = 1 }),
+            ui.button({ text = "Refresh", variant = "secondary", onClick = function()
+                refreshModules()
+            end }),
+            ui.button({ glyph = "settings", tooltip = "Open full settings manager", onClick = function()
+                noctalia.runAsync({ "hyprdesk", "settings" })
+            end }),
+        }),
+        ui.scroll({ flexGrow = 1, gap = 12 }, body),
+        ui.row({ justify = "end" }, {
+            ui.button({ text = "Close", variant = "ghost", onClick = function()
+                panel.close()
+            end }),
+        }),
+    }))
 end
 
 function refreshModules()
@@ -91,6 +155,29 @@ function refreshModules()
     end
 end
 
+function loadModuleSettings(moduleId)
+    message = "Loading settings for " .. moduleId .. "…"
+    render()
+    local accepted = noctalia.runAsync({ "hyprdesk", "module", "configure", moduleId, "--json" }, function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notifyError("HyprDesk", result.stderr ~= "" and result.stderr or "Could not read module settings.")
+            return
+        end
+        local decoded, decodeError = json.decode(result.stdout)
+        if type(decoded) ~= "table" or type(decoded.settings) ~= "table" then
+            noctalia.notifyError("HyprDesk", "Invalid module settings response: " .. tostring(decodeError))
+            return
+        end
+        selectedSettings = decoded
+        message = "Settings are applied immediately. Failed changes are rolled back."
+        render()
+    end, 5000)
+
+    if not accepted then
+        noctalia.notifyError("HyprDesk", "Could not start the settings command.")
+    end
+end
+
 function setModuleEnabled(moduleId, enabled)
     local action = enabled and "enable" or "disable"
     message = (enabled and "Enabling " or "Disabling ") .. moduleId .. "…"
@@ -109,7 +196,24 @@ function setModuleEnabled(moduleId, enabled)
     end
 end
 
+function setModuleSetting(moduleId, key, value)
+    local accepted = noctalia.runAsync({ "hyprdesk", "module", "set", moduleId, key, tostring(value) }, function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notifyError("HyprDesk", result.stderr ~= "" and result.stderr or "Could not apply the setting.")
+            loadModuleSettings(moduleId)
+            return
+        end
+        loadModuleSettings(moduleId)
+        refreshModules()
+    end, 60000)
+
+    if not accepted then
+        noctalia.notifyError("HyprDesk", "Could not start the settings update.")
+    end
+end
+
 function onOpen(_context)
+    selectedSettings = nil
     refreshModules()
 end
 

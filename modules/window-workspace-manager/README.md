@@ -9,7 +9,8 @@ A user-launched GTK overview for Hyprland windows and workspaces. It uses `hyprc
 - Minimize a window to a dedicated HyprDesk special workspace and restore it to its original workspace.
 - Restore all windows minimized by HyprDesk; disabling the module attempts to restore them first.
 - Move a window to a numeric or named workspace without switching away.
-- List workspaces with monitor, window count and last active title.
+- Browse a clickable workspace overview grid and a detailed workspace list with monitor, window count and last active title.
+- Switch the runtime layout between Dwindle, Master and Scrolling and adjust the active split ratio.
 - Focus, create and rename workspaces.
 - Move a workspace to a selected monitor.
 - Refresh live state explicitly; double-click a row to focus it.
@@ -25,7 +26,7 @@ hyprdesk window restore 0x123456
 hyprdesk window restore-all
 ```
 
-The module only creates an XDG state marker. It does not edit Hyprland or Noctalia configuration.
+The module only creates an XDG state marker. It does not edit Hyprland or Noctalia configuration. Runtime layout changes are sent through `hyprctl keyword` and are not persisted into your configuration.
 
 ## Requirements
 

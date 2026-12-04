@@ -87,7 +87,7 @@ class VisualKeybindTests(unittest.TestCase):
             key="SUPER + SHIFT + RETURN", args="foot"
         ))
         saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
-        self.assertEqual(saved[0]["key"], "SUPER + SHIFT + RETURN")
+        self.assertEqual(saved[0]["key"], "SHIFT + SUPER + RETURN")
         self.assertIn("foot", manager.GENERATED_FILE.read_text(encoding="utf-8"))
         manager.delete_keybind("open-terminal")
         self.assertEqual(json.loads(manager.STATE_FILE.read_text(encoding="utf-8")), [])

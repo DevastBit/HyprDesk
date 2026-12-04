@@ -146,7 +146,10 @@ def create_workspace(name: str) -> None:
         raise ModuleError("Workspace name must contain 1 to 64 printable characters.")
     if value.startswith("name:"):
         value = value[5:]
-    _dispatch("workspace", f"name:{value}")
+    if re.fullmatch(r"-?[0-9]+", value):
+        _dispatch("workspace", value)
+    else:
+        _dispatch("workspace", f"name:{value}")
 
 
 def rename_workspace(workspace_id: int, name: str) -> None:

@@ -106,6 +106,7 @@ class ModuleManager:
                 "category": module.get("category", "Other"),
                 "version": str(module.get("version", "0.1.0")),
                 "enabled": enabled,
+                "has_settings": bool(module.get("settings")),
                 "available": True,
             }
         return result
@@ -198,6 +199,14 @@ class ModuleManager:
         if not isinstance(schema, list):
             raise ModuleError(f"Invalid settings schema for {module_id}")
         return schema
+
+    def module_settings_payload(self, module_id: str) -> dict[str, Any]:
+        schema = self.module_schema(module_id)
+        values = self.load_module_settings(module_id)
+        return {
+            "id": module_id,
+            "settings": [{**item, "value": values[item["key"]]} for item in schema],
+        }
 
     def load_module_settings(self, module_id: str) -> dict[str, Any]:
         schema = self.module_schema(module_id)

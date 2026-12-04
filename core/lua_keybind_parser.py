@@ -191,7 +191,7 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
     index: dict[str, list[dict[str, Any]]] = {}
     if not config_dir.is_dir():
         return index
-    ignored = {".git", "cache", "vendor", "node_modules", "plugins"}
+    ignored = {".git", "cache", "vendor", "node_modules"}
     files = []
     try:
         for path in config_dir.rglob("*.lua"):
@@ -207,6 +207,7 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
     except OSError:
         return index
 
+    files.sort()
     for path in files:
         try:
             original = path.read_text(encoding="utf-8")

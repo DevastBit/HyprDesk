@@ -199,6 +199,13 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn('hl.define_submap("resize", "reset", function()', generated)
         self.assertIn('hl.bind("RIGHT", hl.dsp.window.resize({ x = 10, y = 0 })', generated)
         self.assertIn('hl.bind("LEFT", hl.dsp.window.close()', generated)
+        records = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
+        left_override = next(entry for entry in records if entry["key"] == "LEFT")
+        self.assertTrue(left_override["source_backup"])
+        self.assertTrue(manager.delete_keybind(left_override["id"]))
+        restored = manager.GENERATED_FILE.read_text(encoding="utf-8")
+        self.assertIn('hl.bind("LEFT", hl.dsp.window.resize({ x = -10, y = 0 })', restored)
+        self.assertNotIn('hl.dsp.window.close()', restored)
         manager.install()
         self.assertIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
 

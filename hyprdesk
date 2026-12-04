@@ -33,9 +33,10 @@ def parser() -> argparse.ArgumentParser:
     window = sub.add_parser("window", help="Inspect and control Hyprland windows.")
     window_actions = window.add_subparsers(dest="window_action", required=True)
     window_actions.add_parser("list", help="List open windows as JSON.")
-    for action in ("focus", "close", "float", "fullscreen", "pin"):
+    for action in ("focus", "close", "float", "fullscreen", "pin", "minimize", "restore"):
         command = window_actions.add_parser(action)
         command.add_argument("address")
+    window_actions.add_parser("restore-all", help="Restore every window minimized by HyprDesk.")
     window_move = window_actions.add_parser("move")
     window_move.add_argument("address")
     window_move.add_argument("workspace")
@@ -150,6 +151,7 @@ def main() -> int:
         if args.command == "window":
             from window_workspace import (
                 close_window, focus_window, list_windows, move_window,
+                minimize_window, restore_all_minimized, restore_window,
                 toggle_floating, toggle_fullscreen, toggle_pin,
             )
             if args.window_action == "list":
@@ -161,10 +163,17 @@ def main() -> int:
                     "float": lambda: toggle_floating(args.address),
                     "fullscreen": lambda: toggle_fullscreen(args.address),
                     "pin": lambda: toggle_pin(args.address),
+                    "minimize": lambda: minimize_window(args.address),
+                    "restore": lambda: restore_window(args.address),
                     "move": lambda: move_window(args.address, args.workspace),
+                    "restore-all": restore_all_minimized,
                 }
                 actions[args.window_action]()
-                print("Window action sent to Hyprland.")
+                result = actions[args.window_action]()
+                if args.window_action == "restore-all":
+                    print(f"Restored {result} minimized window(s).")
+                else:
+                    print("Window action sent to Hyprland.")
             return 0
         if args.command == "workspace":
             from window_workspace import (

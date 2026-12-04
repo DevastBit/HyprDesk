@@ -15,10 +15,14 @@ def main() -> int:
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
+        from gi.repository import Gtk, Gdk
     except (ImportError, ValueError):
         print("Desktop Utilities requires GTK 3 introspection.", file=sys.stderr)
         return 2
+
+    from gtk_theme import apply_noctalia_theme
+
+    apply_noctalia_theme(Gtk, Gdk)
 
     class UtilitiesWindow(Gtk.Window):
         def __init__(self):

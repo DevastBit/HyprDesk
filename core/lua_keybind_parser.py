@@ -214,6 +214,18 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
         except (OSError, UnicodeError):
             continue
         source = _mask_comments(original)
+        submap_resets = {}
+        for definition in re.finditer(
+            r"hl\\.define_submap\\s*\\(\\s*('([^']*)'|\\"([^\\"]*)\\")\\s*,?\\s*",
+            source,
+        ):
+            submap_name = definition.group(2) or definition.group(3) or ""
+            tail = source[definition.end():definition.end() + 180]
+            reset_match = re.match(r"('([^']*)'|\\"([^\\"]*)\\")\\s*,\\s*function", tail)
+            if reset_match:
+                submap_resets[submap_name] = reset_match.group(2) or reset_match.group(3) or ""
+            else:
+                submap_resets.setdefault(submap_name, "")
         variables = {}
         for variable in re.finditer(r'\blocal\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"', source):
             variables[variable.group(1)] = variable.group(2)
@@ -241,6 +253,7 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
                 "source_line": line,
                 "source_expression": arguments[1].strip(),
                 "source_description": str(flags.get("description", "")),
+                "submap_resets": submap_resets,
             }
             index.setdefault(key.casefold(), []).append(item)
     return index

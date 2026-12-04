@@ -55,3 +55,8 @@ A module must make enable/disable idempotent, preserve user-owned files, back up
 ## Window and workspace manager
 
 The optional `window-workspace-manager` module provides a GTK 3 interface and CLI backed by `hyprctl`. It reads clients, workspaces and monitors only when the user opens or refreshes the tool. All operations target validated window addresses and explicit workspace selectors. The module does not modify Hyprland or Noctalia configuration and does not start a resident process.
+
+
+## Noctalia-native quick controls
+
+The Noctalia dashboard invokes documented Noctalia 5.6 IPC commands only in response to explicit button presses. Volume, brightness, Wi-Fi, Bluetooth, night light, caffeine, DND and theme mode remain owned by Noctalia; HyprDesk does not duplicate their services or poll their state.

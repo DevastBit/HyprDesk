@@ -118,6 +118,10 @@ assert "list_windows" in window_backend and "list_workspaces" in window_backend
 assert "ADDRESS_PATTERN.fullmatch" in window_backend
 assert "movetoworkspacesilent" in window_backend
 assert "close_selected_window" in window_gui
+assert "minimize_selected_window" in window_gui
+assert "restore_all_windows" in window_gui
+assert "restore_all_minimized" in window_backend
+assert "minimized-windows.json" in window_backend
 assert "create_workspace_dialog" in window_gui
 assert 'sub.add_parser("windows"' in window_cli
 assert 'sub.add_parser("window"' in window_cli

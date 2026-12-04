@@ -85,14 +85,19 @@ def main() -> int:
             self.refresh()
 
         def refresh(self):
-            self.store.clear()
             try:
                 self.rows = list_keybinds()
             except ModuleError as error:
                 self.show_error("Could not read keybinds", error)
                 self.rows = []
+            self.filter_rows()
+            self.selection_changed(self.tree.get_selection())
+
+        def filter_rows(self):
+            query = self.search.get_text().casefold().strip()
+            self.store.clear()
             for item in self.rows:
-                self.store.append([
+                values = [
                     item.get("key", ""),
                     item.get("dispatcher", ""),
                     item.get("args", ""),
@@ -107,24 +112,10 @@ def main() -> int:
                     ),
                     bool(item.get("managed")),
                     item.get("id", ""),
-                ])
-            self.filter_rows()
-            self.selection_changed(self.tree.get_selection())
-
-        def filter_rows(self):
-            if not hasattr(self, "filter_model") and len(self.store) > 0:
-                self.filter_model = Gtk.TreeModelFilter.new(self.store, None)
-                self.filter_model.set_visible_func(
-                    lambda model, tree_iter, _data: (
-                        not self.search.get_text().casefold()
-                        or self.search.get_text().casefold() in " ".join(
-                            str(model.get_value(tree_iter, index)) for index in range(7)
-                        ).casefold()
-                    )
-                )
-                self.tree.set_model(self.filter_model)
-            if hasattr(self, "filter_model"):
-                self.filter_model.refilter()
+                ]
+                searchable = " ".join(str(value) for value in values[:7]).casefold()
+                if not query or query in searchable:
+                    self.store.append(values)
 
         def selected(self):
             model, iterator = self.tree.get_selection().get_selected()

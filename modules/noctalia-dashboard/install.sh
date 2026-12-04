@@ -22,20 +22,41 @@ enable_plugin() {
 
     python3 - "$PLUGIN_SOURCE/hyprdesk/plugin.toml" <<'PY'
 import pathlib
+import re
 import sys
 import tomllib
 
 manifest = pathlib.Path(sys.argv[1])
 data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+
 if data.get("id") != "devastbit/hyprdesk":
     raise SystemExit("Plugin manifest id must be devastbit/hyprdesk.")
+if not re.fullmatch(r"(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)", str(data.get("version", ""))):
+    raise SystemExit("Plugin version must use MAJOR.MINOR.PATCH.")
 if data.get("plugin_api") != 56:
     raise SystemExit("Plugin manifest must target Noctalia plugin API 56.")
-for kind in ("panel", "shortcut"):
+
+seen = set()
+for kind in ("widget", "shortcut", "launcher_provider", "desktop_widget", "panel", "layer", "service"):
     for entry in data.get(kind, []):
-        path = manifest.parent / entry.get("entry", "")
+        entry_id = entry.get("id")
+        if not isinstance(entry_id, str) or not entry_id:
+            raise SystemExit(f"Every {kind} entry must declare a non-empty id.")
+        if entry_id in seen:
+            raise SystemExit(f"Duplicate Noctalia entry id: {entry_id}")
+        seen.add(entry_id)
+
+        filename = entry.get("entry")
+        if not isinstance(filename, str) or not filename:
+            raise SystemExit(f"No entry script declared for {kind}:{entry_id}.")
+        path = manifest.parent / filename
         if not path.is_file():
             raise SystemExit(f"Missing plugin entry file: {path.name}")
+
+if "dashboard" not in {entry.get("id") for entry in data.get("panel", [])}:
+    raise SystemExit("The dashboard panel entry is missing.")
+if "control-center" not in {entry.get("id") for entry in data.get("shortcut", [])}:
+    raise SystemExit("The Control Center shortcut entry is missing.")
 PY
 
     mkdir -p "$(dirname -- "$MARKER")"

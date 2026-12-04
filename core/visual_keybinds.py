@@ -271,6 +271,8 @@ def _validate(item: dict[str, Any]) -> dict[str, Any]:
         raise ModuleError("Invalid shortcut syntax")
     if not re.fullmatch(r"[a-zA-Z0-9_.-]{1,96}", dispatcher):
         raise ModuleError("Invalid dispatcher name")
+    if dispatcher == "custom" and not lua_expression:
+        raise ModuleError("A custom action requires an advanced Lua expression")
     if len(args) > 4096 or "\\x00" in args:
         raise ModuleError("Dispatcher arguments are too long or invalid")
     if len(description) > 500:
@@ -305,9 +307,25 @@ def _action_expression(item: dict[str, Any]) -> str:
         return expression
     dispatcher = item["dispatcher"]
     args = item.get("args", "")
-    if dispatcher in ("exec", "exec_cmd"):
+    legacy = {
+        "killactive": "hl.dsp.window.close()",
+        "forcekillactive": "hl.dsp.window.close()",
+        "closewindow": "hl.dsp.window.close()",
+        "togglefloating": 'hl.dsp.window.float({ action = "toggle" })',
+        "setfloating": 'hl.dsp.window.float({ action = "enable" })',
+        "settiled": 'hl.dsp.window.float({ action = "disable" })',
+        "fullscreen": "hl.dsp.window.fullscreen()",
+        "fakefullscreen": "hl.dsp.window.fullscreen()",
+        "pseudo": "hl.dsp.window.pseudo()",
+        "exit": "hl.dsp.exit()",
+        "exec": f"hl.dsp.exec_cmd({_lua_quote(args)})",
+        "execr": f"hl.dsp.exec_raw({_lua_quote(args)})",
+    }
+    if dispatcher in legacy:
+        return legacy[dispatcher]
+    if dispatcher == "exec_cmd":
         return f"hl.dsp.exec_cmd({_lua_quote(args)})"
-    if dispatcher == "execr":
+    if dispatcher == "exec_raw":
         return f"hl.dsp.exec_raw({_lua_quote(args)})"
     if not re.fullmatch(r"[A-Za-z0-9_.]+", dispatcher):
         raise ModuleError(f"Unsupported dispatcher path: {dispatcher}")
@@ -603,7 +621,14 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
             raise ModuleError("The selected shortcut was not found in its reported submap.")
         if not validated["replaces_key"]:
             promoted.append(validated)
-    collisions = [bind for bind in active if str(bind.get("key", "")).upper() == validated["key"].upper()]
+    collisions = [
+        bind for bind in active
+        if str(bind.get("key", "")).upper() == validated["key"].upper()
+        and not (
+            validated["replaces_key"]
+            and str(bind.get("key", "")).upper() == validated["replaces_key"].upper()
+        )
+    ]
     replaced = [
         bind for bind in active
         if validated["replaces_key"]

@@ -17,12 +17,15 @@ def main(root: Path) -> int:
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk, GLib
+        from gi.repository import Gtk, GLib, Gdk
     except (ImportError, ValueError):
         print("HyprDesk Settings requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         print("Use 'hyprdesk module list' and 'hyprdesk configure' in the meantime.", file=sys.stderr)
         return 2
 
+    from gtk_theme import apply_noctalia_theme
+
+    apply_noctalia_theme(Gtk, Gdk)
     manager = ModuleManager(root)
 
     class SettingsWindow(Gtk.Window):

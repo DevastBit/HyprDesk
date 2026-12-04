@@ -99,3 +99,29 @@ settings_gui = Path("core/settings_gui.py").read_text()
 assert "Visual Keybinds" in settings_gui
 assert "open_keybind_manager" in settings_gui
 print("Unified GTK settings launch action passed.")
+
+
+from pathlib import Path
+import tomllib
+
+window_module = tomllib.loads(
+    Path("modules/window-workspace-manager/module.toml").read_text()
+)
+window_backend = Path("core/window_workspace.py").read_text()
+window_gui = Path("core/window_workspace_gui.py").read_text()
+window_cli = Path("hyprdesk").read_text()
+dashboard_panel = Path("modules/noctalia-dashboard/plugins/hyprdesk/panel.luau").read_text()
+settings_gui = Path("core/settings_gui.py").read_text()
+
+assert window_module["enabled_by_default"] is False
+assert "list_windows" in window_backend and "list_workspaces" in window_backend
+assert "ADDRESS_PATTERN.fullmatch" in window_backend
+assert "movetoworkspacesilent" in window_backend
+assert "close_selected_window" in window_gui
+assert "create_workspace_dialog" in window_gui
+assert 'sub.add_parser("windows"' in window_cli
+assert 'sub.add_parser("window"' in window_cli
+assert 'sub.add_parser("workspace"' in window_cli
+assert '"hyprdesk", "windows"' in dashboard_panel
+assert "open_window_workspace_manager" in settings_gui
+print("Window and Workspace Manager checks passed.")

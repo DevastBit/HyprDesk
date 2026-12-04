@@ -255,12 +255,23 @@ def _validate(item: dict[str, Any]) -> dict[str, Any]:
     allowed_flags = {
         "locked", "release", "click", "drag", "long_press", "repeating",
         "non_consuming", "auto_consuming", "transparent", "ignore_mods",
-        "mouse", "submap_universal", "dont_inhibit",
+        "mouse", "submap_universal", "dont_inhibit", "allow_input_capture", "device",
     }
     normalized_flags = {}
     for name, enabled in flags.items():
         if name not in allowed_flags:
             raise ModuleError(f"Unsupported bind flag: {name}")
+        if name == "device":
+            if not isinstance(enabled, dict):
+                raise ModuleError("Device filter must be an object")
+            device_list = enabled.get("list", [])
+            inclusive = enabled.get("inclusive", True)
+            if not isinstance(inclusive, bool) or not isinstance(device_list, list):
+                raise ModuleError("Invalid device filter")
+            if any(not isinstance(device, str) or not device or len(device) > 256 for device in device_list):
+                raise ModuleError("Invalid input device name")
+            normalized_flags[name] = {"inclusive": inclusive, "list": device_list}
+            continue
         if not isinstance(enabled, bool):
             raise ModuleError(f"Bind flag must be boolean: {name}")
         if enabled:
@@ -351,10 +362,17 @@ def _render(items: list[dict[str, Any]]) -> str:
         flags = dict(item.get("flags", {}))
         if item.get("description"):
             flags["description"] = item["description"]
-        flag_fields = [
-            f"{name} = {'true' if value is True else _lua_quote(str(value))}"
-            for name, value in flags.items()
-        ]
+        flag_fields = []
+        for name, value in flags.items():
+            if name == "device" and isinstance(value, dict):
+                devices = ", ".join(_lua_quote(device) for device in value.get("list", []))
+                flag_fields.append(
+                    f"device = {{ inclusive = {'true' if value.get('inclusive', True) else 'false'}, list = {{ {devices} }} }}"
+                )
+            else:
+                flag_fields.append(
+                    f"{name} = {'true' if value is True else _lua_quote(str(value))}"
+                )
         flag_table = ", { " + ", ".join(flag_fields) + " }" if flag_fields else ""
         lines.append(f"{indent}hl.unbind({unbind})")
         if item["key"] != (item.get("replaces_key") or item["key"]):
@@ -500,7 +518,7 @@ def _active_binds() -> list[dict[str, Any]]:
             for name in (
                 "locked", "release", "click", "drag", "long_press", "repeating",
                 "non_consuming", "auto_consuming", "transparent", "ignore_mods",
-                "mouse", "submap_universal", "dont_inhibit",
+                "mouse", "submap_universal", "dont_inhibit", "allow_input_capture",
             ):
                 raw_flag = bind.get(name)
                 if isinstance(raw_flag, bool) and raw_flag:

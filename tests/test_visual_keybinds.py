@@ -105,8 +105,8 @@ class VisualKeybindTests(unittest.TestCase):
     def test_live_hyprland_lua_dispatcher_is_resolved_from_config_source(self):
         config_dir = manager.MAIN_CONFIG.parent
         (config_dir / "keys.lua").write_text(
-            'local mainMod = "SUPER"\\n'
-            'hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))\\n',
+            'local mainMod = "SUPER"\n'
+            'hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))\n',
             encoding="utf-8",
         )
         self.active.stop()
@@ -198,7 +198,7 @@ class VisualKeybindTests(unittest.TestCase):
         config = Path(self.temp.name) / "hypr"
         config.mkdir()
         (config / "device.lua").write_text(
-            'hl.bind("SUPER + K", hl.dsp.exec_cmd("kitty"), { device = { inclusive = true, list = { "kbd-one", "kbd-two" } }, allow_input_capture = true })\\n',
+            'hl.bind("SUPER + K", hl.dsp.exec_cmd("kitty"), { device = { inclusive = true, list = { "kbd-one", "kbd-two" } }, allow_input_capture = true })\n',
             encoding="utf-8",
         )
         parsed = scan_lua_keybinds(config)["super + k"][0]

@@ -70,16 +70,19 @@ def _write_config(content: str) -> None:
 
 
 def _normalize_key(value: str) -> str:
-    parts = [part.strip().upper() for part in value.split("+") if part.strip()]
+    parts = [part.strip() for part in value.split("+") if part.strip()]
     if not parts:
         return ""
-    modifiers = set(parts[:-1])
+    modifiers = {part.upper() for part in parts[:-1]}
     order = ("SHIFT", "CAPS", "CTRL", "ALT", "MOD2", "MOD3", "SUPER", "MOD5")
     normalized = [modifier for modifier in order if modifier in modifiers]
     unknown = modifiers.difference(order)
     if unknown:
         normalized.extend(sorted(unknown))
-    return " + ".join([*normalized, parts[-1]])
+    key = parts[-1]
+    if len(key) == 1 or not key.upper().startswith(("XF86", "KP_")):
+        key = key.upper()
+    return " + ".join([*normalized, key])
 
 
 def _validate(item: dict[str, Any]) -> dict[str, str]:

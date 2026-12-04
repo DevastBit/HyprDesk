@@ -7,10 +7,58 @@ local pendingSettings = {}
 local loading = false
 local message = "Manage desktop tools and their settings from one place."
 
+local function runNoctaliaAction(command, label)
+    local accepted = noctalia.runAsync({ "noctalia", "msg", command }, function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notifyError("HyprDesk", result.stderr ~= "" and result.stderr or (label .. " failed."))
+            return
+        end
+        message = label .. " completed."
+        render()
+    end, 8000)
+
+    if not accepted then
+        noctalia.notifyError("HyprDesk", "Could not start " .. label .. ".")
+    end
+end
+
+local function quickButton(label, command)
+    return ui.button({
+        text = label,
+        controlSize = "sm",
+        variant = "secondary",
+        onClick = function()
+            runNoctaliaAction(command, label)
+        end,
+    })
+end
+
 local function render()
     local body = {}
 
     table.insert(body, ui.label({ text = message, color = "on_surface_variant" }))
+    table.insert(body, ui.column({ gap = 8 }, {
+        ui.label({ text = "Quick controls", fontSize = 14 }),
+        ui.row({ gap = 6, wrap = "wrap" }, {
+            quickButton("Volume −", "volume-down"),
+            quickButton("Volume +", "volume-up"),
+            quickButton("Mute", "volume-mute"),
+            quickButton("Brightness −", "brightness-down"),
+            quickButton("Brightness +", "brightness-up"),
+        }),
+        ui.row({ gap = 6, wrap = "wrap" }, {
+            quickButton("Wi-Fi", "wifi-toggle"),
+            quickButton("Bluetooth", "bluetooth-toggle"),
+            quickButton("Night light", "nightlight-toggle"),
+            quickButton("Caffeine", "caffeine-toggle"),
+            quickButton("Do not disturb", "notification-dnd-toggle"),
+        }),
+        ui.row({ gap = 6, wrap = "wrap" }, {
+            quickButton("Toggle light / dark", "theme-mode-toggle"),
+            quickButton("Appearance settings", "settings-open theme"),
+            quickButton("Open Control Center", "panel-toggle control-center"),
+        }),
+    }))
 
     if loading then
         table.insert(body, ui.label({ text = "Loading…" }))

@@ -439,7 +439,9 @@ def _active_binds() -> list[dict[str, Any]]:
     if not isinstance(data, list):
         raise ModuleError("Hyprland bind response is not a list")
 
-    source_index = scan_lua_keybinds(MAIN_CONFIG.parent)
+    source_index = scan_lua_keybinds(GENERATED_FILE.parent)
+    for source_key, source_items in scan_lua_keybinds(MAIN_CONFIG.parent).items():
+        source_index.setdefault(source_key, []).extend(source_items)
     result = []
     for index, bind in enumerate(data):
         if not isinstance(bind, dict):

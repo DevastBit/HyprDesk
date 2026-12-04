@@ -32,6 +32,10 @@ def state_path() -> Path:
     return state_dir() / "modules.json"
 
 
+def module_settings_path(module_id: str) -> Path:
+    return config_dir() / "modules" / f"{module_id}.toml"
+
+
 def atomic_write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
@@ -162,7 +166,7 @@ class ModuleManager:
     def configure(self, module_id: str | None = None) -> Path:
         if module_id is not None and module_id not in self.discover():
             raise ModuleError(f"Unknown module: {module_id}")
-        path = config_dir() / "modules" / f"{module_id}.toml" if module_id else settings_path()
+        path = module_settings_path(module_id) if module_id else settings_path()
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.exists():
             template = (
@@ -176,6 +180,70 @@ class ModuleManager:
             )
             atomic_write(path, template)
         return path
+
+    def module_schema(self, module_id: str) -> list[dict[str, Any]]:
+        module = self.discover().get(module_id)
+        if module is None:
+            raise ModuleError(f"Unknown module: {module_id}")
+        schema = module.get("settings", [])
+        if not isinstance(schema, list):
+            raise ModuleError(f"Invalid settings schema for {module_id}")
+        return schema
+
+    def load_module_settings(self, module_id: str) -> dict[str, Any]:
+        schema = self.module_schema(module_id)
+        path = module_settings_path(module_id)
+        try:
+            loaded = tomllib.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except (OSError, tomllib.TOMLDecodeError) as error:
+            raise ModuleError(f"Cannot read {module_id} settings: {error}") from error
+        stored = loaded.get("settings", {})
+        if not isinstance(stored, dict):
+            raise ModuleError(f"Invalid settings table for {module_id}")
+        result: dict[str, Any] = {}
+        for item in schema:
+            key = str(item.get("key", ""))
+            if not key:
+                raise ModuleError(f"Invalid setting without a key in {module_id}")
+            result[key] = stored.get(key, item.get("default"))
+        return result
+
+    def save_module_settings(self, module_id: str, values: dict[str, Any]) -> None:
+        schema = self.module_schema(module_id)
+        validated: dict[str, Any] = {}
+        for item in schema:
+            key = str(item.get("key", ""))
+            kind = item.get("type")
+            value = values.get(key, item.get("default"))
+            if kind == "boolean":
+                if not isinstance(value, bool):
+                    raise ModuleError(f"{key} must be a boolean")
+            elif kind == "integer":
+                if isinstance(value, bool) or not isinstance(value, int):
+                    raise ModuleError(f"{key} must be an integer")
+                if value < int(item.get("min", value)) or value > int(item.get("max", value)):
+                    raise ModuleError(f"{key} is outside the allowed range")
+            elif kind == "choice":
+                choices = item.get("choices", [])
+                if value not in choices:
+                    raise ModuleError(f"Unsupported value for {key}")
+            elif kind == "string":
+                if not isinstance(value, str):
+                    raise ModuleError(f"{key} must be text")
+            else:
+                raise ModuleError(f"Unsupported setting type for {key}: {kind}")
+            validated[key] = value
+
+        lines = ["schema_version = 1", "", "[settings]"]
+        for key, value in validated.items():
+            if isinstance(value, bool):
+                rendered = str(value).lower()
+            elif isinstance(value, int):
+                rendered = str(value)
+            else:
+                rendered = json.dumps(value, ensure_ascii=False)
+            lines.append(f"{key} = {rendered}")
+        atomic_write(module_settings_path(module_id), "\n".join(lines) + "\n")
 
 
 DEFAULT_SETTINGS = {

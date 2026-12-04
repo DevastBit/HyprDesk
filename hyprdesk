@@ -10,6 +10,7 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve()
 DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")).expanduser()
 BIN_HOME = Path(os.environ.get("XDG_BIN_HOME", Path.home() / ".local/bin")).expanduser()
+APPS_HOME = DATA_HOME / "applications"
 INSTALLED_ROOT = DATA_HOME / "hyprdesk"
 if SCRIPT.parent.name == "bin" and (INSTALLED_ROOT / "core").is_dir():
     ROOT = INSTALLED_ROOT
@@ -34,14 +35,16 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("module_id")
     config = sub.add_parser("configure", help="Open global settings.")
     config.add_argument("module_id", nargs="?")
+    sub.add_parser("uninstall", help="Remove the manager application files.")
     return cli
 
 
 def install_manager() -> None:
     BIN_HOME.mkdir(parents=True, exist_ok=True)
+    APPS_HOME.mkdir(parents=True, exist_ok=True)
     INSTALLED_ROOT.mkdir(parents=True, exist_ok=True)
     if ROOT.resolve() != INSTALLED_ROOT.resolve():
-        for relative in ("core", "modules", "settings"):
+        for relative in ("core", "modules", "settings", "applications"):
             source = ROOT / relative
             if source.exists():
                 target = INSTALLED_ROOT / relative
@@ -54,7 +57,20 @@ def install_manager() -> None:
     if SCRIPT.resolve() != target_binary.resolve():
         shutil.copy2(ROOT / "hyprdesk", target_binary)
     os.chmod(target_binary, 0o755)
+    desktop_source = INSTALLED_ROOT / "applications/hyprdesk-settings.desktop"
+    if desktop_source.exists():
+        shutil.copy2(desktop_source, APPS_HOME / "hyprdesk-settings.desktop")
     print(f"HyprDesk manager installed to {target_binary}")
+
+
+def uninstall_manager() -> None:
+    manager = ModuleManager(ROOT)
+    for module_id, info in manager.status().items():
+        if info["enabled"]:
+            manager.disable(module_id)
+    (BIN_HOME / "hyprdesk").unlink(missing_ok=True)
+    (APPS_HOME / "hyprdesk-settings.desktop").unlink(missing_ok=True)
+    print("HyprDesk manager removed. User settings and state were preserved.")
 
 
 def main() -> int:
@@ -72,6 +88,8 @@ def main() -> int:
             return gui_main(ROOT)
         if args.command == "configure":
             open_editor(manager.configure(args.module_id))
+        elif args.command == "uninstall":
+            uninstall_manager()
         elif args.command == "module":
             if args.module_action == "list":
                 for module_id, info in manager.status().items():

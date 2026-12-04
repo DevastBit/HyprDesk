@@ -32,7 +32,7 @@ class DesktopUtilitiesTests(unittest.TestCase):
 
     def test_screenshot_creates_unique_target_in_pictures(self):
         with tempfile.TemporaryDirectory() as home:
-            with patch.dict(os.environ, {"HOME": home}, clear=False), patch.object(
+            with patch.dict(os.environ, {"HOME": home, "XDG_PICTURES_DIR": ""}, clear=False), patch.object(
                 utilities.shutil, "which", return_value="/usr/bin/grim"
             ), patch.object(utilities, "_run") as run, patch.object(
                 utilities, "_timestamp_filename", return_value="hyprdesk-20261204-160000.png"
@@ -44,6 +44,44 @@ class DesktopUtilitiesTests(unittest.TestCase):
                 result = utilities.take_screenshot()
                 self.assertEqual(result, target)
                 self.assertTrue(result.is_file())
+
+    def test_region_screenshot_uses_slurp_selection(self):
+        with tempfile.TemporaryDirectory() as home:
+            with patch.dict(os.environ, {"HOME": home, "XDG_PICTURES_DIR": ""}, clear=False), patch.object(
+                utilities.shutil, "which", return_value="/usr/bin/tool"
+            ), patch.object(
+                utilities, "_timestamp_filename", return_value="hyprdesk-20261204-160000.png"
+            ), patch.object(utilities, "_run") as run:
+                target = utilities.screenshot_directory() / "hyprdesk-20261204-160000.png"
+                def fake_run(args, **kwargs):
+                    if args[0] == "slurp":
+                        return type("Result", (), {"stdout": "10,20 300x200"})()
+                    target.write_bytes(b"png")
+                    return type("Result", (), {"stdout": ""})()
+                run.side_effect = fake_run
+                result = utilities.take_screenshot(region=True)
+                self.assertEqual(result, target)
+                self.assertEqual(run.call_args_list[0].args[0], ["slurp", "-f", "%x,%y %wx%h"])
+                self.assertEqual(run.call_args_list[1].args[0][-3:], ["-g", "10,20 300x200", str(target)])
+
+    def test_screenshot_does_not_overwrite_existing_file(self):
+        with tempfile.TemporaryDirectory() as home:
+            with patch.dict(os.environ, {"HOME": home, "XDG_PICTURES_DIR": ""}, clear=False), patch.object(
+                utilities.shutil, "which", return_value="/usr/bin/grim"
+            ), patch.object(
+                utilities, "_timestamp_filename", return_value="hyprdesk-20261204-160000.png"
+            ), patch.object(utilities, "_run") as run:
+                directory = utilities.screenshot_directory()
+                directory.mkdir(parents=True)
+                original = directory / "hyprdesk-20261204-160000.png"
+                original.write_bytes(b"original")
+                target = directory / "hyprdesk-20261204-160000-1.png"
+                run.side_effect = lambda args, **kwargs: (
+                    target.write_bytes(b"png") or type("Result", (), {"stdout": ""})()
+                )
+                result = utilities.take_screenshot()
+                self.assertEqual(result, target)
+                self.assertEqual(original.read_bytes(), b"original")
 
 
 if __name__ == "__main__":

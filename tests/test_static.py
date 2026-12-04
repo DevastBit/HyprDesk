@@ -81,6 +81,7 @@ assert "hl.unbind(item.key)" in keybind_backend
 assert "hl.bind(item.key" in keybind_backend
 assert "add_keybind" in keybind_gui and "update_keybind" in keybind_gui
 assert "delete_keybind" in keybind_gui and "Gtk.SearchEntry" in keybind_gui
+assert 'label="Capture"' in keybind_gui and "capture_shortcut" in keybind_gui
 assert "hyprdesk keybind install" in keybind_installer
 assert 'sub.add_parser("keybinds"' in keybind_cli
 assert 'args.command == "keybinds"' in keybind_cli

@@ -65,9 +65,9 @@ render = function()
             quickButton("Do not disturb", "notification-dnd-toggle"),
         }),
         ui.row({ gap = 6 }, {
-            quickButton("Toggle light / dark", "theme-mode-toggle"),
-            quickButton("Appearance settings", "settings-open", "theme"),
-            quickButton("Open Control Center", "panel-toggle", "control-center"),
+            quickButton("Theme mode", "theme-mode-toggle"),
+            quickButton("Appearance", "settings-open", "theme"),
+            quickButton("Control Center", "panel-toggle", "control-center"),
         }),        }),
     }))
 

@@ -478,17 +478,27 @@ def main() -> int:
                 buttons=Gtk.ButtonsType.CANCEL,
                 text="Delete this HyprDesk shortcut?",
             )
-            dialog.format_secondary_text(
-                "Only the selected HyprDesk-managed shortcut will be removed. If it overrides an existing shortcut, the original binding is restored on reload."
-            )
-            dialog.add_button("Delete", Gtk.ResponseType.OK)
+            if item.get("source_backup"):
+                dialog.format_secondary_text(
+                    "This shortcut was migrated from a source-owned submap. Restoring it will put its original action, key, flags and description back into the managed submap."
+                )
+                action_label = "Restore original"
+            else:
+                dialog.format_secondary_text(
+                    "Only the selected HyprDesk-managed shortcut will be removed. If it overrides a global source shortcut, the original binding returns on reload."
+                )
+                action_label = "Delete"
+            dialog.add_button(action_label, Gtk.ResponseType.OK)
             if dialog.run() == Gtk.ResponseType.OK:
                 try:
-                    delete_keybind(item["id"])
-                    self.status.set_text(
-                        "Shortcut deleted and Hyprland reloaded." if integration_installed()
-                        else "Saved shortcut deleted."
-                    )
+                    restored = delete_keybind(item["id"])
+                    if restored:
+                        self.status.set_text("Original source action restored in the managed submap.")
+                    else:
+                        self.status.set_text(
+                            "Shortcut deleted and Hyprland reloaded." if integration_installed()
+                            else "Saved shortcut deleted."
+                        )
                     self.refresh()
                 except ModuleError as error:
                     self.show_error("Could not delete shortcut", error)

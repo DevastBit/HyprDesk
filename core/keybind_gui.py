@@ -273,7 +273,7 @@ def main() -> int:
                 text="Override an existing Hyprland shortcut?",
             )
             dialog.format_secondary_text(
-                "HyprDesk will unbind this shortcut after your normal config loads, then install the new action. Your original config is not edited; deleting or disabling the HyprDesk override restores the original shortcut."
+                "HyprDesk will unbind the original shortcut and any conflicting destination shortcut after your normal config loads, then install the new action. Your original config is not edited; deleting or disabling the override restores the original bindings."
             )
             dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
             dialog.add_button("Override", Gtk.ResponseType.OK)

@@ -100,7 +100,8 @@ def main() -> int:
                     item.get("source", ""),
                     item.get("submap", ""),
                     "Overridden" if item.get("conflict") else (
-                        "Managed active" if item.get("managed") and item.get("active")
+                        "Overrides " + item.get("replaces_key", "") if item.get("managed") and item.get("replaces_key")
+                        else "Managed active" if item.get("managed") and item.get("active")
                         else "Managed inactive" if item.get("managed")
                         else "Active"
                     ),

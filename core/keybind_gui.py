@@ -116,7 +116,7 @@ def main() -> int:
                     lambda model, tree_iter, _data: (
                         not self.search.get_text().casefold()
                         or self.search.get_text().casefold() in " ".join(
-                            str(model.get_value(tree_iter, index)) for index in range(5)
+                            str(model.get_value(tree_iter, index)) for index in range(7)
                         ).casefold()
                     )
                 )

@@ -1,0 +1,242 @@
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from module_manager import ModuleError
+from visual_keybinds import (
+    add_keybind,
+    delete_keybind,
+    list_keybinds,
+    update_keybind,
+)
+
+
+def main() -> int:
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk, GLib
+    except (ImportError, ValueError):
+        print("Visual Keybind Manager requires GTK 3 introspection (python-gobject).", file=sys.stderr)
+        return 2
+
+    class KeybindWindow(Gtk.Window):
+        def __init__(self):
+            super().__init__(title="HyprDesk — Visual Keybind Manager")
+            self.set_default_size(920, 620)
+            self.set_border_width(16)
+            self.connect("destroy", Gtk.main_quit)
+            self.rows = []
+
+            outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            self.add(outer)
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            title = Gtk.Label()
+            title.set_markup("<span size='large' weight='bold'>Visual Keybind Manager</span>")
+            title.set_xalign(0)
+            header.pack_start(title, True, True, 0)
+            add_button = Gtk.Button(label="Add shortcut")
+            add_button.connect("clicked", self.add_dialog)
+            header.pack_end(add_button, False, False, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            header.pack_end(refresh, False, False, 0)
+            outer.pack_start(header, False, False, 0)
+
+            self.search = Gtk.SearchEntry()
+            self.search.set_placeholder_text("Search shortcuts, actions and descriptions")
+            self.search.connect("search-changed", lambda *_: self.filter_rows())
+            outer.pack_start(self.search, False, False, 0)
+
+            self.store = Gtk.ListStore(str, str, str, str, str, bool, str)
+            self.tree = Gtk.TreeView(model=self.store)
+            for title_text, index, width in (
+                ("Shortcut", 0, 180), ("Action", 1, 160),
+                ("Arguments", 2, 240), ("Description", 3, 220),
+                ("Source", 4, 100),
+            ):
+                renderer = Gtk.CellRendererText()
+                column = Gtk.TreeViewColumn(title_text, renderer, text=index)
+                column.set_resizable(True)
+                column.set_min_width(width)
+                self.tree.append_column(column)
+            self.tree.get_selection().set_mode(Gtk.SelectionMode.SINGLE)
+            scroller = Gtk.ScrolledWindow()
+            scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            scroller.add(self.tree)
+            outer.pack_start(scroller, True, True, 0)
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.status = Gtk.Label(label="Active Hyprland shortcuts are shown read-only; HyprDesk shortcuts can be edited.")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            actions.pack_start(self.status, True, True, 0)
+            self.edit_button = Gtk.Button(label="Edit")
+            self.edit_button.connect("clicked", self.edit_selected)
+            actions.pack_end(self.edit_button, False, False, 0)
+            self.remove_button = Gtk.Button(label="Delete")
+            self.remove_button.get_style_context().add_class("destructive-action")
+            self.remove_button.connect("clicked", self.delete_selected)
+            actions.pack_end(self.remove_button, False, False, 0)
+            outer.pack_start(actions, False, False, 0)
+            self.tree.get_selection().connect("changed", self.selection_changed)
+            self.refresh()
+
+        def refresh(self):
+            self.store.clear()
+            try:
+                self.rows = list_keybinds()
+            except ModuleError as error:
+                self.show_error("Could not read keybinds", error)
+                self.rows = []
+            for item in self.rows:
+                self.store.append([
+                    item.get("key", ""),
+                    item.get("dispatcher", ""),
+                    item.get("args", ""),
+                    item.get("description", ""),
+                    item.get("source", ""),
+                    bool(item.get("managed")),
+                    item.get("id", ""),
+                ])
+            self.filter_rows()
+            self.selection_changed(self.tree.get_selection())
+
+        def filter_rows(self):
+            query = self.search.get_text().casefold()
+            for row in self.store:
+                text = " ".join(str(row[index]) for index in range(5)).casefold()
+                self.tree.set_cursor(self.store.get_path(row)) if False else None
+                row_visible = not query or query in text
+                row[5] = bool(row[5])
+                # Keep filtering in the model by hiding unmatched rows.
+                if not hasattr(self, "filter_model"):
+                    self.filter_model = Gtk.TreeModelFilter(model=self.store)
+                    self.filter_model.set_visible_func(
+                        lambda model, tree_iter, _data: (
+                            not self.search.get_text().casefold()
+                            or self.search.get_text().casefold() in " ".join(
+                                str(model.get_value(tree_iter, index)) for index in range(5)
+                            ).casefold()
+                        )
+                    )
+                    self.tree.set_model(self.filter_model)
+                break
+            if hasattr(self, "filter_model"):
+                self.filter_model.refilter()
+
+        def selected(self):
+            model, iterator = self.tree.get_selection().get_selected()
+            if iterator is None:
+                return None
+            return {
+                "key": model.get_value(iterator, 0),
+                "dispatcher": model.get_value(iterator, 1),
+                "args": model.get_value(iterator, 2),
+                "description": model.get_value(iterator, 3),
+                "source": model.get_value(iterator, 4),
+                "managed": model.get_value(iterator, 5),
+                "id": model.get_value(iterator, 6),
+            }
+
+        def selection_changed(self, _selection):
+            item = self.selected()
+            editable = bool(item and item["managed"])
+            self.edit_button.set_sensitive(editable)
+            self.remove_button.set_sensitive(editable)
+
+        def add_dialog(self, _button):
+            self.show_editor(None)
+
+        def edit_selected(self, _button):
+            item = self.selected()
+            if item and item["managed"]:
+                self.show_editor(item)
+
+        def show_editor(self, item):
+            dialog = Gtk.Dialog(
+                title="Edit shortcut" if item else "Add shortcut",
+                transient_for=self, flags=Gtk.DialogFlags.MODAL,
+            )
+            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Save", Gtk.ResponseType.OK)
+            dialog.set_default_size(500, 360)
+            area = dialog.get_content_area()
+            area.set_border_width(16)
+            area.set_spacing(8)
+            fields = {}
+            specs = [
+                ("id", "Internal ID", "my-shortcut"),
+                ("key", "Shortcut", "SUPER + ALT + K"),
+                ("dispatcher", "Hyprland action", "exec"),
+                ("args", "Arguments", "kitty"),
+                ("description", "Description", "Open terminal"),
+            ]
+            for key, label_text, placeholder in specs:
+                label = Gtk.Label(label=label_text)
+                label.set_xalign(0)
+                area.pack_start(label, False, False, 0)
+                entry = Gtk.Entry()
+                entry.set_placeholder_text(placeholder)
+                if item and key in item:
+                    entry.set_text(str(item[key]))
+                if item and key == "id":
+                    entry.set_sensitive(False)
+                fields[key] = entry
+                area.pack_start(entry, False, False, 0)
+            hint = Gtk.Label(label="Use a Hyprland dispatcher such as exec, killactive, togglefloating, fullscreen, workspace or movefocus. Separate arguments with spaces; shell quoting is supported.")
+            hint.set_xalign(0)
+            hint.set_line_wrap(True)
+            area.pack_start(hint, False, False, 6)
+            dialog.show_all()
+            if dialog.run() == Gtk.ResponseType.OK:
+                values = {key: widget.get_text() for key, widget in fields.items()}
+                try:
+                    if item:
+                        update_keybind(item["id"], values)
+                    else:
+                        add_keybind(values)
+                    self.status.set_text("Shortcut saved and Hyprland reloaded.")
+                    self.refresh()
+                except (ModuleError, ValueError) as error:
+                    self.show_error("Could not save shortcut", error)
+            dialog.destroy()
+
+        def delete_selected(self, _button):
+            item = self.selected()
+            if not item or not item["managed"]:
+                return
+            dialog = Gtk.MessageDialog(
+                transient_for=self, flags=Gtk.DialogFlags.MODAL,
+                message_type=Gtk.MessageType.WARNING,
+                buttons=Gtk.ButtonsType.CANCEL,
+                text="Delete this HyprDesk shortcut?",
+            )
+            dialog.format_secondary_text(
+                "Only the selected HyprDesk-managed shortcut will be removed. Other Hyprland config files are not modified."
+            )
+            dialog.add_button("Delete", Gtk.ResponseType.OK)
+            if dialog.run() == Gtk.ResponseType.OK:
+                try:
+                    delete_keybind(item["id"])
+                    self.status.set_text("Shortcut deleted and Hyprland reloaded.")
+                    self.refresh()
+                except ModuleError as error:
+                    self.show_error("Could not delete shortcut", error)
+            dialog.destroy()
+
+        def show_error(self, title_text, error):
+            dialog = Gtk.MessageDialog(
+                transient_for=self, flags=Gtk.DialogFlags.MODAL,
+                message_type=Gtk.MessageType.ERROR,
+                buttons=Gtk.ButtonsType.CLOSE, text=title_text,
+            )
+            dialog.format_secondary_text(str(error))
+            dialog.run()
+            dialog.destroy()
+
+    window = KeybindWindow()
+    window.show_all()
+    Gtk.main()
+    return 0

@@ -118,6 +118,7 @@ CLI operations are also available:
 hyprdesk keybind list
 hyprdesk keybind add --key "SUPER + RETURN" --dispatcher exec --args "kitty" --description "Open terminal"
 hyprdesk keybind add --key "SUPER + RETURN" --dispatcher exec --args "foot" --override --description "Override terminal shortcut"
+hyprdesk keybind add --key "SUPER + SHIFT + RETURN" --replaces-key "SUPER + RETURN" --dispatcher exec --args "foot" --override --description "Move terminal shortcut"
 hyprdesk keybind update open-terminal --key "SUPER + SHIFT + RETURN" --dispatcher exec --args "foot"
 hyprdesk keybind delete open-terminal
 ```

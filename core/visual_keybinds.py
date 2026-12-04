@@ -297,6 +297,13 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         raise ModuleError(f"Keybind ID already exists: {validated['id']}")
     if any(existing["key"].upper() == validated["key"].upper() for existing in items):
         raise ModuleError(f"Shortcut already managed by HyprDesk: {validated['key']}")
+    if validated["replaces_key"] and not allow_conflict:
+        raise ModuleError("Replacing an existing shortcut requires explicit confirmation.")
+    if validated["replaces_key"] and any(
+        existing.get("replaces_key", "").upper() == validated["replaces_key"].upper()
+        for existing in items
+    ):
+        raise ModuleError(f"Original shortcut is already replaced: {validated['replaces_key']}")
     active = _active_binds()
     collisions = [bind for bind in active if str(bind.get("key", "")).upper() == validated["key"].upper().upper()]
     replaced = [
@@ -334,6 +341,11 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
     validated = _validate({**item, "id": bind_id})
     if any(i != index and current["key"].upper() == validated["key"].upper() for i, current in enumerate(items)):
         raise ModuleError(f"Shortcut already managed by HyprDesk: {validated['key']}")
+    if validated["replaces_key"] and any(
+        i != index and current.get("replaces_key", "").upper() == validated["replaces_key"].upper()
+        for i, current in enumerate(items)
+    ):
+        raise ModuleError(f"Original shortcut is already replaced: {validated['replaces_key']}")
     previous = items[index]
     active = _active_binds()
     collisions = [

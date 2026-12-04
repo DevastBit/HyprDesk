@@ -92,3 +92,8 @@ assert 'key_actions.add_parser("update"' in keybind_cli
 assert 'key_actions.add_parser("delete"' in keybind_cli
 assert '"hyprdesk", "keybinds"' in dashboard_panel
 print("Visual Keybind Manager checks passed.")
+
+settings_gui = Path("core/settings_gui.py").read_text()
+assert "Visual Keybinds" in settings_gui
+assert "open_keybind_manager" in settings_gui
+print("Unified GTK settings launch action passed.")

@@ -43,7 +43,7 @@ class VisualKeybindTests(unittest.TestCase):
         saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
         self.assertEqual(saved[0]["id"], "open-terminal")
         generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
-        self.assertIn('hl.bind("SUPER + RETURN"', generated)
+        self.assertIn('key = "SUPER + RETURN"', generated)
         self.assertIn("hyprctl dispatch exec kitty", generated)
 
     def test_duplicate_id_and_key_are_rejected(self):
@@ -103,7 +103,7 @@ class VisualKeybindTests(unittest.TestCase):
         self.hyprctl.stop()
         self.hyprctl = patch.object(
             manager, "_run_hyprctl",
-            side_effect=[None, ModuleError("reload failed")],
+            side_effect=ModuleError("reload failed"),
         )
         self.hyprctl.start()
         with self.assertRaises(ModuleError):

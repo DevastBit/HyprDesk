@@ -3,6 +3,7 @@
 
 local modules = {}
 local selectedSettings = nil
+local pendingSettings = {}
 local loading = false
 local message = "Manage desktop tools and their settings from one place."
 
@@ -79,7 +80,14 @@ local function render()
                     step = setting.step or 1,
                     value = setting.value,
                     onChange = function(value)
-                        setModuleSetting(selectedSettings.id, setting.key, value)
+                        pendingSettings[setting.key] = value
+                    end,
+                    onDragEnd = function()
+                        local value = pendingSettings[setting.key]
+                        if value ~= nil then
+                            pendingSettings[setting.key] = nil
+                            setModuleSetting(selectedSettings.id, setting.key, value)
+                        end
                     end,
                 }) or setting.type == "choice" and ui.select({
                     options = setting.choices,
@@ -169,7 +177,8 @@ function loadModuleSettings(moduleId)
             return
         end
         selectedSettings = decoded
-        message = "Settings are applied immediately. Failed changes are rolled back."
+        pendingSettings = {}
+        message = "Settings are applied when a control is committed. Failed changes are rolled back."
         render()
     end, 5000)
 

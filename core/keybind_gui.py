@@ -261,6 +261,7 @@ def main() -> int:
                 ("mouse", "Mouse binding"),
                 ("submap_universal", "Works in every submap"),
                 ("dont_inhibit", "Do not inhibit"),
+                ("allow_input_capture", "Works during input capture"),
             ]
             flag_checks = {}
             current_flags = initial.get("flags", {}) or {}
@@ -270,6 +271,19 @@ def main() -> int:
                 flags_grid.attach(check, index % 2, index // 2, 1, 1)
                 flag_checks[name] = check
             body.pack_start(flags_frame, False, False, 4)
+
+            device_filter = current_flags.get("device", {}) or {}
+            device_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            device_label = Gtk.Label(label="Device names")
+            device_row.pack_start(device_label, False, False, 0)
+            device_entry = Gtk.Entry()
+            device_entry.set_placeholder_text("Leave empty to allow every device")
+            device_entry.set_text(", ".join(device_filter.get("list", [])))
+            device_row.pack_start(device_entry, True, True, 0)
+            device_inclusive = Gtk.CheckButton.new_with_label("Inclusive device list")
+            device_inclusive.set_active(bool(device_filter.get("inclusive", True)))
+            body.pack_start(device_row, False, False, 0)
+            body.pack_start(device_inclusive, False, False, 0)
 
             description_label = Gtk.Label(label="Description")
             description_label.set_xalign(0)
@@ -332,6 +346,12 @@ def main() -> int:
                 values["flags"] = {
                     name: check.get_active() for name, check in flag_checks.items()
                 }
+                device_names = [name.strip() for name in device_entry.get_text().split(",") if name.strip()]
+                if device_names:
+                    values["flags"]["device"] = {
+                        "inclusive": device_inclusive.get_active(),
+                        "list": device_names,
+                    }
                 values["action_kind"] = "lua" if values["lua_expression"] else (
                     "command" if values["dispatcher"] in ("exec", "exec_cmd", "execr", "exec_raw")
                     else "dispatcher"

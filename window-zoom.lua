@@ -1,8 +1,8 @@
 -- Noctalia Window Switcher Zoom
 -- Hyprland-side integration: no Noctalia source patch, plugin, daemon or polling.
 
-local SWITCHER_TIMEOUT_MS = @@SWITCHER_TIMEOUT_MS@@
-local MAXIMIZE_ON_SELECTION = @@MAXIMIZE_ON_SELECTION@@
+local SWITCHER_TIMEOUT_MS = tonumber("@@SWITCHER_TIMEOUT_MS@@") or 120000
+local MAXIMIZE_ON_SELECTION = "@@MAXIMIZE_ON_SELECTION@@" == "true"
 local RESTORE_KEYBIND = "@@RESTORE_KEYBIND@@"
 local ESCAPE_XKB_KEYCODE = 9
 

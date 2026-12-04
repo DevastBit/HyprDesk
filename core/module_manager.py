@@ -178,6 +178,58 @@ class ModuleManager:
         return path
 
 
+DEFAULT_SETTINGS = {
+    "appearance": {"theme": "system", "accent_color": "blue", "compact_mode": False},
+    "behavior": {"confirm_module_changes": True, "restore_previous_state_on_uninstall": True},
+    "performance": {"start_background_services": False},
+}
+
+
+def load_global_settings() -> dict[str, dict[str, Any]]:
+    path = settings_path()
+    if not path.exists():
+        return json.loads(json.dumps(DEFAULT_SETTINGS))
+    try:
+        loaded = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise ModuleError(f"Cannot read global settings: {error}") from error
+    result = json.loads(json.dumps(DEFAULT_SETTINGS))
+    for section, values in result.items():
+        if isinstance(loaded.get(section), dict):
+            values.update({key: value for key, value in loaded[section].items() if key in values})
+    return result
+
+
+def save_global_settings(settings: dict[str, dict[str, Any]]) -> None:
+    merged = json.loads(json.dumps(DEFAULT_SETTINGS))
+    for section, values in merged.items():
+        if isinstance(settings.get(section), dict):
+            values.update({key: value for key, value in settings[section].items() if key in values})
+    appearance = merged["appearance"]
+    behavior = merged["behavior"]
+    performance = merged["performance"]
+    if appearance["theme"] not in ("system", "light", "dark"):
+        raise ModuleError("Theme must be system, light or dark.")
+    if appearance["accent_color"] not in ("blue", "purple", "green", "orange", "red"):
+        raise ModuleError("Unsupported accent color.")
+    lines = [
+        "schema_version = 1", "",
+        "[appearance]",
+        f'theme = "{appearance["theme"]}"',
+        f'accent_color = "{appearance["accent_color"]}"',
+        f'compact_mode = {str(bool(appearance["compact_mode"])).lower()}',
+        "",
+        "[behavior]",
+        f'confirm_module_changes = {str(bool(behavior["confirm_module_changes"])).lower()}',
+        f'restore_previous_state_on_uninstall = {str(bool(behavior["restore_previous_state_on_uninstall"])).lower()}',
+        "",
+        "[performance]",
+        f'start_background_services = {str(bool(performance["start_background_services"])).lower()}',
+        "",
+    ]
+    atomic_write(settings_path(), "\n".join(lines))
+
+
 def open_editor(path: Path) -> None:
     editor = os.environ.get("VISUAL") or os.environ.get("EDITOR")
     if editor:

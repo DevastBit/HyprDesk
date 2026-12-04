@@ -33,7 +33,7 @@ def parser() -> argparse.ArgumentParser:
     actions = module.add_subparsers(dest="module_action", required=True)
     module_list = actions.add_parser("list", help="List modules and their status.")
     module_list.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
-    for action in ("enable", "disable", "configure"):
+    for action in ("enable", "disable", "update", "configure"):
         command = actions.add_parser(action)
         command.add_argument("module_id")
     config = sub.add_parser("configure", help="Open global settings.")
@@ -113,6 +113,9 @@ def main() -> int:
             elif args.module_action == "disable":
                 manager.disable(args.module_id)
                 print(f"Disabled: {args.module_id}")
+            elif args.module_action == "update":
+                manager.refresh(args.module_id)
+                print(f"Updated: {args.module_id}")
             elif args.module_action == "configure":
                 open_editor(manager.configure(args.module_id))
         return 0

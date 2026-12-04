@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
 import visual_keybinds as manager
+from lua_keybind_parser import scan_lua_keybinds
 from module_manager import ModuleError
 
 
@@ -80,8 +81,47 @@ class VisualKeybindTests(unittest.TestCase):
     def test_exec_command_is_written_as_a_direct_lua_command(self):
         generated = manager._render([manager._validate(self.item())])
         self.assertIn('command = "kitty"', generated)
-        self.assertIn('hl.dsp.exec_cmd(item.command)', generated)
+        self.assertIn('hl.dsp.exec_cmd("kitty")', generated)
         self.assertIn('description = item.description', generated)
+
+    def test_lua_source_index_resolves_mod_variable_and_dispatcher(self):
+        config = Path(self.temp.name) / "hypr"
+        config.mkdir()
+        (config / "keys.lua").write_text(
+            'local mainMod = "SUPER"\n'
+            'hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))\n'
+            'hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }), { repeating = true, description = "Toggle float" })\n',
+            encoding="utf-8",
+        )
+        indexed = scan_lua_keybinds(config)
+        terminal = indexed["super + return"][0]
+        self.assertEqual(terminal["dispatcher"], "exec_cmd")
+        self.assertEqual(terminal["args"], "kitty")
+        floating = indexed["super + v"][0]
+        self.assertEqual(floating["dispatcher"], "window.float")
+        self.assertTrue(floating["flags"]["repeating"])
+        self.assertEqual(floating["source_description"], "Toggle float")
+
+    def test_generated_bind_preserves_flags_submap_and_lua_dispatcher(self):
+        item = manager._validate(self.item(
+            dispatcher="window.float",
+            args='{ action = "toggle" }',
+            submap="resize",
+            flags={"repeating": True, "locked": True},
+        ))
+        generated = manager._render([item])
+        self.assertIn('hl.define_submap("resize"', generated)
+        self.assertIn('hl.dsp.window.float({ action = "toggle" })', generated)
+        self.assertIn('repeating = true', generated)
+        self.assertIn('locked = true', generated)
+
+    def test_custom_lua_expression_is_preserved(self):
+        item = manager._validate(self.item(
+            dispatcher="custom",
+            lua_expression='function() hl.dispatch(hl.dsp.window.close()) end',
+        ))
+        generated = manager._render([item])
+        self.assertIn('function() hl.dispatch(hl.dsp.window.close()) end', generated)
 
     def test_multimedia_key_name_case_is_preserved(self):
         self.assertEqual(

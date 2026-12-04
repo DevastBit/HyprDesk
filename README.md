@@ -9,7 +9,7 @@ No Noctalia source patch, rebuild, plugin, replacement switcher, daemon, polling
 - `Alt+Tab`: open Noctalia's native switcher scoped to the workspace currently shown on the monitor.
 - `Alt+Shift+Tab`: same switcher, reverse order.
 - Releasing Alt, pressing Enter, or clicking a thumbnail commits the selection. When the real active window changes, Hyprland maximizes it.
-- Hovering a thumbnail does not focus or resize the real window.
+- Hovering a thumbnail does not focus or resize the real window. This integration does not add hover-to-select: Noctalia's documented selection methods remain keyboard navigation and clicking a card.
 - `Escape`: cancel without maximizing.
 - `Super+M`: restore the active maximized window to its previous geometry.
 - When focus moves away from a window maximized by this integration, it is restored before the newly selected window is maximized.

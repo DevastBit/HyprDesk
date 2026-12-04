@@ -245,6 +245,27 @@ class ModuleManager:
             lines.append(f"{key} = {rendered}")
         atomic_write(module_settings_path(module_id), "\n".join(lines) + "\n")
 
+    def update_module_settings(self, module_id: str, values: dict[str, Any]) -> None:
+        path = module_settings_path(module_id)
+        previous = path.read_text(encoding="utf-8") if path.exists() else None
+        self.save_module_settings(module_id, values)
+        if not self.status()[module_id]["enabled"]:
+            return
+        try:
+            self._run_action(module_id, "enable")
+        except ModuleError as error:
+            if previous is None:
+                path.unlink(missing_ok=True)
+            else:
+                atomic_write(path, previous)
+            try:
+                self._run_action(module_id, "enable")
+            except ModuleError as rollback_error:
+                raise ModuleError(
+                    f"Settings could not be applied ({error}); restoring the previous module state also failed ({rollback_error})."
+                ) from error
+            raise ModuleError(f"Settings were not applied; previous settings were restored. {error}") from error
+
 
 DEFAULT_SETTINGS = {
     "appearance": {"theme": "system", "accent_color": "blue", "compact_mode": False},

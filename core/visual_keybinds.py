@@ -170,10 +170,20 @@ def _active_binds() -> list[dict[str, Any]]:
     for index, bind in enumerate(data):
         if not isinstance(bind, dict):
             continue
+        raw_key = str(bind.get("key", ""))
+        mask = bind.get("modmask", 0)
+        modifiers = []
+        if isinstance(mask, int):
+            for bit, name in ((1, "SHIFT"), (2, "CAPS"), (4, "CTRL"), (8, "ALT"),
+                              (16, "MOD2"), (32, "MOD3"), (64, "SUPER"), (128, "MOD5")):
+                if mask & bit:
+                    modifiers.append(name)
+        shortcut = " + ".join([*modifiers, raw_key]) if modifiers else raw_key
         result.append({
             "id": f"active-{index}",
-            "key": str(bind.get("key", "")),
-            "modmask": bind.get("modmask", 0),
+            "key": shortcut,
+            "key_raw": raw_key,
+            "modmask": mask,
             "dispatcher": str(bind.get("dispatcher", "")),
             "args": str(bind.get("arg", "")),
             "submap": str(bind.get("submap", "")),
@@ -231,14 +241,18 @@ def update_keybind(bind_id: str, item: dict[str, Any]) -> None:
         raise ModuleError(f"Unknown managed keybind: {bind_id}")
     if any(i != index and current["key"] == validated["key"] for i, current in enumerate(items)):
         raise ModuleError(f"Shortcut already managed by HyprDesk: {validated['key']}")
+    previous = items[index]
     collisions = [
         bind for bind in _active_binds()
         if str(bind.get("key", "")).upper() == validated["key"]
-        and str(bind.get("dispatcher", "")) != items[index]["dispatcher"]
+        and not (
+            str(bind.get("dispatcher", "")) == "exec"
+            and "hyprctl dispatch" in str(bind.get("args", ""))
+            and str(bind.get("key", "")).upper() == previous["key"]
+        )
     ]
     if collisions:
         raise ModuleError("Shortcut conflicts with an existing Hyprland binding")
-    previous = items[index]
     items[index] = validated
     _save_managed(items)
     atomic_write(GENERATED_FILE, _render(items))

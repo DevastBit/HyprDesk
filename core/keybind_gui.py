@@ -51,7 +51,7 @@ def main() -> int:
             self.search.connect("search-changed", lambda *_: self.filter_rows())
             outer.pack_start(self.search, False, False, 0)
 
-            self.store = Gtk.ListStore(str, str, str, str, str, str, str, bool, str, str)
+            self.store = Gtk.ListStore(str, str, str, str, str, str, str, bool, str, str, str, str)
             self.tree = Gtk.TreeView(model=self.store)
             for title_text, index, width in (
                 ("Shortcut", 0, 180), ("What it does", 1, 240),
@@ -118,6 +118,8 @@ def main() -> int:
                     bool(item.get("managed")),
                     item.get("id", ""),
                     details,
+                    item.get("dispatcher", ""),
+                    item.get("args", ""),
                 ]
                 searchable = " ".join(str(value) for value in values[:7]).casefold()
                 if not query or query in searchable:
@@ -129,8 +131,8 @@ def main() -> int:
                 return None
             return {
                 "key": model.get_value(iterator, 0),
-                "dispatcher": model.get_value(iterator, 1),
-                "args": model.get_value(iterator, 2),
+                "dispatcher": model.get_value(iterator, 10),
+                "args": model.get_value(iterator, 11),
                 "description": model.get_value(iterator, 3),
                 "source": model.get_value(iterator, 4),
                 "submap": model.get_value(iterator, 5),

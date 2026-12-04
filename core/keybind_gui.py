@@ -113,7 +113,7 @@ def main() -> int:
 
         def filter_rows(self):
             if not hasattr(self, "filter_model") and len(self.store) > 0:
-                self.filter_model = Gtk.TreeModelFilter(model=self.store)
+                self.filter_model = Gtk.TreeModelFilter.new(self.store, None)
                 self.filter_model.set_visible_func(
                     lambda model, tree_iter, _data: (
                         not self.search.get_text().casefold()

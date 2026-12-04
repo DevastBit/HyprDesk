@@ -45,7 +45,8 @@ class ModuleManagerTests(unittest.TestCase):
             'id = "sample"\nname = "Sample Module"\n'
             'enabled_marker = "{state}/sample/enabled"\n'
             'enable = ["bash", "{module_dir}/enable.sh"]\n'
-            'disable = ["bash", "{module_dir}/disable.sh"]\n',
+            'disable = ["bash", "{module_dir}/disable.sh"]\n'
+            '[[settings]]\nkey = "enabled_option"\ntype = "boolean"\ndefault = true\n',
             encoding="utf-8",
         )
         self.manager = ModuleManager(self.root)
@@ -89,6 +90,12 @@ class ModuleManagerTests(unittest.TestCase):
         loaded = load_global_settings()
         self.assertEqual(loaded["appearance"]["theme"], "dark")
         self.assertTrue(loaded["appearance"]["compact_mode"])
+
+    def test_module_settings_round_trip_and_schema_validation(self):
+        self.manager.save_module_settings("sample", {"enabled_option": False})
+        self.assertFalse(self.manager.load_module_settings("sample")["enabled_option"])
+        with self.assertRaises(ModuleError):
+            self.manager.save_module_settings("sample", {"enabled_option": "false"})
 
 
 if __name__ == "__main__":

@@ -130,6 +130,14 @@ def _flags(expression: str) -> dict[str, Any]:
     result: dict[str, Any] = {}
     if not expression.startswith("{"):
         return result
+    device_match = re.search(
+        r'device\s*=\s*\{\s*inclusive\s*=\s*(true|false)\s*,\s*list\s*=\s*\{([^}]*)\}\s*\}',
+        expression,
+        re.DOTALL,
+    )
+    if device_match:
+        names = re.findall(r'"([^"]+)"', device_match.group(2))
+        result["device"] = {"inclusive": device_match.group(1) == "true", "list": names}
     for match in re.finditer(r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(true|false|'[^']*'|\"[^\"]*\")", expression):
         key, value = match.groups()
         if value == "true":

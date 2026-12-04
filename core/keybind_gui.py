@@ -306,7 +306,7 @@ def main() -> int:
             advanced = Gtk.Expander(label="Advanced Lua expression")
             advanced_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             advanced_hint = Gtk.Label(
-                label="Optional. A non-empty expression replaces the dispatcher and arguments. Use only trusted Lua code; it runs when Hyprland loads this configuration."
+                label="Optional. A non-empty expression replaces the dispatcher and arguments. Use only trusted Lua code; it runs when Hyprland loads this configuration. Local variables from the original config are not in scope here, so use globals or self-contained code."
             )
             advanced_hint.set_xalign(0)
             advanced_hint.set_line_wrap(True)

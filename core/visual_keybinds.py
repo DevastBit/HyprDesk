@@ -552,6 +552,7 @@ def _active_binds() -> list[dict[str, Any]]:
             "managed_by_hyprdesk": source.get("source_file", "") == str(GENERATED_FILE),
             "submap_reset": source.get("submap_resets", {}).get(str(bind.get("submap", "")), ""),
             "source_expression": source.get("source_expression", ""),
+            "callback_actions": source.get("callback_actions", []),
             "source_resolved": bool(source.get("source_resolved", False)),
             "source": "Hyprland",
             "managed": False,

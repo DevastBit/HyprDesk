@@ -6,6 +6,7 @@ local ESCAPE_XKB_KEYCODE = 9
 
 local switcher_armed = false
 local switcher_timer = nil
+local switcher_start_address = nil
 local zoomed_address = nil
 
 local function address_of(window)
@@ -32,16 +33,18 @@ end
 
 local function disarm_switcher()
     switcher_armed = false
+    switcher_start_address = nil
     stop_switcher_timer()
 end
 
 local function arm_switcher()
     disarm_switcher()
+    local active = hl.get_active_window()
+    switcher_start_address = address_of(active)
     switcher_armed = true
     switcher_timer = hl.timer(function()
-        switcher_armed = false
-        stop_switcher_timer()
-    end, { timeout = SWITCHER_TIMEOUT_MS, type = "repeat" })
+        disarm_switcher()
+    end, { timeout = SWITCHER_TIMEOUT_MS, type = "oneshot" })
 end
 
 local function set_maximized(window)
@@ -84,18 +87,25 @@ local function open_switcher(reverse)
     hl.dispatch(hl.dsp.exec_cmd(command))
 end
 
--- Noctalia owns the overlay and thumbnail selection. The compositor's active
--- window changes only when a selection is committed, not when a tile is hovered.
+-- Opening Noctalia's layer surface can emit window.active with a nil window.
+-- Do not consume the pending selection for that transition. Wait until the
+-- switcher commits a different real toplevel window.
 hl.on("window.active", function(window)
     local new_address = address_of(window)
+
+    if switcher_armed then
+        if new_address == nil or new_address == switcher_start_address then
+            return
+        end
+        disarm_switcher()
+        set_maximized(window)
+        return
+    end
+
     if zoomed_address ~= nil and new_address ~= zoomed_address then
         local previous_address = zoomed_address
         zoomed_address = nil
         restore_address(previous_address)
-    end
-    if switcher_armed then
-        disarm_switcher()
-        set_maximized(window)
     end
 end)
 

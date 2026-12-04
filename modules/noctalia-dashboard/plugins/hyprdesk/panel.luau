@@ -43,7 +43,7 @@ local function syncNoctaliaTheme(callback)
         error = noctalia.getColor("error") or "#f2b8b5",
     }
     local accepted = noctalia.runAsync({
-        "hyprdesk", "theme", "sync", "--palette-json", json.encode(palette)
+        "hyprdesk", "theme", "sync", "--palette-json", noctalia.json.encode(palette)
     }, function(result)
         if result.exitCode ~= 0 then
             noctalia.notifyError("HyprDesk", result.stderr ~= "" and result.stderr or "Could not sync the Noctalia theme.")
@@ -263,7 +263,7 @@ function refreshModules()
             return
         end
 
-        local decoded, decodeError = json.decode(result.stdout)
+        local decoded, decodeError = noctalia.json.decode(result.stdout)
         if type(decoded) ~= "table" then
             message = "Invalid module status response: " .. tostring(decodeError)
             modules = {}
@@ -290,7 +290,7 @@ function loadModuleSettings(moduleId)
             noctalia.notifyError("HyprDesk", result.stderr ~= "" and result.stderr or "Could not read module settings.")
             return
         end
-        local decoded, decodeError = json.decode(result.stdout)
+        local decoded, decodeError = noctalia.json.decode(result.stdout)
         if type(decoded) ~= "table" or type(decoded.settings) ~= "table" then
             noctalia.notifyError("HyprDesk", "Invalid module settings response: " .. tostring(decodeError))
             return

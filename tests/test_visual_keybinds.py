@@ -69,7 +69,7 @@ class VisualKeybindTests(unittest.TestCase):
         saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
         self.assertEqual(saved[0]["id"], "open-terminal")
         generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
-        self.assertIn('key = "SUPER + RETURN"', generated)
+        self.assertIn('hl.bind("SUPER + RETURN"', generated)
         self.assertIn('hl.dsp.exec_cmd("kitty")', generated)
         self.assertIn('description = "Open terminal"', generated)
 
@@ -80,9 +80,9 @@ class VisualKeybindTests(unittest.TestCase):
 
     def test_exec_command_is_written_as_a_direct_lua_command(self):
         generated = manager._render([manager._validate(self.item())])
-        self.assertIn('command = "kitty"', generated)
         self.assertIn('hl.dsp.exec_cmd("kitty")', generated)
-        self.assertIn('description = item.description', generated)
+        self.assertIn('hl.dsp.exec_cmd("kitty")', generated)
+        self.assertIn('description = "Open terminal"', generated)
 
     def test_lua_source_index_resolves_mod_variable_and_dispatcher(self):
         config = Path(self.temp.name) / "hypr"

@@ -50,3 +50,8 @@ The manager never writes into Noctalia's source tree. A module owns and document
 ## Lifecycle expectations
 
 A module must make enable/disable idempotent, preserve user-owned files, back up modified configuration, validate changes before reload, and roll back if validation/reload fails. The manager records enabled state only after the module action succeeds.
+
+
+## Window and workspace manager
+
+The optional `window-workspace-manager` module provides a GTK 3 interface and CLI backed by `hyprctl`. It reads clients, workspaces and monitors only when the user opens or refreshes the tool. All operations target validated window addresses and explicit workspace selectors. The module does not modify Hyprland or Noctalia configuration and does not start a resident process.

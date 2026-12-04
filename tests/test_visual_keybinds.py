@@ -69,7 +69,19 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertEqual(saved[0]["id"], "open-terminal")
         generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
         self.assertIn('key = "SUPER + RETURN"', generated)
-        self.assertIn("hyprctl dispatch exec kitty", generated)
+        self.assertIn('command = "kitty"', generated)
+        self.assertIn('description = "Open terminal"', generated)
+
+    def test_lua_callback_is_not_misrepresented_as_a_dispatcher_argument(self):
+        action, details = manager.describe_binding("__lua", "13")
+        self.assertIn("Lua callback", action)
+        self.assertIn("Opaque Lua registry reference", details)
+
+    def test_exec_command_is_written_as_a_direct_lua_command(self):
+        generated = manager._render([manager._validate(self.item())])
+        self.assertIn('command = "kitty"', generated)
+        self.assertIn('hl.dsp.exec_cmd(item.command)', generated)
+        self.assertIn('description = item.description', generated)
 
     def test_multimedia_key_name_case_is_preserved(self):
         self.assertEqual(

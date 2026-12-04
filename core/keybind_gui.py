@@ -49,12 +49,12 @@ def main() -> int:
             self.search.connect("search-changed", lambda *_: self.filter_rows())
             outer.pack_start(self.search, False, False, 0)
 
-            self.store = Gtk.ListStore(str, str, str, str, str, bool, str)
+            self.store = Gtk.ListStore(str, str, str, str, str, str, str, bool, str)
             self.tree = Gtk.TreeView(model=self.store)
             for title_text, index, width in (
                 ("Shortcut", 0, 180), ("Action", 1, 160),
                 ("Arguments", 2, 240), ("Description", 3, 220),
-                ("Source", 4, 100),
+                ("Source", 4, 100), ("Submap", 5, 100), ("Status", 6, 130),
             ):
                 renderer = Gtk.CellRendererText()
                 column = Gtk.TreeViewColumn(title_text, renderer, text=index)
@@ -97,6 +97,12 @@ def main() -> int:
                     item.get("args", ""),
                     item.get("description", ""),
                     item.get("source", ""),
+                    item.get("submap", ""),
+                    "Overridden" if item.get("conflict") else (
+                        "Managed active" if item.get("managed") and item.get("active")
+                        else "Managed inactive" if item.get("managed")
+                        else "Active"
+                    ),
                     bool(item.get("managed")),
                     item.get("id", ""),
                 ])
@@ -128,8 +134,10 @@ def main() -> int:
                 "args": model.get_value(iterator, 2),
                 "description": model.get_value(iterator, 3),
                 "source": model.get_value(iterator, 4),
-                "managed": model.get_value(iterator, 5),
-                "id": model.get_value(iterator, 6),
+                "submap": model.get_value(iterator, 5),
+                "status": model.get_value(iterator, 6),
+                "managed": model.get_value(iterator, 7),
+                "id": model.get_value(iterator, 8),
             }
 
         def selection_changed(self, _selection):

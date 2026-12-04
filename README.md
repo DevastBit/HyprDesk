@@ -37,6 +37,13 @@ hyprdesk module disable window-zoom
 hyprdesk module configure window-zoom
 hyprdesk configure
 hyprdesk settings
+hyprdesk uninstall
+```
+
+Run the manager tests with:
+
+```bash
+python3 -m unittest discover -s tests -v
 ```
 
 Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-module settings are stored under `$XDG_CONFIG_HOME/hyprdesk/modules/`. Runtime module state is stored under `$XDG_STATE_HOME/hyprdesk/`.

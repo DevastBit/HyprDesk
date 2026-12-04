@@ -235,6 +235,7 @@ def _validate(item: dict[str, Any]) -> dict[str, Any]:
     description = str(item.get("description", "")).strip()
     replaces_key = _normalize_key(str(item.get("replaces_key", "")).strip())
     submap = str(item.get("submap", "")).strip()
+    submap_reset = str(item.get("submap_reset", "")).strip()
     lua_expression = str(item.get("lua_expression", "")).strip()
     flags = item.get("flags", {})
     if not isinstance(flags, dict):
@@ -264,6 +265,8 @@ def _validate(item: dict[str, Any]) -> dict[str, Any]:
         raise ModuleError("Description must be 500 characters or fewer")
     if len(submap) > 128 or "\\x00" in submap:
         raise ModuleError("Submap name is too long or invalid")
+    if len(submap_reset) > 128 or "\\x00" in submap_reset:
+        raise ModuleError("Submap reset target is too long or invalid")
     if len(lua_expression) > 8192 or "\\x00" in lua_expression:
         raise ModuleError("Lua expression is too long or invalid")
     if replaces_key and (
@@ -274,8 +277,8 @@ def _validate(item: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": bind_id, "key": key, "dispatcher": dispatcher,
         "args": args, "description": description, "replaces_key": replaces_key,
-        "submap": submap, "flags": normalized_flags,
-        "lua_expression": lua_expression,
+        "submap": submap, "submap_reset": submap_reset,
+        "flags": normalized_flags, "lua_expression": lua_expression,
         "action_kind": str(item.get("action_kind", "dispatcher")),
     }
 
@@ -333,7 +336,9 @@ def _render(items: list[dict[str, Any]]) -> str:
     for submap, binds in groups.items():
         if not submap:
             continue
-        lines.append(f"hl.define_submap({_lua_quote(submap)}, function()")
+        reset_target = str(binds[0].get("submap_reset", ""))
+        reset_arg = f", {_lua_quote(reset_target)}" if reset_target else ""
+        lines.append(f"hl.define_submap({_lua_quote(submap)}{reset_arg}, function()")
         for item in binds:
             render_bind(item, "    ")
         lines.append("end)")
@@ -486,6 +491,7 @@ def _active_binds() -> list[dict[str, Any]]:
             "source_file": source.get("source_file", ""),
             "source_line": source.get("source_line", 0),
             "managed_by_hyprdesk": source.get("source_file", "") == str(GENERATED_FILE),
+            "submap_reset": source.get("submap_resets", {}).get(str(bind.get("submap", "")), ""),
             "source_expression": source.get("source_expression", ""),
             "source_resolved": bool(source.get("source_resolved", False)),
             "source": "Hyprland",
@@ -564,6 +570,7 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
                     "args": bind.get("args", ""),
                     "description": bind.get("description", ""),
                     "submap": validated["submap"],
+                    "submap_reset": bind.get("submap_reset", ""),
                     "flags": bind.get("flags", {}),
                     "action_kind": bind.get("action_kind", "dispatcher"),
                 }))

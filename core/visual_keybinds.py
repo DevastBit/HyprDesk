@@ -629,6 +629,8 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         keys = [(str(bind.get("submap", "")), str(bind.get("key", "")).upper()) for bind in source_submap_binds]
         if len(keys) != len(set(keys)):
             raise ModuleError("This submap contains multiple actions on the same key and cannot be migrated without changing behavior.")
+        if any(bind.get("submap_reset") == "__dynamic__" for bind in source_submap_binds):
+            raise ModuleError("This submap uses a dynamic reset target that cannot be preserved safely.")
         if any(
             not bind.get("source_resolved")
             or bind.get("action_kind") not in ("command", "dispatcher")

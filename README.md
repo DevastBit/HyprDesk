@@ -96,6 +96,31 @@ The existing standalone installer remains available:
 
 The module manager invokes that same installer and preserves its rollback behavior.
 
+### Window and Workspace Manager
+
+A user-launched GTK overview for live Hyprland window and workspace management.
+
+- Lists windows with title, application class, workspace, monitor and state.
+- Focuses, normally closes, floats/tiles, maximizes, pins and moves selected windows.
+- Lists workspaces with monitor, window count and last active title.
+- Focuses, creates, renames and moves workspaces between monitors.
+- Available from the Noctalia HyprDesk dashboard, unified GTK settings and `hyprdesk windows`.
+- Explicit refresh only; no daemon, polling loop or Hyprland configuration edits.
+
+Enable the optional module from the dashboard or Settings before using the graphical manager. CLI commands are also available:
+
+```bash
+hyprdesk windows
+hyprdesk window list
+hyprdesk window focus 0x123456
+hyprdesk window move 0x123456 name:Web
+hyprdesk workspace list
+hyprdesk workspace create Web
+hyprdesk workspace focus name:Web
+hyprdesk workspace rename 2 Code
+hyprdesk workspace move-monitor 2 DP-1
+```
+
 ### Visual Keybind Manager
 
 A native GTK editor for Hyprland shortcuts, also launchable from the Noctalia HyprDesk dashboard.

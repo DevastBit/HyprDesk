@@ -83,16 +83,17 @@ def take_screenshot(region: bool = False) -> Path:
             counter += 1
         except OSError as error:
             raise ModuleError(f"Cannot reserve screenshot file: {error}") from error
-    args = ["grim"]
-    if region:
-        if not shutil.which("slurp"):
-            raise ModuleError("slurp is not installed. Install slurp for region screenshots.")
-        selection = _run(["slurp", "-f", "%x,%y %wx%h"], timeout=60).stdout.strip()
-        if not selection:
-            raise ModuleError("Screenshot selection was cancelled.")
-        args.extend(["-g", selection])
-    args.append(str(target))
+
     try:
+        args = ["grim"]
+        if region:
+            if not shutil.which("slurp"):
+                raise ModuleError("slurp is not installed. Install slurp for region screenshots.")
+            selection = _run(["slurp", "-f", "%x,%y %wx%h"], timeout=60).stdout.strip()
+            if not selection:
+                raise ModuleError("Screenshot selection was cancelled.")
+            args.extend(["-g", selection])
+        args.append(str(target))
         _run(args, timeout=30)
         if not target.is_file() or target.stat().st_size == 0:
             raise ModuleError("Screenshot command did not produce an image.")

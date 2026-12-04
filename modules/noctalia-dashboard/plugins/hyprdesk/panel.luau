@@ -112,6 +112,21 @@ render = function()
         ui.row({ gap = 6 }, {
             quickButton("Clipboard history", "panel-toggle", "clipboard"),
             quickButton("Screenshot region", "screenshot-region"),
+        }),
+        ui.label({ text = "Desktop tools", fontSize = 14 }),
+        ui.row({ gap = 6 }, {
+            ui.button({ text = "Keybinds", variant = "secondary", onClick = function()
+                launchTool({ "hyprdesk", "keybinds" }, "Visual Keybind Manager")
+            end }),
+            ui.button({ text = "Windows", variant = "secondary", onClick = function()
+                launchTool({ "hyprdesk", "windows" }, "Window and Workspace Manager")
+            end }),
+            ui.button({ text = "Utilities", variant = "secondary", onClick = function()
+                launchTool({ "hyprdesk", "utilities" }, "Desktop Utilities")
+            end }),
+            ui.button({ text = "Settings", variant = "secondary", onClick = function()
+                launchTool({ "hyprdesk", "settings" }, "HyprDesk Settings")
+            end }),
         }),        }),
     }))
 

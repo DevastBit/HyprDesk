@@ -260,6 +260,17 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertEqual(saved[0]["key"], "SUPER + RETURN")
         self.assertEqual(saved[0]["submap"], "")
 
+    def test_multiple_actions_on_one_key_are_not_silently_discarded(self):
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {"key": "SUPER + RETURN", "dispatcher": "exec_cmd", "args": "kitty", "submap": ""},
+            {"key": "SUPER + RETURN", "dispatcher": "window.float", "args": "", "submap": ""},
+        ])
+        self.active.start()
+        self.addCleanup(self.active.stop)
+        with self.assertRaisesRegex(ModuleError, "multiple source actions"):
+            manager.add_keybind(self.item(replaces_key="SUPER + RETURN"), allow_conflict=True)
+
     def test_active_conflict_can_be_explicitly_overridden(self):
         self.active.stop()
         self.active = patch.object(manager, "_active_binds", return_value=[

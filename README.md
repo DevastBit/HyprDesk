@@ -57,7 +57,7 @@ Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-
 
 ### Noctalia Dashboard
 
-Adds a HyprDesk tile to Noctalia's Control Center shortcuts and a floating dashboard panel. The panel lists installed modules, lets you enable or disable them, and renders each module's declared settings as native Noctalia controls. The GTK manager remains available for global preferences.
+Adds a HyprDesk tile to Noctalia's Control Center shortcuts and a floating dashboard panel. The panel provides native Noctalia quick controls for volume, brightness, wireless, night light, caffeine, DND and theme mode; launches the visual keybind, window/workspace and desktop utilities tools; lists installed modules; and renders each module's declared settings as native Noctalia controls. The GTK manager remains available for global preferences.
 
 - Uses Noctalia's supported local plugin-source mechanism.
 - No Noctalia source files are patched.

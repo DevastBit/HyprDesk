@@ -316,8 +316,6 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
             and str(bind.get("key", "")).upper() == previous["key"]
         )
     ]
-    if allow_conflict and any(str(bind.get("submap", "")) for bind in collisions):
-        raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
     if any(str(bind.get("submap", "")) for bind in collisions):
         raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
     if collisions and validated["key"] != previous["key"] and not allow_conflict:
@@ -343,11 +341,11 @@ def delete_keybind(bind_id: str) -> None:
         raise ModuleError(f"Unknown managed keybind: {bind_id}")
     _save_managed(updated)
     _write_generated(_render(updated))
-    installed = MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8")
+    installed = integration_installed()
     if installed:
         try:
             _run_hyprctl("reload")
         except ModuleError:
             _save_managed(items)
-            atomic_write(GENERATED_FILE, _render(items))
+            _write_generated(_render(items))
             raise

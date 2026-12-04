@@ -218,6 +218,23 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
         return index
 
     files.sort()
+    global_variables: dict[str, str] = {}
+    for candidate in files:
+        try:
+            candidate_source = _mask_comments(candidate.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError):
+            continue
+        for variable in re.finditer(
+            r'(?m)^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*"([^"]*)"',
+            candidate_source,
+        ):
+            global_variables[variable.group(1)] = variable.group(2)
+        for variable in re.finditer(
+            r"(?m)^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*'([^']*)'",
+            candidate_source,
+        ):
+            global_variables[variable.group(1)] = variable.group(2)
+
     for path in files:
         try:
             original = path.read_text(encoding="utf-8")
@@ -236,7 +253,7 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
                 submap_resets[submap_name] = reset_match.group(1)
             else:
                 submap_resets.setdefault(submap_name, "")
-        variables = {}
+        variables = dict(global_variables)
         for variable in re.finditer(r'\b(?:local\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"', source):
             variables[variable.group(1)] = variable.group(2)
         for variable in re.finditer(r"\b(?:local\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'([^']*)'", source):

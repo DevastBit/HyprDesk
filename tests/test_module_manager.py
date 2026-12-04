@@ -132,6 +132,12 @@ class ModuleManagerTests(unittest.TestCase):
         self.assertFalse(loaded["enabled_option"])
         self.assertEqual(loaded["timeout"], 150)
         self.assertEqual(loaded["layout"], "wide")
+        payload = self.manager.module_settings_payload("sample")
+        self.assertEqual(payload["id"], "sample")
+        self.assertEqual(
+            {item["key"]: item["value"] for item in payload["settings"]},
+            loaded,
+        )
         with self.assertRaises(ModuleError):
             self.manager.save_module_settings("sample", {"enabled_option": "false"})
         with self.assertRaises(ModuleError):

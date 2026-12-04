@@ -22,6 +22,9 @@ for directory in core modules settings; do
         cp -a -- "$ROOT/$directory" "$TARGET/$directory"
     fi
 done
+for filename in install.sh window-zoom.lua; do
+    install -m 0644 "$ROOT/$filename" "$TARGET/$filename"
+done
 install -m 0755 "$ROOT/hyprdesk" "$BIN_HOME/hyprdesk"
 
 printf 'HyprDesk manager installed to %s\n' "$BIN_HOME/hyprdesk"
@@ -29,4 +32,4 @@ case ":$PATH:" in
     *":$BIN_HOME:"*) ;;
     *) printf 'Add %s to PATH to use the hyprdesk command.\n' "$BIN_HOME" ;;
 esac
-printf '%s\n' "Run: hyprdesk settings"
+printf '%s\n' "Run: hyprdesk install"

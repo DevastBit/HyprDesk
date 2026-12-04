@@ -2,44 +2,91 @@
 set -Eeuo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-SOURCE_ID="hyprdesk-managed"
 PLUGIN_ID="devastbit/hyprdesk"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+PLUGIN_DIR="$DATA_HOME/noctalia/plugins/hyprdesk"
 MARKER="$STATE_HOME/hyprdesk/noctalia-dashboard.enabled"
 
 die() { printf 'hyprdesk-noctalia-dashboard: %s\n' "$*" >&2; exit 1; }
 
 enable_plugin() {
     command -v noctalia >/dev/null 2>&1 || die "Noctalia command was not found."
+    command -v python3 >/dev/null 2>&1 || die "Python 3 was not found."
     noctalia msg status >/dev/null 2>&1 || die "Noctalia is not running; start the shell and retry."
     [[ -f "$ROOT/plugins/hyprdesk/plugin.toml" ]] || die "The HyprDesk plugin manifest is missing from $ROOT/plugins/hyprdesk."
-    mkdir -p "$(dirname -- "$MARKER")"
 
-    noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
-    noctalia msg plugins source remove "$SOURCE_ID" >/dev/null 2>&1 || true
-    noctalia msg plugins source add "$SOURCE_ID" path "$ROOT/plugins" >/dev/null || die "Could not register the local HyprDesk plugin source."
-    noctalia msg plugins enable "$PLUGIN_ID" >/dev/null || die "Noctalia could not enable the HyprDesk dashboard plugin."
+    mkdir -p "$(dirname -- "$MARKER")" "$(dirname -- "$PLUGIN_DIR")"
+    if [[ -e "$PLUGIN_DIR" && ! -f "$MARKER" ]]; then
+        die "Refusing to overwrite an unmanaged plugin directory: $PLUGIN_DIR"
+    fi
+
+    local stage backup
+    stage="$(mktemp -d "${PLUGIN_DIR}.stage.XXXXXX")"
+    backup=""
+    cleanup() {
+        [[ -n "$stage" ]] && rm -rf -- "$stage"
+        [[ -n "$backup" && -e "$backup" ]] && rm -rf -- "$backup"
+    }
+    trap cleanup RETURN
+
+    cp -a -- "$ROOT/plugins/hyprdesk/." "$stage/"
+    python3 - "$stage/plugin.toml" <<'PY'
+import pathlib
+import sys
+import tomllib
+manifest = pathlib.Path(sys.argv[1])
+data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+if data.get("id") != "devastbit/hyprdesk":
+    raise SystemExit("Plugin manifest id must be devastbit/hyprdesk.")
+if data.get("plugin_api") != 56:
+    raise SystemExit("Plugin manifest must target Noctalia plugin API 56.")
+for entry in data.get("panel", []) + data.get("shortcut", []):
+    path = manifest.parent / entry.get("entry", "")
+    if not path.is_file():
+        raise SystemExit(f"Missing plugin entry file: {path.name}")
+PY
+
+    if [[ -e "$PLUGIN_DIR" ]]; then
+        backup="$(mktemp -d "${PLUGIN_DIR}.backup.XXXXXX")"
+        rmdir -- "$backup"
+        mv -- "$PLUGIN_DIR" "$backup"
+    fi
+    if ! mv -- "$stage" "$PLUGIN_DIR"; then
+        if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
+        die "Could not install the HyprDesk plugin files."
+    fi
+    stage=""
+
+    if ! noctalia msg plugins enable "$PLUGIN_ID"; then
+        rm -rf -- "$PLUGIN_DIR"
+        if [[ -n "$backup" && -e "$backup" ]]; then mv -- "$backup" "$PLUGIN_DIR"; backup=""; fi
+        die "Noctalia could not enable $PLUGIN_ID from its local plugin directory."
+    fi
 
     local plugin_list
-    plugin_list="$(noctalia msg plugins list 2>&1)" || die "Noctalia could not report its loaded plugins: $plugin_list"
+    plugin_list="$(noctalia msg plugins list 2>&1)" || die "Could not verify the Noctalia plugin list: $plugin_list"
     if ! grep -Fq "$PLUGIN_ID" <<< "$plugin_list"; then
-        printf '%s\n' "Noctalia plugin list:" "$plugin_list" >&2
-        die "Noctalia accepted the enable request but did not discover $PLUGIN_ID. Check the source path and plugin manifest."
+        printf '%s\n' "$plugin_list" >&2
+        die "Noctalia did not report $PLUGIN_ID after enabling it."
     fi
 
     printf '%s\n' enabled > "$MARKER"
-    printf '%s\n' "HyprDesk plugin discovered by Noctalia."
+    [[ -n "$backup" && -e "$backup" ]] && rm -rf -- "$backup"
+    backup=""
+    printf '%s\n' "HyprDesk plugin installed and enabled from $PLUGIN_DIR."
     printf '%s\n' "$plugin_list"
 }
 
 disable_plugin() {
-    if ! command -v noctalia >/dev/null 2>&1 || ! noctalia msg status >/dev/null 2>&1; then
-        die "Noctalia is not running. Start Noctalia before disabling the dashboard so its plugin source can be removed safely."
-    fi
-    noctalia msg plugins disable "$PLUGIN_ID" >/dev/null 2>&1 || true
-    noctalia msg plugins source remove "$SOURCE_ID" >/dev/null 2>&1 || true
+    command -v noctalia >/dev/null 2>&1 || die "Noctalia command was not found."
+    noctalia msg status >/dev/null 2>&1 || die "Noctalia is not running. Start Noctalia before disabling the dashboard."
+    [[ -f "$MARKER" ]] || die "No HyprDesk dashboard installation marker found; refusing to remove unowned files."
+
+    noctalia msg plugins disable "$PLUGIN_ID" >/dev/null || die "Noctalia could not disable $PLUGIN_ID."
+    rm -rf -- "$PLUGIN_DIR"
     rm -f -- "$MARKER"
-    printf '%s\n' "HyprDesk dashboard disabled and its local Noctalia source removed."
+    printf '%s\n' "HyprDesk dashboard disabled and its managed local plugin files removed."
 }
 
 case "${1:-enable}" in

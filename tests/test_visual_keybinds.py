@@ -81,6 +81,7 @@ class VisualKeybindTests(unittest.TestCase):
             "submap": "",
             "description": "",
         }]
+        self.active.stop()
         with patch.object(manager, "_run_hyprctl", return_value=json.dumps(payload)):
             bind = manager._active_binds()[0]
         self.assertEqual(bind["dispatcher"], "__lua")

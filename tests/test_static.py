@@ -49,3 +49,10 @@ assert "[[service]]" not in Path(
 assert "noctalia msg plugins source add" in dashboard_installer
 assert module_manifest["enabled_by_default"] is True
 print("Noctalia dashboard checks passed.")
+
+assert 'hyprdesk", "module", "set"' in dashboard_panel
+assert "ui.toggle" in dashboard_panel
+assert "ui.slider" in dashboard_panel
+assert "ui.select" in dashboard_panel
+assert "module_settings_payload" in Path("core/module_manager.py").read_text()
+print("Noctalia native settings controls passed.")

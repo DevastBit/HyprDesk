@@ -85,6 +85,20 @@ class WindowWorkspaceTests(unittest.TestCase):
                         "dispatch", "movetoworkspacesilent", "3,address:0xabc"
                     )
 
+    def test_layout_switching_is_limited_to_supported_layouts(self):
+        with patch.object(manager, "_hyprctl") as run:
+            manager.set_layout("master")
+        run.assert_called_once_with("keyword", "general:layout", "master")
+        with self.assertRaises(ModuleError):
+            manager.set_layout("unknown")
+
+    def test_split_ratio_adjustment_is_bounded(self):
+        with patch.object(manager, "_hyprctl") as run:
+            manager.adjust_split_ratio(0.05)
+        run.assert_called_once_with("dispatch", "splitratio", "+0.05")
+        with self.assertRaises(ModuleError):
+            manager.adjust_split_ratio(2.0)
+
     def test_minimize_rejects_unknown_window(self):
         with patch.object(manager, "_json_array", return_value=[]):
             with self.assertRaises(ModuleError):

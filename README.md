@@ -1,50 +1,78 @@
-# Noctalia Window Switcher Zoom
+# HyprDesk
 
-A standalone Hyprland Lua integration for Noctalia Shell. Noctalia continues to own its built-in window switcher, thumbnails, selection and activation. Hyprland handles only the focus-commit event and maximize/restore operation.
+A lightweight, modular tool suite built on top of **Noctalia Shell** and **Hyprland**. Noctalia remains the desktop foundation; HyprDesk adds optional tools and a unified settings manager without replacing or patching Noctalia.
 
-No Noctalia source patch, rebuild, plugin, replacement switcher, daemon, polling loop or additional screenshot process is used.
+## Design goals
 
-## Behavior
+- Reuse Noctalia and Hyprland instead of building another desktop shell.
+- Keep each tool independently installable, configurable, disableable and removable.
+- Avoid resident daemons, polling loops and unnecessary background processes.
+- Preserve user configuration and use reversible, narrowly scoped changes.
+- Keep upstream projects untouched; integrations live in this repository.
 
-- `Alt+Tab`: open Noctalia's native switcher scoped to the workspace currently shown on the monitor.
-- `Alt+Shift+Tab`: same switcher, reverse order.
-- Releasing Alt, pressing Enter, or clicking a thumbnail commits the selection. When the real active window changes, Hyprland maximizes it.
-- Hovering a thumbnail does not focus or resize the real window. This integration does not add hover-to-select: Noctalia's documented selection methods remain keyboard navigation and clicking a card.
-- `Escape`: cancel without maximizing.
-- `Super+M`: restore the active maximized window to its previous geometry.
-- When focus moves away from a window maximized by this integration, it is restored before the newly selected window is maximized.
-- Real fullscreen is never requested. The integration uses `mode = "maximized"`, never `mode = "fullscreen"`. Already-maximized and real-fullscreen windows are left alone.
+## Install the manager
 
-Maximize uses Hyprland's maximized state, respecting workspace usable area and reserved space for panels and docks.
-
-## Requirements
-
-- Hyprland 0.57.x with Lua configuration support.
-- Noctalia Shell with IPC available.
-- Existing `~/.config/hypr/hyprland.lua`.
-- `python3`, `hyprctl`, and `noctalia`.
-
-## Install
+From a clone of this repository:
 
 ```bash
-git clone https://github.com/DevastBit/HyprDesk.git
-cd HyprDesk
-chmod +x install.sh
-./install.sh install
+bash setup.sh
 ```
 
-The installer places `~/.config/hypr/noctalia-window-zoom.lua`, adds a clearly marked import block to the end of `hyprland.lua`, then reloads Hyprland. It rolls back its changes if the reload fails.
-
-While installed, this integration owns `Alt+Tab`, `Alt+Shift+Tab`, and `Super+M`. Existing binding lines in `hyprland.lua` are not deleted; they become active again when the managed import is removed and Hyprland is reloaded.
-
-## Uninstall
+Then run:
 
 ```bash
+hyprdesk install
+hyprdesk settings
+```
+
+The manager requires Python 3.11+. The graphical settings window uses GTK 3 through python-gobject. The command-line manager itself uses only the Python standard library.
+
+## Commands
+
+```bash
+hyprdesk list
+hyprdesk module list
+hyprdesk module enable window-zoom
+hyprdesk module disable window-zoom
+hyprdesk module configure window-zoom
+hyprdesk configure
+hyprdesk settings
+```
+
+Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-module settings are stored under `$XDG_CONFIG_HOME/hyprdesk/modules/`. Runtime module state is stored under `$XDG_STATE_HOME/hyprdesk/`.
+
+## Current modules
+
+### Window Switcher Zoom
+
+Uses Noctalia's native window switcher and Hyprland's Lua integration. It does not replace the switcher, patch Noctalia, or run a daemon.
+
+- `Alt+Tab`: open Noctalia's native switcher scoped to the workspace currently shown on the monitor.
+- `Alt+Shift+Tab`: reverse selection.
+- Releasing Alt, pressing Enter, or clicking a thumbnail commits the selection; Hyprland maximizes the selected window.
+- `Escape`: cancel without maximizing.
+- `Super+M`: restore the active maximized window.
+- Hovering a thumbnail does not focus or resize the real window.
+- Real fullscreen is never requested; the integration uses maximized state and respects reserved panel/dock space.
+
+Requirements: Hyprland 0.57.x with Lua configuration support, Noctalia IPC, `python3`, `hyprctl`, and `noctalia`.
+
+The existing standalone installer remains available:
+
+```bash
+./install.sh install
 ./install.sh uninstall
 ```
 
-Uninstall removes only the managed import block, the module installed by this project, and its own state marker. Other Hyprland settings and Noctalia configuration remain untouched.
+The module manager invokes that same installer and preserves its rollback behavior.
 
-## Resource use
+## Roadmap
 
-The integration registers callbacks in Hyprland's existing Lua runtime. A safety timeout is armed only while the switcher is open. There is no resident daemon or continuous polling.
+- Unified module and settings manager (current foundation).
+- Window controls, switcher, minimize/restore and layout tools.
+- Workspace and overview tools.
+- Visual keybind editor.
+- Noctalia-integrated quick settings and appearance controls.
+- Optional utilities such as clipboard and screenshot tools.
+
+Features are added as tested modules; roadmap entries are not advertised as implemented until they exist.

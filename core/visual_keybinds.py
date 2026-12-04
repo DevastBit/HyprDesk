@@ -342,7 +342,11 @@ def _action_expression(item: dict[str, Any]) -> str:
         raise ModuleError(f"Unsupported dispatcher path: {dispatcher}")
     if not args:
         return f"hl.dsp.{dispatcher}()"
-    if args.startswith(("{", '"', "'", "function")) or args in ("true", "false", "nil"):
+    if (
+        args.startswith(("{", '"', "'", "function"))
+        or args in ("true", "false", "nil")
+        or re.fullmatch(r"-?\\d+(?:\\.\\d+)?", args)
+    ):
         lua_args = args
     else:
         lua_args = _lua_quote(args)
@@ -632,7 +636,10 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
                     "description": bind.get("description", ""),
                     "submap": source_map,
                     "submap_reset": bind.get("submap_reset", ""),
-                    "flags": bind.get("flags", {}),
+                    "flags": {
+                        name: value for name, value in bind.get("flags", {}).items()
+                        if name != "description"
+                    },
                     "action_kind": bind.get("action_kind", "dispatcher"),
                 }))
         if validated["replaces_key"] and selected_source and selected_source.get("submap") and not target_found:

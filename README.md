@@ -101,7 +101,7 @@ The module manager invokes that same installer and preserves its rollback behavi
 A user-launched GTK overview for live Hyprland window and workspace management.
 
 - Lists windows with title, application class, workspace, monitor and state.
-- Focuses, normally closes, floats/tiles, maximizes, pins and moves selected windows.
+- Focuses, normally closes, floats/tiles, maximizes, pins, minimizes to a dedicated HyprDesk special workspace, restores to the original workspace and moves selected windows.
 - Lists workspaces with monitor, window count and last active title.
 - Focuses, creates, renames and moves workspaces between monitors.
 - Available from the Noctalia HyprDesk dashboard, unified GTK settings and `hyprdesk windows`.
@@ -114,6 +114,9 @@ hyprdesk windows
 hyprdesk window list
 hyprdesk window focus 0x123456
 hyprdesk window move 0x123456 name:Web
+hyprdesk window minimize 0x123456
+hyprdesk window restore 0x123456
+hyprdesk window restore-all
 hyprdesk workspace list
 hyprdesk workspace create Web
 hyprdesk workspace focus name:Web

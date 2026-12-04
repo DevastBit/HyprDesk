@@ -7,6 +7,8 @@ local pendingSettings = {}
 local loading = false
 local message = "Manage desktop tools and their settings from one place."
 
+local render
+
 local function runNoctaliaAction(command, label)
     local accepted = noctalia.runAsync({ "noctalia", "msg", command }, function(result)
         if result.exitCode ~= 0 then
@@ -33,31 +35,33 @@ local function quickButton(label, command)
     })
 end
 
-local function render()
+render = function()
     local body = {}
 
     table.insert(body, ui.label({ text = message, color = "on_surface_variant" }))
     table.insert(body, ui.column({ gap = 8 }, {
         ui.label({ text = "Quick controls", fontSize = 14 }),
-        ui.row({ gap = 6, wrap = "wrap" }, {
+        ui.row({ gap = 6 }, {
             quickButton("Volume −", "volume-down"),
             quickButton("Volume +", "volume-up"),
             quickButton("Mute", "volume-mute"),
+        }),
+        ui.row({ gap = 6 }, {
             quickButton("Brightness −", "brightness-down"),
             quickButton("Brightness +", "brightness-up"),
-        }),
-        ui.row({ gap = 6, wrap = "wrap" }, {
             quickButton("Wi-Fi", "wifi-toggle"),
+        }),
+        ui.row({ gap = 6 }, {
             quickButton("Bluetooth", "bluetooth-toggle"),
             quickButton("Night light", "nightlight-toggle"),
             quickButton("Caffeine", "caffeine-toggle"),
             quickButton("Do not disturb", "notification-dnd-toggle"),
         }),
-        ui.row({ gap = 6, wrap = "wrap" }, {
+        ui.row({ gap = 6 }, {
             quickButton("Toggle light / dark", "theme-mode-toggle"),
             quickButton("Appearance settings", "settings-open theme"),
             quickButton("Open Control Center", "panel-toggle control-center"),
-        }),
+        }),        }),
     }))
 
     if loading then

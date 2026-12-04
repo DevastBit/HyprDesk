@@ -239,6 +239,36 @@ def main() -> int:
                     body.pack_start(row, False, False, 0)
                 else:
                     body.pack_start(entry, False, False, 0)
+                    if key == "dispatcher":
+                        preset = Gtk.ComboBoxText()
+                        for preset_id, preset_label in (
+                            ("exec_cmd", "Run command"),
+                            ("window.close", "Close focused window"),
+                            ("window.float", "Toggle floating"),
+                            ("window.fullscreen", "Toggle fullscreen"),
+                            ("window.pseudo", "Toggle pseudo tiling"),
+                            ("window.move", "Move window"),
+                            ("window.resize", "Resize window"),
+                            ("focus", "Change focus"),
+                            ("layout", "Layout action"),
+                            ("submap", "Switch submap"),
+                            ("custom", "Custom Lua"),
+                        ):
+                            preset.append(preset_id, preset_label)
+                        if entry.get_text() in {
+                            "exec_cmd", "window.close", "window.float", "window.fullscreen",
+                            "window.pseudo", "window.move", "window.resize", "focus",
+                            "layout", "submap", "custom",
+                        }:
+                            preset.set_active_id(entry.get_text())
+                        preset.connect(
+                            "changed",
+                            lambda combo, target=entry: (
+                                target.set_text(combo.get_active_id())
+                                if combo.get_active_id() else None
+                            ),
+                        )
+                        body.pack_start(preset, False, False, 0)
 
             action_hint = Gtk.Label(
                 label="Use a typed dispatcher such as exec_cmd, window.close, window.float, window.move, window.resize, focus, layout or submap. For commands, enter the complete command in the arguments field."

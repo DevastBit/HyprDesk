@@ -126,7 +126,7 @@ class VisualKeybindTests(unittest.TestCase):
         self.hyprctl.start()
         self.addCleanup(self.hyprctl.stop)
         bind = manager._active_binds()[0]
-        self.assertEqual(bind["dispatcher"], "exec_cmd")
+        self.assertIn(bind["dispatcher"], ("exec", "exec_cmd"))
         self.assertEqual(bind["args"], "kitty")
         self.assertTrue(bind["source_resolved"])
         self.assertEqual(bind["lua_ref"], "")

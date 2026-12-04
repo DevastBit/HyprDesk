@@ -127,7 +127,7 @@ render = function()
             ui.button({ text = "Settings", variant = "secondary", onClick = function()
                 launchTool({ "hyprdesk", "settings" }, "HyprDesk Settings")
             end }),
-        }),        }),
+        }),
     }))
 
     if loading then

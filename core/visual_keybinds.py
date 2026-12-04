@@ -280,7 +280,7 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         )
     items.append(validated)
     _save_managed(items)
-    atomic_write(GENERATED_FILE, _render(items))
+    _write_generated(_render(items))
     if MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8"):
         try:
             _run_hyprctl("reload")

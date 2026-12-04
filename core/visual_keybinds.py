@@ -65,6 +65,10 @@ def _validate(item: dict[str, Any]) -> dict[str, str]:
         raise ModuleError("Invalid dispatcher name")
     if len(args) > 1024 or "\x00" in args:
         raise ModuleError("Dispatcher arguments are too long or invalid")
+    try:
+        shlex.split(args)
+    except ValueError as error:
+        raise ModuleError(f"Invalid dispatcher argument quoting: {error}") from error
     if len(description) > 160:
         raise ModuleError("Description must be 160 characters or fewer")
     return {
@@ -131,19 +135,30 @@ def install() -> None:
         raise ModuleError("hyprctl is required")
     _run_hyprctl("version")
     APP_CONFIG.mkdir(parents=True, exist_ok=True)
+    already_installed = MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8")
+    if GENERATED_FILE.exists() and not already_installed:
+        raise ModuleError(f"Refusing to overwrite an unmanaged file: {GENERATED_FILE}")
+    previous_generated = GENERATED_FILE.read_text(encoding="utf-8") if GENERATED_FILE.exists() else None
     items = _load_managed()
     atomic_write(GENERATED_FILE, _render(items))
-    original = _update_import(True)
     try:
+        original = _update_import(True)
         _run_hyprctl("reload")
     except ModuleError:
-        atomic_write(MAIN_CONFIG, original or "")
+        if "original" in locals():
+            atomic_write(MAIN_CONFIG, original or "")
+        if previous_generated is None:
+            GENERATED_FILE.unlink(missing_ok=True)
+        else:
+            atomic_write(GENERATED_FILE, previous_generated)
         raise
 
 
 def uninstall() -> None:
     if not MAIN_CONFIG.is_file():
         raise ModuleError(f"Hyprland Lua config not found: {MAIN_CONFIG}")
+    if BEGIN_MARKER not in MAIN_CONFIG.read_text(encoding="utf-8"):
+        raise ModuleError("No managed keybind import was found; refusing to remove unowned files.")
     original = _update_import(False)
     try:
         _run_hyprctl("reload")
@@ -256,13 +271,15 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
     items[index] = validated
     _save_managed(items)
     atomic_write(GENERATED_FILE, _render(items))
-    try:
-        _run_hyprctl("reload")
-    except ModuleError:
-        items[index] = previous
-        _save_managed(items)
-        atomic_write(GENERATED_FILE, _render(items))
-        raise
+    installed = MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8")
+    if installed:
+        try:
+            _run_hyprctl("reload")
+        except ModuleError:
+            items[index] = previous
+            _save_managed(items)
+            atomic_write(GENERATED_FILE, _render(items))
+            raise
 
 
 def delete_keybind(bind_id: str) -> None:
@@ -272,9 +289,11 @@ def delete_keybind(bind_id: str) -> None:
         raise ModuleError(f"Unknown managed keybind: {bind_id}")
     _save_managed(updated)
     atomic_write(GENERATED_FILE, _render(updated))
-    try:
-        _run_hyprctl("reload")
-    except ModuleError:
-        _save_managed(items)
-        atomic_write(GENERATED_FILE, _render(items))
-        raise
+    installed = MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8")
+    if installed:
+        try:
+            _run_hyprctl("reload")
+        except ModuleError:
+            _save_managed(items)
+            atomic_write(GENERATED_FILE, _render(items))
+            raise

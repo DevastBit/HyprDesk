@@ -46,7 +46,7 @@ Run the manager tests with:
 python3 -m unittest discover -s tests -v
 ```
 
-Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-module settings are stored under `$XDG_CONFIG_HOME/hyprdesk/modules/`. Runtime module state is stored under `$XDG_STATE_HOME/hyprdesk/`.
+Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-module settings are stored under `$XDG_CONFIG_HOME/hyprdesk/modules/`. Runtime module state is stored under `$XDG_STATE_HOME/hyprdesk/`. Module settings are declared in each module manifest and rendered as native controls in the GTK settings window; values are validated and saved atomically. If a module is active, applying settings reruns its idempotent enable action and rolls back the saved values if applying fails.
 
 ## Current modules
 
@@ -58,9 +58,17 @@ Uses Noctalia's native window switcher and Hyprland's Lua integration. It does n
 - `Alt+Shift+Tab`: reverse selection.
 - Releasing Alt, pressing Enter, or clicking a thumbnail commits the selection; Hyprland maximizes the selected window.
 - `Escape`: cancel without maximizing.
-- `Super+M`: restore the active maximized window.
+- `Super+M`: restore the active maximized window by default; the shortcut is configurable.
 - Hovering a thumbnail does not focus or resize the real window.
 - Real fullscreen is never requested; the integration uses maximized state and respects reserved panel/dock space.
+
+The module's visual settings page currently provides:
+
+- Switcher timeout (5–180 seconds).
+- Enable or disable maximizing the selected window.
+- Choose the restore shortcut (`Super+M`, `Super+Shift+M` or `Super+Alt+M`).
+
+Changes are applied by regenerating only the managed Lua integration and reloading Hyprland. No Noctalia files are changed.
 
 Requirements: Hyprland 0.57.x with Lua configuration support, Noctalia IPC, `python3`, `hyprctl`, and `noctalia`.
 
@@ -75,7 +83,7 @@ The module manager invokes that same installer and preserves its rollback behavi
 
 ## Roadmap
 
-- Unified module and settings manager (current foundation).
+- Unified module and settings manager with schema-driven per-module controls (implemented foundation).
 - Window controls, switcher, minimize/restore and layout tools.
 - Workspace and overview tools.
 - Visual keybind editor.

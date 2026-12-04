@@ -190,9 +190,12 @@ def install() -> None:
     items = _load_managed()
     active = _active_binds()
     for item in items:
+        checked_keys = {item["key"]}
+        if item.get("replaces_key"):
+            checked_keys.add(item["replaces_key"])
         collisions = [
             bind for bind in active
-            if str(bind.get("key", "")).upper() == item["key"]
+            if str(bind.get("key", "")).upper() in checked_keys
         ]
         if any(str(bind.get("submap", "")) for bind in collisions):
             raise ModuleError(
@@ -327,8 +330,9 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
     if any(i != index and current["key"] == validated["key"] for i, current in enumerate(items)):
         raise ModuleError(f"Shortcut already managed by HyprDesk: {validated['key']}")
     previous = items[index]
+    active = _active_binds()
     collisions = [
-        bind for bind in _active_binds()
+        bind for bind in active
         if str(bind.get("key", "")).upper() == validated["key"]
         and not (
             str(bind.get("dispatcher", "")) == "exec"
@@ -336,7 +340,12 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
             and str(bind.get("key", "")).upper() == previous["key"]
         )
     ]
-    if any(str(bind.get("submap", "")) for bind in collisions):
+    replaced = [
+        bind for bind in active
+        if validated["replaces_key"]
+        and str(bind.get("key", "")).upper() == validated["replaces_key"]
+    ]
+    if any(str(bind.get("submap", "")) for bind in [*collisions, *replaced]):
         raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
     if collisions and validated["key"] != previous["key"] and not allow_conflict:
         raise ModuleError("Shortcut conflicts with an existing Hyprland binding; confirm an override to continue")

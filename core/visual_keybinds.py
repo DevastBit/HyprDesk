@@ -483,6 +483,7 @@ def _active_binds() -> list[dict[str, Any]]:
             "description": description,
             "source_file": source.get("source_file", ""),
             "source_line": source.get("source_line", 0),
+            "managed_by_hyprdesk": source.get("source_file", "") == str(GENERATED_FILE),
             "source_expression": source.get("source_expression", ""),
             "source_resolved": bool(source.get("source_resolved", False)),
             "source": "Hyprland",
@@ -502,7 +503,10 @@ def list_keybinds() -> list[dict[str, Any]]:
          "managed": True, "active": installed}
         for item in _load_managed()
     ]
-    active = _active_binds()
+    active = [
+        item for item in _active_binds()
+        if not item.get("managed_by_hyprdesk")
+    ]
     managed_keys = {item["key"].upper() for item in managed}
     for item in active:
         item["conflict"] = item["key"].upper() in managed_keys
@@ -524,7 +528,14 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
     ):
         raise ModuleError(f"Original shortcut is already replaced: {validated['replaces_key']}")
     active = _active_binds()
-    collisions = [bind for bind in active if str(bind.get("key", "")).upper() == validated["key"].upper().upper()]
+    if validated["submap"] and any(
+        bind.get("submap") == validated["submap"] and not bind.get("managed_by_hyprdesk")
+        for bind in active
+    ):
+        raise ModuleError(
+            "This submap already contains source-owned bindings. HyprDesk will not redefine it and risk removing those bindings."
+        )
+    collisions = [bind for bind in active if str(bind.get("key", "")).upper() == validated["key"].upper()]
     replaced = [
         bind for bind in active
         if validated["replaces_key"]
@@ -569,13 +580,19 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
     active = _active_binds()
     collisions = [
         bind for bind in active
-        if str(bind.get("key", "")).upper() == validated["key"]
+        if str(bind.get("key", "")).upper() == validated["key"].upper()
         and not (
-            str(bind.get("dispatcher", "")) == "exec"
-            and "hyprctl dispatch" in str(bind.get("args", ""))
-            and str(bind.get("key", "")).upper() == previous["key"]
+            bind.get("managed_by_hyprdesk")
+            and str(bind.get("key", "")).upper() == previous["key"].upper()
         )
     ]
+    if validated["submap"] and any(
+        bind.get("submap") == validated["submap"] and not bind.get("managed_by_hyprdesk")
+        for bind in active
+    ):
+        raise ModuleError(
+            "This submap already contains source-owned bindings. HyprDesk will not redefine it and risk removing those bindings."
+        )
     replaced = [
         bind for bind in active
         if validated["replaces_key"]

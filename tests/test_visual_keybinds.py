@@ -102,6 +102,13 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertEqual(floating["dispatcher"], "window.float")
         self.assertTrue(floating["flags"]["repeating"])
         self.assertEqual(floating["source_description"], "Toggle float")
+        (config / "shared.lua").write_text('MainMod = "ALT"\n', encoding="utf-8")
+        (config / "extra.lua").write_text(
+            'hl.bind(MainMod .. " + T", hl.dsp.exec_cmd("foot"))\n',
+            encoding="utf-8",
+        )
+        indexed = scan_lua_keybinds(config)
+        self.assertEqual(indexed["alt + t"][0]["args"], "foot")
 
     def test_lua_parser_preserves_submap_reset_target(self):
         config = Path(self.temp.name) / "hypr"

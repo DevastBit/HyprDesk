@@ -225,12 +225,12 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
         except (OSError, UnicodeError):
             continue
         for variable in re.finditer(
-            r'(?m)^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*"([^"]*)"',
+            r'(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"',
             candidate_source,
         ):
             global_variables[variable.group(1)] = variable.group(2)
         for variable in re.finditer(
-            r"(?m)^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*'([^']*)'",
+            r"(?m)^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'([^']*)'",
             candidate_source,
         ):
             global_variables[variable.group(1)] = variable.group(2)

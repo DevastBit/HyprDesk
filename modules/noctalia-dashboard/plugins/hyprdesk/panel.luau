@@ -83,7 +83,7 @@ local function render()
                     end,
                 }) or setting.type == "choice" and ui.select({
                     options = setting.choices,
-                    selectedIndex = table.find(setting.choices, setting.value) or 1,
+                    selectedIndex = (table.find(setting.choices, setting.value) or 1) - 1,
                     onChange = function(_index, value)
                         setModuleSetting(selectedSettings.id, setting.key, value)
                     end,

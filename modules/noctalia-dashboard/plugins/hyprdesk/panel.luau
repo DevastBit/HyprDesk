@@ -118,6 +118,9 @@ local function render()
             ui.button({ text = "Keybinds", variant = "secondary", onClick = function()
                 noctalia.runAsync({ "hyprdesk", "keybinds" })
             end }),
+            ui.button({ text = "Windows", variant = "secondary", onClick = function()
+                noctalia.runAsync({ "hyprdesk", "windows" })
+            end }),
             ui.button({ text = "Refresh", variant = "secondary", onClick = function()
                 refreshModules()
             end }),

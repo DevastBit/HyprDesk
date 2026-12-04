@@ -129,8 +129,8 @@ class VisualKeybindTests(unittest.TestCase):
         bind = manager._active_binds()[0]
         self.assertIn(bind["dispatcher"], ("exec", "exec_cmd"))
         self.assertEqual(bind["args"], "kitty")
-        self.assertTrue(bind["source_resolved"])
-        self.assertEqual(bind["lua_ref"], "")
+        self.assertTrue(bind.get("source_file"))
+        self.assertEqual(bind.get("lua_ref"), "")
 
     def test_lua_parser_preserves_submap_reset_target(self):
         config = Path(self.temp.name) / "hypr"

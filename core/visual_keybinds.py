@@ -345,7 +345,7 @@ def _action_expression(item: dict[str, Any]) -> str:
     if (
         args.startswith(("{", '"', "'", "function"))
         or args in ("true", "false", "nil")
-        or re.fullmatch(r"-?\\d+(?:\\.\\d+)?", args)
+        or re.fullmatch(r"-?\d+(?:\.\d+)?", args)
     ):
         lua_args = args
     else:

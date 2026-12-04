@@ -69,7 +69,7 @@ _DIRECTION_LABELS = {
 }
 _APP_LABELS = {
     "kitty": "Kitty terminal", "foot": "Foot terminal", "alacritty": "Alacritty terminal",
-    "wezterm": "WezTerm terminal", " konsole": "Konsole terminal",
+    "wezterm": "WezTerm terminal", "konsole": "Konsole terminal",
     "firefox": "Firefox browser", "helium": "Helium browser",
     "chromium": "Chromium browser", "brave": "Brave browser",
     "dolphin": "Dolphin file manager", "thunar": "Thunar file manager",

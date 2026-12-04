@@ -72,6 +72,21 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn('command = "kitty"', generated)
         self.assertIn('description = "Open terminal"', generated)
 
+    def test_active_lua_bind_registry_reference_is_not_used_as_command_args(self):
+        payload = [{
+            "key": "RETURN",
+            "modmask": 64,
+            "dispatcher": "__lua",
+            "arg": "13",
+            "submap": "",
+            "description": "",
+        }]
+        with patch.object(manager, "_run_hyprctl", return_value=json.dumps(payload)):
+            bind = manager._active_binds()[0]
+        self.assertEqual(bind["dispatcher"], "__lua")
+        self.assertEqual(bind["args"], "")
+        self.assertEqual(bind["lua_ref"], "13")
+
     def test_lua_callback_is_not_misrepresented_as_a_dispatcher_argument(self):
         action, details = manager.describe_binding("__lua", "13")
         self.assertIn("Lua callback", action)

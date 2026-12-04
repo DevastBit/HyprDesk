@@ -69,7 +69,20 @@ def take_screenshot(region: bool = False) -> Path:
     except OSError as error:
         raise ModuleError(f"Cannot create screenshot directory: {error}") from error
     filename = _timestamp_filename()
+    stem = Path(filename).stem
+    suffix = Path(filename).suffix
     target = directory / filename
+    counter = 1
+    while True:
+        try:
+            descriptor = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            os.close(descriptor)
+            break
+        except FileExistsError:
+            target = directory / f"{stem}-{counter}{suffix}"
+            counter += 1
+        except OSError as error:
+            raise ModuleError(f"Cannot reserve screenshot file: {error}") from error
     args = ["grim"]
     if region:
         if not shutil.which("slurp"):
@@ -79,8 +92,11 @@ def take_screenshot(region: bool = False) -> Path:
             raise ModuleError("Screenshot selection was cancelled.")
         args.extend(["-g", selection])
     args.append(str(target))
-    _run(args, timeout=30)
-    if not target.is_file() or target.stat().st_size == 0:
+    try:
+        _run(args, timeout=30)
+        if not target.is_file() or target.stat().st_size == 0:
+            raise ModuleError("Screenshot command did not produce an image.")
+        return target
+    except ModuleError:
         target.unlink(missing_ok=True)
-        raise ModuleError("Screenshot command did not produce an image.")
-    return target
+        raise

@@ -109,6 +109,23 @@ def _lua_string(expression: str) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def _resolve_string(expression: str, variables: dict[str, str]) -> str | None:
+    parts = re.split(r"\\s*\\.\\.\\s*", expression.strip())
+    if not parts:
+        return None
+    resolved = []
+    for part in parts:
+        literal = _lua_string(part)
+        if literal is not None:
+            resolved.append(literal)
+            continue
+        if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", part) and part in variables:
+            resolved.append(variables[part])
+            continue
+        return None
+    return "".join(resolved)
+
+
 def _flags(expression: str) -> dict[str, Any]:
     result: dict[str, Any] = {}
     if not expression.startswith("{"):
@@ -196,6 +213,11 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
         except (OSError, UnicodeError):
             continue
         source = _mask_comments(original)
+        variables = {}
+        for variable in re.finditer(r'\\blocal\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*"([^"]*)"', source):
+            variables[variable.group(1)] = variable.group(2)
+        for variable in re.finditer(r"\\blocal\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*'([^']*)'", source):
+            variables[variable.group(1)] = variable.group(2)
         for match in re.finditer(r"\\bhl\\.bind\\s*\\(", source):
             opening = source.find("(", match.start())
             closing = _matching(source, opening)
@@ -204,7 +226,7 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
             arguments = _split_arguments(source[opening + 1:closing])
             if len(arguments) < 2:
                 continue
-            key = _lua_string(arguments[0])
+            key = _resolve_string(arguments[0], variables)
             if key is None:
                 continue
             action = _action(arguments[1])

@@ -10,7 +10,7 @@ case "${1:-enable}" in
             printf '%s\n' "Visual Keybind Manager requires hyprctl." >&2
             exit 1
         }
-        python3 -c 'import gi' >/dev/null 2>&1 || {
+        python3 -c 'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")' >/dev/null 2>&1 || {
             printf '%s\n' "The visual editor requires python-gobject and GTK 3." >&2
             exit 1
         }

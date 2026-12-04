@@ -536,15 +536,25 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
     ):
         raise ModuleError(f"Original shortcut is already replaced: {validated['replaces_key']}")
     active = _active_binds()
+    selected_source = next(
+        (
+            bind for bind in active
+            if validated["replaces_key"]
+            and str(bind.get("key", "")).upper() == validated["replaces_key"].upper()
+        ),
+        None,
+    )
+    submap_names = {validated["submap"]} if validated["submap"] else set()
+    if selected_source and selected_source.get("submap"):
+        submap_names.add(str(selected_source["submap"]))
     source_submap_binds = [
         bind for bind in active
-        if validated["submap"]
-        and bind.get("submap") == validated["submap"]
+        if bind.get("submap") in submap_names
         and not bind.get("managed_by_hyprdesk")
     ]
     promoted = []
     if source_submap_binds:
-        keys = [str(bind.get("key", "")).upper() for bind in source_submap_binds]
+        keys = [(str(bind.get("submap", "")), str(bind.get("key", "")).upper()) for bind in source_submap_binds]
         if len(keys) != len(set(keys)):
             raise ModuleError("This submap contains multiple actions on the same key and cannot be migrated without changing behavior.")
         if any(
@@ -557,9 +567,10 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         target_found = False
         for index, bind in enumerate(source_submap_binds):
             source_key = str(bind.get("key", ""))
-            slug = re.sub(r"[^a-z0-9]+", "-", source_key.lower()).strip("-")[:28] or "key"
+            source_map = str(bind.get("submap", ""))
+            slug = re.sub(r"[^a-z0-9]+", "-", (source_map + "-" + source_key).lower()).strip("-")[:28] or "key"
             bind_id = f"submap-{index}-{slug}"
-            if validated["replaces_key"] and source_key.upper() == validated["replaces_key"].upper():
+            if validated["replaces_key"] and source_key.upper() == validated["replaces_key"].upper() and source_map == str((selected_source or {}).get("submap", "")):
                 promoted.append({**validated, "id": bind_id, "replaces_key": source_key})
                 target_found = True
             else:
@@ -569,12 +580,12 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
                     "dispatcher": bind["dispatcher"],
                     "args": bind.get("args", ""),
                     "description": bind.get("description", ""),
-                    "submap": validated["submap"],
+                    "submap": source_map,
                     "submap_reset": bind.get("submap_reset", ""),
                     "flags": bind.get("flags", {}),
                     "action_kind": bind.get("action_kind", "dispatcher"),
                 }))
-        if validated["replaces_key"] and not target_found:
+        if validated["replaces_key"] and selected_source and selected_source.get("submap") and not target_found:
             raise ModuleError("The selected shortcut was not found in its reported submap.")
         if not validated["replaces_key"]:
             promoted.append(validated)

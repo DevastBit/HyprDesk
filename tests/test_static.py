@@ -13,7 +13,7 @@ for token in (
     'action = "unset"',
     'hl.unbind("ALT + TAB")',
     'hl.unbind("ALT + SHIFT + TAB")',
-    'hl.unbind("SUPER + M")',
+    'for _, keybind in ipairs({"SUPER + M", "SUPER + SHIFT + M", "SUPER + ALT + M"}) do',
     'ESCAPE_XKB_KEYCODE = 9',
 ):
     assert token in lua, f"Missing Lua behavior: {token}"

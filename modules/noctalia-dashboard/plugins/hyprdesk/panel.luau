@@ -18,7 +18,7 @@ local function render()
         end }),
     }))
 
-    table.insert(rows, ui.label({ text = message, color = "secondary" }))
+    table.insert(rows, ui.label({ text = message, color = "on_surface_variant" }))
 
     if loading then
         table.insert(rows, ui.label({ text = "Loading modules…" }))
@@ -33,7 +33,7 @@ local function render()
             table.insert(moduleRows, ui.row({ align = "center", gap = 10 }, {
                 ui.column({ flexGrow = 1, gap = 3 }, {
                     ui.label({ text = module.name, fontSize = 14 }),
-                    ui.label({ text = module.description, color = "secondary", fontSize = 11 }),
+                    ui.label({ text = module.description, color = "on_surface_variant", fontSize = 11 }),
                 }),
                 ui.label({ text = state, color = module.enabled and "primary" or "secondary" }),
                 ui.button({
@@ -50,7 +50,7 @@ local function render()
     end
 
     table.insert(rows, ui.row({ align = "center", gap = 8 }, {
-        ui.label({ text = "No background service is used.", color = "secondary", fontSize = 11, flexGrow = 1 }),
+        ui.label({ text = "No background service is used.", color = "on_surface_variant", fontSize = 11, flexGrow = 1 }),
         ui.button({ text = "Close", variant = "ghost", onClick = function()
             panel.close()
         end }),

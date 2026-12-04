@@ -14,7 +14,7 @@ entry = "shortcut.luau"
 [[panel]]
 id = "dashboard"
 entry = "panel.luau"
-width = 520
-height = 620
+width = 620
+height = 760
 placement = "floating"
 position = "center"

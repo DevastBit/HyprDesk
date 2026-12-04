@@ -1,0 +1,20 @@
+id = "devastbit/hyprdesk"
+name = "HyprDesk"
+version = "0.1.0"
+plugin_api = 56
+author = "DevastBit"
+license = "MIT"
+icon = "settings"
+description = "A lightweight control-center dashboard for managing HyprDesk modules."
+
+[[shortcut]]
+id = "dashboard"
+entry = "shortcut.luau"
+
+[[panel]]
+id = "dashboard"
+entry = "panel.luau"
+width = 520
+height = 620
+placement = "floating"
+position = "center"

@@ -30,10 +30,14 @@ def main() -> int:
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk, GLib
+        from gi.repository import Gtk, GLib, Gdk
     except (ImportError, ValueError):
         print("Window and Workspace Manager requires GTK 3 introspection.", file=sys.stderr)
         return 2
+
+    from gtk_theme import apply_noctalia_theme
+
+    apply_noctalia_theme(Gtk, Gdk)
 
     class WindowWorkspaceWindow(Gtk.Window):
         def __init__(self):

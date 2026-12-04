@@ -80,7 +80,7 @@ PY
         die "Could not read the Noctalia plugin list after config reload: $plugin_list"
     fi
     if ! grep -Fq "$PLUGIN_ID" <<< "$plugin_list"; then
-        printf '%s\\n' "$plugin_list" >&2
+        printf '%s\n' "$plugin_list" >&2
         restore_previous_plugin
         die "Noctalia did not discover the local plugin at $PLUGIN_DIR. Check the running shell's NOCTALIA_DATA_HOME and the Noctalia log."
     fi

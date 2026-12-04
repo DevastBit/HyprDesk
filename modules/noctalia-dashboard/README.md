@@ -9,7 +9,11 @@ This module adds a small HyprDesk dashboard to Noctalia without changing Noctali
 - Direct **Keybinds**, **Windows** and **Utilities** actions for the visual keybind editor, window/workspace manager, and clipboard/screenshot tools.
 - Enable and disable actions for each module.
 - In-panel controls for each module's declared boolean, integer, choice and text settings.
+- On-demand quick controls for volume, brightness, Wi-Fi, Bluetooth, night light, caffeine, Do Not Disturb, and theme mode.
+- An Appearance Settings action that opens Noctalia's native theme settings.
 - A button that opens the detailed GTK settings manager for global preferences and fallback configuration.
+
+Quick controls call Noctalia's documented IPC commands only after a button is pressed. They use Noctalia's own services and OSDs; HyprDesk does not create duplicate audio, brightness, wireless or night-light services.
 
 The panel reads module status by invoking `hyprdesk module list --json` only when opened or refreshed. It reads each module's declared settings with `hyprdesk module configure <id> --json` and applies changes through `hyprdesk module set <id> <key> <value>`. It does not poll or keep a process running.
 

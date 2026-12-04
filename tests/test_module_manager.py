@@ -73,6 +73,16 @@ class ModuleManagerTests(unittest.TestCase):
         marker.touch()
         self.assertTrue(self.manager.status()["sample"]["enabled"])
 
+    def test_refresh_reapplies_an_enabled_module(self):
+        self.manager.enable("sample")
+        enable_script = self.module_dir / "enable.sh"
+        enable_script.write_text(
+            '#!/usr/bin/env bash\ntouch "$XDG_STATE_HOME/sample/refreshed"\n',
+            encoding="utf-8",
+        )
+        self.manager.refresh("sample")
+        self.assertTrue((self.xdg_state / "sample" / "refreshed").is_file())
+
     def test_unknown_module_fails_safely(self):
         with self.assertRaises(ModuleError):
             self.manager.enable("missing")

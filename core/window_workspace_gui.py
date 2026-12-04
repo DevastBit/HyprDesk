@@ -4,8 +4,10 @@ import sys
 
 from module_manager import ModuleError
 from window_workspace import (
+    adjust_split_ratio,
     close_window,
     create_workspace,
+    current_layout,
     focus_window,
     focus_workspace,
     list_monitors,
@@ -14,6 +16,7 @@ from window_workspace import (
     minimize_window,
     restore_all_minimized,
     restore_window,
+    set_layout,
     move_window,
     move_workspace_to_monitor,
     rename_workspace,
@@ -122,6 +125,32 @@ def main() -> int:
             workspace_page.pack_start(workspace_actions, False, False, 0)
             self.notebook.append_page(workspace_page, Gtk.Label(label="Workspaces"))
 
+            layout_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            layout_page.set_border_width(18)
+            self.layout_status = Gtk.Label(label="Current layout: unknown")
+            self.layout_status.set_xalign(0)
+            layout_page.pack_start(self.layout_status, False, False, 0)
+            layout_buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            for name in ("dwindle", "master", "scrolling"):
+                button = Gtk.Button(label=name.title())
+                button.connect("clicked", lambda _button, value=name: self.run_action(
+                    lambda: set_layout(value)
+                ))
+                layout_buttons.pack_start(button, False, False, 0)
+            layout_page.pack_start(layout_buttons, False, False, 0)
+            layout_page.pack_start(Gtk.Label(
+                label="These layout changes apply at runtime. They do not rewrite your Hyprland configuration."
+            ), False, False, 0)
+            split_buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            for label, delta in (("Narrow split", -0.05), ("Widen split", 0.05)):
+                button = Gtk.Button(label=label)
+                button.connect("clicked", lambda _button, value=delta: self.run_action(
+                    lambda: adjust_split_ratio(value)
+                ))
+                split_buttons.pack_start(button, False, False, 0)
+            layout_page.pack_start(split_buttons, False, False, 0)
+            self.notebook.append_page(layout_page, Gtk.Label(label="Layout"))
+
             footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             self.status = Gtk.Label(label="Live data is read from Hyprland when refreshed.")
             self.status.set_xalign(0)
@@ -172,6 +201,7 @@ def main() -> int:
                         item["last_window"], str(item["id"]),
                     ])
                 self.status.set_text(f"{len(self.windows)} windows · {len(self.workspaces)} workspaces")
+                self.layout_status.set_text(f"Current layout: {current_layout()}")
             except ModuleError as error:
                 self.status.set_text(str(error))
 

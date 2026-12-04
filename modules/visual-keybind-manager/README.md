@@ -27,6 +27,7 @@ The module is disabled by default. Enable it in HyprDesk's module manager to app
 ## Supported operations
 
 - Search active and managed shortcuts.
+- Capture a key combination directly from the keyboard instead of typing its name.
 - Add a new dispatcher binding.
 - Select an existing active binding and create a confirmed override.
 - Edit or delete HyprDesk-managed bindings.

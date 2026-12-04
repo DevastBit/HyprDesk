@@ -56,3 +56,9 @@ assert "ui.slider" in dashboard_panel
 assert "ui.select" in dashboard_panel
 assert "module_settings_payload" in Path("core/module_manager.py").read_text()
 print("Noctalia native settings controls passed.")
+
+cli_source = Path("hyprdesk").read_text()
+assert 'actions.add_parser("set"' in cli_source
+assert 'module_settings_payload(args.module_id)' in cli_source
+assert 'manager.update_module_settings(args.module_id, values)' in cli_source
+print("Module settings CLI checks passed.")

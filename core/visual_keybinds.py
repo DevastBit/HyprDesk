@@ -299,6 +299,10 @@ def _validate(item: dict[str, Any]) -> dict[str, Any]:
         or not any(char.isalnum() for char in replaces_key)
     ):
         raise ModuleError("Invalid shortcut being replaced")
+    action_kind = str(item.get("action_kind", "dispatcher"))
+    source_backup = item.get("source_backup") or {}
+    if not isinstance(source_backup, dict):
+        raise ModuleError("Source backup metadata is invalid")
     return {
         "id": bind_id, "key": key, "dispatcher": dispatcher,
         "args": args, "description": description, "replaces_key": replaces_key,

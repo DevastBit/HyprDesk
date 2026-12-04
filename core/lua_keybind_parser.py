@@ -148,13 +148,14 @@ def _action(expression: str) -> dict[str, Any]:
         path, arguments = match.groups()
         path = path.removeprefix("hl.dsp.")
         if path == "exec_cmd":
-            command = _lua_string(_split_arguments(arguments)[0]) if _split_arguments(arguments) else None
+            argument_list = _split_arguments(arguments)
+            command = _lua_string(argument_list[0]) if argument_list else None
             if command is not None:
                 return {
                     "dispatcher": "exec_cmd",
                     "args": command,
                     "lua_expression": value,
-                    "action_kind": "command",
+                    "action_kind": "lua" if len(argument_list) > 1 else "command",
                     "source_expression": value,
                     "source_resolved": True,
                 }

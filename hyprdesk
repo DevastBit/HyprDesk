@@ -42,6 +42,7 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("--dispatcher", required=True)
         command.add_argument("--args", default="")
         command.add_argument("--description", default="")
+        command.add_argument("--override", action="store_true", help="Explicitly shadow an existing active shortcut.")
     key_delete = key_actions.add_parser("delete", help="Delete a managed shortcut.")
     key_delete.add_argument("id")
     root_list = sub.add_parser("list", help="List registered modules.")

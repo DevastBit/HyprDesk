@@ -233,20 +233,8 @@ render = function()
     panel.render(ui.column({ flexGrow = 1, gap = 12 }, {
         ui.row({ align = "center", gap = 8 }, {
             ui.label({ text = "HyprDesk", fontSize = 18, flexGrow = 1 }),
-            ui.button({ text = "Keybinds", variant = "secondary", onClick = function()
-                launchTool({ "hyprdesk", "keybinds" }, "Visual Keybind Manager")
-            end }),
-            ui.button({ text = "Windows", variant = "secondary", onClick = function()
-                launchTool({ "hyprdesk", "windows" }, "Window and Workspace Manager")
-            end }),
-            ui.button({ text = "Utilities", variant = "secondary", onClick = function()
-                launchTool({ "hyprdesk", "utilities" }, "Desktop Utilities")
-            end }),
             ui.button({ text = "Refresh", variant = "secondary", onClick = function()
                 refreshModules()
-            end }),
-            ui.button({ glyph = "settings", tooltip = "Open full settings manager", onClick = function()
-                launchTool({ "hyprdesk", "settings" }, "HyprDesk Settings")
             end }),
         }),
         ui.scroll({ flexGrow = 1, gap = 12 }, body),

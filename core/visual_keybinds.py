@@ -91,6 +91,7 @@ def _validate(item: dict[str, Any]) -> dict[str, str]:
     dispatcher = str(item.get("dispatcher", "")).strip()
     args = str(item.get("args", "")).strip()
     description = str(item.get("description", "")).strip()
+    replaces_key = _normalize_key(str(item.get("replaces_key", "")).strip())
     if not ID_PATTERN.fullmatch(bind_id):
         raise ModuleError("ID must contain lowercase letters, digits and hyphens")
     if not KEY_PATTERN.fullmatch(key) or not any(char.isalnum() for char in key):
@@ -103,11 +104,16 @@ def _validate(item: dict[str, Any]) -> dict[str, str]:
         shlex.split(args)
     except ValueError as error:
         raise ModuleError(f"Invalid dispatcher argument quoting: {error}") from error
+    if replaces_key and (
+        not KEY_PATTERN.fullmatch(replaces_key)
+        or not any(char.isalnum() for char in replaces_key)
+    ):
+        raise ModuleError("Invalid shortcut being replaced")
     if len(description) > 160:
         raise ModuleError("Description must be 160 characters or fewer")
     return {
         "id": bind_id, "key": key, "dispatcher": dispatcher,
-        "args": args, "description": description,
+        "args": args, "description": description, "replaces_key": replaces_key,
     }
 
 
@@ -124,12 +130,13 @@ def _render(items: list[dict[str, Any]]) -> str:
         lua_string = json.dumps(command, ensure_ascii=False)
         key_string = json.dumps(item["key"], ensure_ascii=False)
         lines.append(
-            f"    {{ key = {key_string}, command = {lua_string} }},"
+            f"    {{ key = {key_string}, unbind = {json.dumps(item.get('replaces_key') or item['key'], ensure_ascii=False)}, command = {lua_string} }},
         )
     lines.extend([
         "}",
         "for _, item in ipairs(managed) do",
-        "    hl.unbind(item.key)",
+        "    hl.unbind(item.unbind)",
+        "    if item.key ~= item.unbind then hl.unbind(item.key) end",
         "    hl.bind(item.key, function()",
         "        hl.dispatch(hl.dsp.exec_cmd(item.command))",
         "    end)",
@@ -309,11 +316,13 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
 
 
 def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = False) -> None:
-    validated = _validate({**item, "id": bind_id})
     items = _load_managed()
     index = next((i for i, current in enumerate(items) if current["id"] == bind_id), None)
     if index is None:
         raise ModuleError(f"Unknown managed keybind: {bind_id}")
+    if "replaces_key" not in item:
+        item = {**item, "replaces_key": items[index].get("replaces_key", "")}
+    validated = _validate({**item, "id": bind_id})
     if any(i != index and current["key"] == validated["key"] for i, current in enumerate(items)):
         raise ModuleError(f"Shortcut already managed by HyprDesk: {validated['key']}")
     previous = items[index]

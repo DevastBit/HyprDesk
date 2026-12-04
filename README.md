@@ -102,7 +102,8 @@ A user-launched GTK overview for live Hyprland window and workspace management.
 
 - Lists windows with title, application class, workspace, monitor and state.
 - Focuses, normally closes, floats/tiles, maximizes, pins, minimizes to a dedicated HyprDesk special workspace, restores to the original workspace and moves selected windows.
-- Lists workspaces with monitor, window count and last active title.
+- Provides a clickable workspace overview grid and a detailed workspace table with monitor, window count and last active title.
+- Switches runtime layouts between Dwindle, Master and Scrolling and adjusts the active split ratio.
 - Focuses, creates, renames and moves workspaces between monitors.
 - Available from the Noctalia HyprDesk dashboard, unified GTK settings and `hyprdesk windows`.
 - Explicit refresh only; no daemon, polling loop or Hyprland configuration edits.
@@ -122,6 +123,9 @@ hyprdesk workspace create Web
 hyprdesk workspace focus name:Web
 hyprdesk workspace rename 2 Code
 hyprdesk workspace move-monitor 2 DP-1
+hyprdesk layout current
+hyprdesk layout set master
+hyprdesk layout split 0.05
 ```
 
 ### Visual Keybind Manager

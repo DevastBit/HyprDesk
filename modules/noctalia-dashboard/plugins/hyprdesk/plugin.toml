@@ -8,7 +8,7 @@ icon = "settings"
 description = "A lightweight control-center dashboard for managing HyprDesk modules."
 
 [[shortcut]]
-id = "dashboard"
+id = "control-center"
 entry = "shortcut.luau"
 
 [[panel]]

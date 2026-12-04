@@ -440,6 +440,7 @@ def install() -> None:
     previous_generated = GENERATED_FILE.read_text(encoding="utf-8") if GENERATED_FILE.exists() else None
     items = _load_managed()
     active = _active_binds()
+    managed_pairs = {(item["key"].upper(), item.get("submap", "")) for item in items}
     for item in items:
         checked_keys = {item["key"].upper()}
         if item.get("replaces_key"):
@@ -447,10 +448,16 @@ def install() -> None:
         collisions = [
             bind for bind in active
             if str(bind.get("key", "")).upper() in checked_keys
+            and str(bind.get("submap", "")) == item.get("submap", "")
         ]
-        if any(str(bind.get("submap", "")) for bind in collisions):
+        unmanaged_submap_collisions = [
+            bind for bind in collisions
+            if bind.get("submap")
+            and (str(bind.get("key", "")).upper(), str(bind.get("submap", ""))) not in managed_pairs
+        ]
+        if unmanaged_submap_collisions:
             raise ModuleError(
-                f"Cannot activate {item['key']}: it now collides with a submap shortcut."
+                f"Cannot activate {item['key']}: the submap contains bindings that were not migrated."
             )
     _write_generated(_render(items))
     try:
@@ -588,6 +595,7 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         raise ModuleError("Replacing an existing shortcut requires explicit confirmation.")
     if validated["replaces_key"] and any(
         existing.get("replaces_key", "").upper() == validated["replaces_key"].upper()
+        and existing.get("submap", "") == validated["submap"]
         for existing in items
     ):
         raise ModuleError(f"Original shortcut is already replaced: {validated['replaces_key']}")
@@ -597,6 +605,7 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
             bind for bind in active
             if validated["replaces_key"]
             and str(bind.get("key", "")).upper() == validated["replaces_key"].upper()
+            and str(bind.get("submap", "")) == str(item.get("source_submap", validated["submap"]))
         ),
         None,
     )

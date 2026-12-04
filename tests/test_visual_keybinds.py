@@ -89,7 +89,8 @@ class VisualKeybindTests(unittest.TestCase):
         config.mkdir()
         (config / "keys.lua").write_text(
             'local mainMod = "SUPER"\n'
-            'hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))\n'
+            'local terminal = "kitty"\n'
+            'hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd(terminal))\n'
             'hl.bind("SUPER + V", hl.dsp.window.float({ action = "toggle" }), { repeating = true, description = "Toggle float" })\n',
             encoding="utf-8",
         )

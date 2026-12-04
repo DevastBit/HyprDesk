@@ -61,6 +61,9 @@ def main(root: Path) -> int:
             keybinds = Gtk.Button(label="Visual Keybinds")
             keybinds.connect("clicked", self.open_keybind_manager)
             footer.pack_start(keybinds, False, False, 0)
+            windows = Gtk.Button(label="Windows & Workspaces")
+            windows.connect("clicked", self.open_window_workspace_manager)
+            footer.pack_start(windows, False, False, 0)
             close = Gtk.Button(label="Close")
             close.connect("clicked", lambda *_: self.destroy())
             footer.pack_end(close, False, False, 0)
@@ -206,6 +209,15 @@ def main(root: Path) -> int:
                 )
             except OSError as error:
                 self.show_error("Could not open Visual Keybind Manager", error)
+
+        def open_window_workspace_manager(self, _button):
+            try:
+                subprocess.Popen(
+                    [sys.executable, str(Path(sys.argv[0]).resolve()), "windows"],
+                    start_new_session=True,
+                )
+            except OSError as error:
+                self.show_error("Could not open Window and Workspace Manager", error)
 
         def open_preferences(self, _button):
             try:

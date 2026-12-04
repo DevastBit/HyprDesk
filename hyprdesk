@@ -36,6 +36,7 @@ def parser() -> argparse.ArgumentParser:
     key_actions.add_parser("uninstall", help="Remove the managed Lua integration.")
     key_add = key_actions.add_parser("add", help="Add a managed shortcut.")
     key_add.add_argument("--id", help="Stable lowercase ID; generated from the shortcut if omitted.")
+    key_add.add_argument("--replaces-key", default="", help="Original active shortcut to unbind when applying this replacement.")
     key_update = key_actions.add_parser("update", help="Update a managed shortcut.")
     for command in (key_add, key_update):
         if command is key_update:
@@ -139,6 +140,7 @@ def main() -> int:
                 add_keybind({
                     "id": bind_id, "key": args.key, "dispatcher": args.dispatcher,
                     "args": args.args, "description": args.description,
+                    "replaces_key": args.replaces_key,
                 }, allow_conflict=args.override)
                 print("Shortcut added.")
             elif args.key_action == "update":

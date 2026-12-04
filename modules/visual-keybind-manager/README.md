@@ -1,0 +1,35 @@
+# Visual Keybind Manager
+
+This is a native HyprDesk module. It does not depend on or fork third-party keybind editors.
+
+## Safety model
+
+HyprDesk reads active bindings from `hyprctl binds -j`. Existing config declarations and Lua callback bodies are never rewritten. To change an existing shortcut, select it and confirm an override. The generated file unbinds that key after the original config is loaded and installs the new dispatcher action. Removing the override or disabling this module removes only HyprDesk's marked import, so the original binding becomes active again after reload.
+
+The generated integration is stored at `$XDG_CONFIG_HOME/hyprdesk/keybinds.lua`; the shortcut data is stored separately in `keybinds.json`. The import is bounded by unique markers in the main Hyprland Lua config. Writes are atomic, preserve the main config's permissions, and refuse symlink replacement or unowned generated files. A failed reload rolls back the previous generated content and managed data.
+
+## Use
+
+Open the editor from the Noctalia HyprDesk dashboard or run:
+
+```bash
+hyprdesk keybinds
+```
+
+List active and managed bindings:
+
+```bash
+hyprdesk keybind list
+```
+
+The module is disabled by default. Enable it in HyprDesk's module manager to apply managed bindings. You can still prepare and edit bindings while it is disabled; they are marked inactive until the module is enabled.
+
+## Supported operations
+
+- Search active and managed shortcuts.
+- Add a new dispatcher binding.
+- Select an existing active binding and create a confirmed override.
+- Edit or delete HyprDesk-managed bindings.
+- Inspect the active key, dispatcher, arguments, description and submap reported by Hyprland.
+
+There is no background service or polling process.

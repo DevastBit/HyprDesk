@@ -128,6 +128,19 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
         self.assertIn("SUPER + RETURN", manager.GENERATED_FILE.read_text(encoding="utf-8"))
 
+    def test_install_rejects_new_submap_collisions(self):
+        manager._save_managed([manager._validate(self.item())])
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {"key": "SUPER + RETURN", "dispatcher": "exec", "args": "foot", "submap": "resize"}
+        ])
+        self.active.start()
+        self.addCleanup(self.active.stop)
+        with self.assertRaises(ModuleError):
+            manager.install()
+        self.assertFalse(manager.GENERATED_FILE.exists())
+        self.assertNotIn(manager.BEGIN_MARKER, manager.MAIN_CONFIG.read_text(encoding="utf-8"))
+
     def test_install_and_uninstall_only_touch_marked_import(self):
         manager.MAIN_CONFIG.chmod(0o640)
         manager.install()

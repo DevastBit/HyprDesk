@@ -167,7 +167,7 @@ def main() -> int:
         def add_dialog(self, _button):
             self.show_editor(None)
 
-        def edit_selected(self, _button):
+        def edit_selected(self, _button, *_args):
             item = self.selected()
             if item:
                 self.show_editor(item)

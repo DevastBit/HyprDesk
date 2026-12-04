@@ -6,6 +6,7 @@ This module adds a small HyprDesk dashboard to Noctalia without changing Noctali
 
 - A HyprDesk shortcut tile in Noctalia's Control Center shortcuts.
 - A floating panel listing the installed HyprDesk modules.
+- A direct **Keybinds** action that opens the Visual Keybind Manager.
 - Enable and disable actions for each module.
 - In-panel controls for each module's declared boolean, integer, choice and text settings.
 - A button that opens the detailed GTK settings manager for global preferences and fallback configuration.

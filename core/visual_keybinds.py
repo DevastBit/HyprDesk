@@ -129,8 +129,9 @@ def _render(items: list[dict[str, Any]]) -> str:
         command = shlex.join(command_parts)
         lua_string = json.dumps(command, ensure_ascii=False)
         key_string = json.dumps(item["key"], ensure_ascii=False)
+        unbind_string = json.dumps(item.get("replaces_key") or item["key"], ensure_ascii=False)
         lines.append(
-            f"    {{ key = {key_string}, unbind = {json.dumps(item.get('replaces_key') or item['key'], ensure_ascii=False)}, command = {lua_string} }},
+            f"    {{ key = {key_string}, unbind = {unbind_string}, command = {lua_string} }},"
         )
     lines.extend([
         "}",

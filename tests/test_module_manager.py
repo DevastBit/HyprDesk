@@ -46,7 +46,9 @@ class ModuleManagerTests(unittest.TestCase):
             'enabled_marker = "{state}/sample/enabled"\n'
             'enable = ["bash", "{module_dir}/enable.sh"]\n'
             'disable = ["bash", "{module_dir}/disable.sh"]\n'
-            '[[settings]]\nkey = "enabled_option"\ntype = "boolean"\ndefault = true\n',
+            '[[settings]]\nkey = "enabled_option"\ntype = "boolean"\ndefault = true\n'
+            '[[settings]]\nkey = "timeout"\ntype = "integer"\ndefault = 100\nmin = 10\nmax = 200\n'
+            '[[settings]]\nkey = "layout"\ntype = "choice"\ndefault = "compact"\nchoices = ["compact", "wide"]\n',
             encoding="utf-8",
         )
         self.manager = ModuleManager(self.root)
@@ -82,6 +84,25 @@ class ModuleManagerTests(unittest.TestCase):
         self.assertTrue(global_path.is_file())
         self.assertTrue(module_path.is_file())
 
+    def test_active_module_settings_apply_and_roll_back_on_failure(self):
+        self.manager.enable("sample")
+        self.manager.update_module_settings("sample", {
+            "enabled_option": False,
+            "timeout": 125,
+            "layout": "wide",
+        })
+        self.assertEqual(self.manager.load_module_settings("sample")["timeout"], 125)
+
+        enable_script = self.module_dir / "enable.sh"
+        enable_script.write_text("#!/usr/bin/env bash\nexit 7\n", encoding="utf-8")
+        with self.assertRaises(ModuleError):
+            self.manager.update_module_settings("sample", {
+                "enabled_option": True,
+                "timeout": 175,
+                "layout": "compact",
+            })
+        self.assertEqual(self.manager.load_module_settings("sample")["timeout"], 125)
+
     def test_global_settings_round_trip(self):
         settings = load_global_settings()
         settings["appearance"]["theme"] = "dark"
@@ -92,10 +113,19 @@ class ModuleManagerTests(unittest.TestCase):
         self.assertTrue(loaded["appearance"]["compact_mode"])
 
     def test_module_settings_round_trip_and_schema_validation(self):
-        self.manager.save_module_settings("sample", {"enabled_option": False})
-        self.assertFalse(self.manager.load_module_settings("sample")["enabled_option"])
+        self.manager.save_module_settings("sample", {
+            "enabled_option": False,
+            "timeout": 150,
+            "layout": "wide",
+        })
+        loaded = self.manager.load_module_settings("sample")
+        self.assertFalse(loaded["enabled_option"])
+        self.assertEqual(loaded["timeout"], 150)
+        self.assertEqual(loaded["layout"], "wide")
         with self.assertRaises(ModuleError):
             self.manager.save_module_settings("sample", {"enabled_option": "false"})
+        with self.assertRaises(ModuleError):
+            self.manager.save_module_settings("sample", {"timeout": 500})
 
 
 if __name__ == "__main__":

@@ -149,15 +149,16 @@ def _flags(expression: str) -> dict[str, Any]:
     return result
 
 
-def _action(expression: str) -> dict[str, Any]:
+def _action(expression: str, variables: dict[str, str] | None = None) -> dict[str, Any]:
     value = expression.strip()
+    variables = variables or {}
     match = re.match(r"^(hl\.dsp\.[A-Za-z0-9_.]+)\s*\((.*)\)$", value, re.DOTALL)
     if match:
         path, arguments = match.groups()
         path = path.removeprefix("hl.dsp.")
         if path == "exec_cmd":
             argument_list = _split_arguments(arguments)
-            command = _lua_string(argument_list[0]) if argument_list else None
+            command = _resolve_string(argument_list[0], variables) if argument_list else None
             if command is not None:
                 return {
                     "dispatcher": "exec_cmd",
@@ -236,9 +237,9 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
             else:
                 submap_resets.setdefault(submap_name, "")
         variables = {}
-        for variable in re.finditer(r'\blocal\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"', source):
+        for variable in re.finditer(r'\b(?:local\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"([^"]*)"', source):
             variables[variable.group(1)] = variable.group(2)
-        for variable in re.finditer(r"\blocal\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'([^']*)'", source):
+        for variable in re.finditer(r"\b(?:local\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*'([^']*)'", source):
             variables[variable.group(1)] = variable.group(2)
         for match in re.finditer(r"\bhl\.bind\s*\(", source):
             opening = source.find("(", match.start())
@@ -251,7 +252,7 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
             key = _resolve_string(arguments[0], variables)
             if key is None:
                 continue
-            action = _action(arguments[1])
+            action = _action(arguments[1], variables)
             flags = _flags(arguments[2]) if len(arguments) > 2 else {}
             line = original.count("\n", 0, match.start()) + 1
             item = {

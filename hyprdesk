@@ -35,6 +35,7 @@ def parser() -> argparse.ArgumentParser:
     key_actions.add_parser("install", help="Install the managed Lua integration.")
     key_actions.add_parser("uninstall", help="Remove the managed Lua integration.")
     key_add = key_actions.add_parser("add", help="Add a managed shortcut.")
+    key_add.add_argument("--id", help="Stable lowercase ID; generated from the shortcut if omitted.")
     key_update = key_actions.add_parser("update", help="Update a managed shortcut.")
     for command in (key_add, key_update):
         if command is key_update:
@@ -117,6 +118,39 @@ def main() -> int:
         if args.command == "settings":
             from settings_gui import main as gui_main
             return gui_main(ROOT)
+        if args.command == "keybinds":
+            from keybind_gui import main as gui_main
+            return gui_main()
+        if args.command == "keybind":
+            from visual_keybinds import (
+                add_keybind, delete_keybind, install as install_keybinds,
+                list_keybinds, uninstall as uninstall_keybinds, update_keybind,
+            )
+            if args.key_action == "list":
+                print(json.dumps(list_keybinds(), ensure_ascii=False, indent=2))
+            elif args.key_action == "install":
+                install_keybinds()
+                print("Visual Keybind Manager integration installed.")
+            elif args.key_action == "uninstall":
+                uninstall_keybinds()
+                print("Visual Keybind Manager integration removed.")
+            elif args.key_action == "add":
+                bind_id = args.id or re.sub(r"[^a-z0-9]+", "-", args.key.lower()).strip("-")
+                add_keybind({
+                    "id": bind_id, "key": args.key, "dispatcher": args.dispatcher,
+                    "args": args.args, "description": args.description,
+                }, allow_conflict=args.override)
+                print("Shortcut added.")
+            elif args.key_action == "update":
+                update_keybind(args.id, {
+                    "key": args.key, "dispatcher": args.dispatcher,
+                    "args": args.args, "description": args.description,
+                }, allow_conflict=args.override)
+                print("Shortcut updated.")
+            elif args.key_action == "delete":
+                delete_keybind(args.id)
+                print("Shortcut deleted.")
+            return 0
         if args.command == "configure":
             open_editor(manager.configure(args.module_id))
         elif args.command == "uninstall":

@@ -9,6 +9,7 @@ from visual_keybinds import (
     delete_keybind,
     list_keybinds,
     update_keybind,
+    integration_installed,
 )
 
 
@@ -209,7 +210,10 @@ def main() -> int:
                         add_keybind(values, allow_conflict=True)
                     else:
                         add_keybind(values)
-                    self.status.set_text("Shortcut saved and Hyprland reloaded.")
+                    self.status.set_text(
+                        "Shortcut saved and applied." if integration_installed()
+                        else "Shortcut saved. Enable the Visual Keybind Manager module to apply it."
+                    )
                     self.refresh()
                 except (ModuleError, ValueError) as error:
                     self.show_error("Could not save shortcut", error)
@@ -248,7 +252,10 @@ def main() -> int:
             if dialog.run() == Gtk.ResponseType.OK:
                 try:
                     delete_keybind(item["id"])
-                    self.status.set_text("Shortcut deleted and Hyprland reloaded.")
+                    self.status.set_text(
+                        "Shortcut deleted and Hyprland reloaded." if integration_installed()
+                        else "Saved shortcut deleted."
+                    )
                     self.refresh()
                 except ModuleError as error:
                     self.show_error("Could not delete shortcut", error)

@@ -1,5 +1,7 @@
+import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -57,6 +59,36 @@ class WindowWorkspaceTests(unittest.TestCase):
     def test_invalid_workspace_selector_is_rejected(self):
         with self.assertRaises(ModuleError):
             manager.focus_workspace("1; exit")
+
+    def test_minimize_and_restore_preserve_original_workspace(self):
+        with tempfile.TemporaryDirectory() as state_home:
+            with patch.dict(os.environ, {"XDG_STATE_HOME": state_home}):
+                payload = [{
+                    "address": "0xabc", "title": "Terminal", "class": "foot",
+                    "workspace": {"id": 3, "name": "3"}, "monitor": 0,
+                    "floating": False, "fullscreen": 0, "pinned": False,
+                }]
+                with patch.object(manager, "_json_array", return_value=payload), patch.object(
+                    manager, "_hyprctl"
+                ) as run:
+                    manager.minimize_window("0xabc")
+                    state_file = Path(state_home) / "hyprdesk" / "minimized-windows.json"
+                    saved = json.loads(state_file.read_text(encoding="utf-8"))
+                    self.assertEqual(saved["0xabc"]["workspace_name"], "3")
+                    run.assert_called_with(
+                        "dispatch", "movetoworkspacesilent",
+                        "special:hyprdesk-minimized,address:0xabc",
+                    )
+                    manager.restore_window("0xabc")
+                    self.assertEqual(json.loads(state_file.read_text(encoding="utf-8")), {})
+                    run.assert_called_with(
+                        "dispatch", "movetoworkspacesilent", "3,address:0xabc"
+                    )
+
+    def test_minimize_rejects_unknown_window(self):
+        with patch.object(manager, "_json_array", return_value=[]):
+            with self.assertRaises(ModuleError):
+                manager.minimize_window("0xabc")
 
     def test_workspace_create_and_rename(self):
         with patch.object(manager, "_hyprctl") as run:

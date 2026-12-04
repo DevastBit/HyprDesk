@@ -251,7 +251,7 @@ def scan_lua_keybinds(config_dir: Path, max_files: int = 512) -> dict[str, list[
             reset_match = re.match(r'"([^"]+)"\s*,\s*function', tail)
             if reset_match:
                 submap_resets[submap_name] = reset_match.group(1)
-            elif re.match(r"function\\s*\\(", tail):
+            elif re.match(r"function\s*\(", tail):
                 submap_resets.setdefault(submap_name, "")
             else:
                 submap_resets[submap_name] = "__dynamic__"

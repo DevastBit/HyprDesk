@@ -70,6 +70,16 @@ class VisualKeybindTests(unittest.TestCase):
         with self.assertRaises(ModuleError):
             manager.add_keybind(self.item())
 
+    def test_submap_shortcuts_cannot_be_overridden(self):
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {"key": "SUPER + RETURN", "dispatcher": "exec", "args": "foot", "submap": "resize"}
+        ])
+        self.active.start()
+        self.addCleanup(self.active.stop)
+        with self.assertRaises(ModuleError):
+            manager.add_keybind(self.item(), allow_conflict=True)
+
     def test_active_conflict_can_be_explicitly_overridden(self):
         self.active.stop()
         self.active = patch.object(manager, "_active_binds", return_value=[

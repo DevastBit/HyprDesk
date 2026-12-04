@@ -106,9 +106,9 @@ class VisualKeybindTests(unittest.TestCase):
         config = Path(self.temp.name) / "hypr"
         config.mkdir()
         (config / "submaps.lua").write_text(
-            'hl.define_submap("resize", "reset", function()\\n'
-            '    hl.bind("LEFT", hl.dsp.window.resize({ x = -10, y = 0 }), { repeating = true })\\n'
-            'end)\\n',
+            'hl.define_submap("resize", "reset", function()\n'
+            '    hl.bind("LEFT", hl.dsp.window.resize({ x = -10, y = 0 }), { repeating = true })\n'
+            'end)\n',
             encoding="utf-8",
         )
         indexed = scan_lua_keybinds(config)

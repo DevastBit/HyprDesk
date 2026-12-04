@@ -70,6 +70,8 @@ def uninstall_manager() -> None:
             manager.disable(module_id)
     (BIN_HOME / "hyprdesk").unlink(missing_ok=True)
     (APPS_HOME / "hyprdesk-settings.desktop").unlink(missing_ok=True)
+    if INSTALLED_ROOT.exists() and INSTALLED_ROOT.resolve() != ROOT.resolve():
+        shutil.rmtree(INSTALLED_ROOT)
     print("HyprDesk manager removed. User settings and state were preserved.")
 
 

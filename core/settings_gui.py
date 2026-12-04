@@ -201,7 +201,7 @@ def main(root: Path) -> int:
         def open_keybind_manager(self, _button):
             try:
                 subprocess.Popen(
-                    [sys.executable, str(root / "hyprdesk"), "keybinds"],
+                    [sys.executable, str(Path(sys.argv[0]).resolve()), "keybinds"],
                     start_new_session=True,
                 )
             except OSError as error:

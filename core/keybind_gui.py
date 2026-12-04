@@ -27,17 +27,19 @@ def main() -> int:
         def __init__(self):
             super().__init__(title="HyprDesk — Visual Keybind Manager")
             self.set_default_size(920, 620)
-            self.set_border_width(16)
+            self.set_border_width(12)
             self.connect("destroy", Gtk.main_quit)
             self.rows = []
+
+            headerbar = Gtk.HeaderBar()
+            headerbar.set_show_close_button(True)
+            headerbar.set_title("Visual Keybind Manager")
+            headerbar.set_subtitle("Inspect and manage Hyprland shortcuts")
+            self.set_titlebar(headerbar)
 
             outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             self.add(outer)
             header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            title = Gtk.Label()
-            title.set_markup("<span size='large' weight='bold'>Visual Keybind Manager</span>")
-            title.set_xalign(0)
-            header.pack_start(title, True, True, 0)
             add_button = Gtk.Button(label="Add shortcut")
             add_button.connect("clicked", self.add_dialog)
             header.pack_end(add_button, False, False, 0)
@@ -64,6 +66,7 @@ def main() -> int:
                 column.set_min_width(width)
                 self.tree.append_column(column)
             self.tree.get_selection().set_mode(Gtk.SelectionMode.SINGLE)
+            self.tree.connect("row-activated", self.edit_selected)
             scroller = Gtk.ScrolledWindow()
             scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
             scroller.add(self.tree)
@@ -81,6 +84,9 @@ def main() -> int:
             self.remove_button.get_style_context().add_class("destructive-action")
             self.remove_button.connect("clicked", self.delete_selected)
             actions.pack_end(self.remove_button, False, False, 0)
+            close_button = Gtk.Button(label="Close")
+            close_button.connect("clicked", lambda *_: self.destroy())
+            actions.pack_end(close_button, False, False, 0)
             outer.pack_start(actions, False, False, 0)
             self.tree.get_selection().connect("changed", self.selection_changed)
             self.refresh()
@@ -101,7 +107,11 @@ def main() -> int:
                 action, details = describe_binding(
                     item.get("dispatcher", ""), item.get("args", ""), item.get("description", "")
                 )
-                command = item.get("dispatcher", "") + ((" " + item.get("args", "")) if item.get("args", "") else "")
+                dispatcher = item.get("dispatcher", "")
+                command = (
+                    "Lua callback (opaque)" if dispatcher == "__lua"
+                    else dispatcher + ((" " + item.get("args", "")) if item.get("args", "") else "")
+                )
                 values = [
                     item.get("key", ""),
                     action,
@@ -177,8 +187,8 @@ def main() -> int:
             specs = [
                 ("id", "Internal ID", "my-shortcut"),
                 ("key", "Shortcut", "SUPER + ALT + K"),
-                ("dispatcher", "Hyprland action", "exec"),
-                ("args", "Arguments", "kitty"),
+                ("dispatcher", "Action type", "exec"),
+                ("args", "Command / arguments", "kitty"),
                 ("description", "Description", "Open terminal"),
             ]
             for key, label_text, placeholder in specs:
@@ -189,6 +199,11 @@ def main() -> int:
                 entry.set_placeholder_text(placeholder)
                 if item and key in item:
                     entry.set_text(str(item[key]))
+                if item and not item["managed"] and item.get("dispatcher") == "__lua":
+                    if key == "dispatcher":
+                        entry.set_text("exec")
+                    elif key == "args":
+                        entry.set_text("")
                 if item and key == "id" and not item["managed"]:
                     entry.set_text("override-" + str(item["id"]))
                 if item and key == "id" and item["managed"]:

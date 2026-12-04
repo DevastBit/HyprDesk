@@ -30,7 +30,7 @@ def main() -> int:
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
+        from gi.repository import Gtk, GLib
     except (ImportError, ValueError):
         print("Window and Workspace Manager requires GTK 3 introspection.", file=sys.stderr)
         return 2
@@ -60,6 +60,24 @@ def main() -> int:
 
             self.notebook = Gtk.Notebook()
             root.pack_start(self.notebook, True, True, 0)
+
+            overview_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            overview_page.set_border_width(12)
+            overview_heading = Gtk.Label(label="Workspace overview")
+            overview_heading.set_xalign(0)
+            overview_page.pack_start(overview_heading, False, False, 0)
+            self.overview_flow = Gtk.FlowBox()
+            self.overview_flow.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.overview_flow.set_min_children_per_line(1)
+            self.overview_flow.set_max_children_per_line(4)
+            self.overview_flow.set_row_spacing(8)
+            self.overview_flow.set_column_spacing(8)
+            self.overview_flow.set_homogeneous(True)
+            overview_scroll = Gtk.ScrolledWindow()
+            overview_scroll.add(self.overview_flow)
+            overview_page.pack_start(overview_scroll, True, True, 0)
+            self.notebook.append_page(overview_page, Gtk.Label(label="Overview"))
+
             self.window_store = Gtk.ListStore(str, str, str, str, str, str, str)
             self.window_tree = Gtk.TreeView(model=self.window_store)
             for title, index, width in (
@@ -200,6 +218,28 @@ def main() -> int:
                         str(item["name"]), item["monitor"], str(item["windows"]),
                         item["last_window"], str(item["id"]),
                     ])
+                for child in self.overview_flow.get_children():
+                    self.overview_flow.remove(child)
+                for item in self.workspaces:
+                    card = Gtk.Button()
+                    card.set_relief(Gtk.ReliefStyle.NONE)
+                    details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+                    name = Gtk.Label()
+                    name.set_markup(f"<b>{GLib.markup_escape_text(str(item['name']))}</b>")
+                    monitor = Gtk.Label(label=str(item["monitor"] or "No monitor"))
+                    count = Gtk.Label(label=f"{item['windows']} window(s)")
+                    details.pack_start(name, False, False, 0)
+                    details.pack_start(monitor, False, False, 0)
+                    details.pack_start(count, False, False, 0)
+                    card.add(details)
+                    card.connect("clicked", lambda _button, target=item: self.run_action(
+                        lambda: focus_workspace(
+                            str(target["name"]) if str(target["name"]).startswith("name:")
+                            else str(target["id"])
+                        )
+                    ))
+                    self.overview_flow.add(card)
+                self.overview_flow.show_all()
                 self.status.set_text(f"{len(self.windows)} windows · {len(self.workspaces)} workspaces")
                 self.layout_status.set_text(f"Current layout: {current_layout()}")
             except ModuleError as error:

@@ -83,6 +83,9 @@ assert "add_keybind" in keybind_gui and "update_keybind" in keybind_gui
 assert "delete_keybind" in keybind_gui and "Gtk.SearchEntry" in keybind_gui
 assert "hyprdesk keybind install" in keybind_installer
 assert 'sub.add_parser("keybinds"' in keybind_cli
+assert 'args.command == "keybinds"' in keybind_cli
+assert 'args.command == "keybind"' in keybind_cli
+assert 'key_add.add_argument("--id"' in keybind_cli
 assert 'key_actions.add_parser("add"' in keybind_cli
 assert 'key_actions.add_parser("update"' in keybind_cli
 assert 'key_actions.add_parser("delete"' in keybind_cli

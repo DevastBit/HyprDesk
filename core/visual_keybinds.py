@@ -722,9 +722,12 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
     ]
     if any(str(bind.get("submap", "")) for bind in [*collisions, *replaced]) and not promoted:
         raise ModuleError("Submap shortcut could not be migrated safely.")
-    if validated["replaces_key"] and len(replaced) > 1 and not promoted:
+    if (
+        validated["replaces_key"] and len(replaced) > 1 and not promoted
+        and not validated["lua_expression"].startswith("function")
+    ):
         raise ModuleError(
-            "This key triggers multiple source actions. Rebuild them together in one custom Lua callback before overriding."
+            "This key triggers multiple source actions. Use one custom Lua callback that explicitly reproduces the actions before overriding."
         )
     if collisions and not allow_conflict:
         raise ModuleError(

@@ -398,6 +398,19 @@ def _render(items: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def _normalize_submap_resets(items: list[dict[str, Any]], preferred_id: str = "") -> None:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        submap = str(item.get("submap", ""))
+        if submap:
+            groups.setdefault(submap, []).append(item)
+    for binds in groups.values():
+        preferred = next((bind for bind in binds if bind.get("id") == preferred_id), binds[0])
+        reset_target = str(preferred.get("submap_reset", ""))
+        for bind in binds:
+            bind["submap_reset"] = reset_target
+
+
 def _update_import(add: bool) -> str | None:
     if not MAIN_CONFIG.is_file():
         raise ModuleError(f"Hyprland Lua config not found: {MAIN_CONFIG}")
@@ -689,6 +702,7 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
             "Use the explicit override option to shadow it without editing the original config."
         )
     items.extend(promoted if promoted else [validated])
+    _normalize_submap_resets(items)
     _save_managed(items)
     _write_generated(_render(items))
     if MAIN_CONFIG.is_file() and BEGIN_MARKER in MAIN_CONFIG.read_text(encoding="utf-8"):
@@ -749,7 +763,15 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
         raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
     if collisions and validated["key"].upper() != previous["key"].upper() and not allow_conflict:
         raise ModuleError("Shortcut conflicts with an existing Hyprland binding; confirm an override to continue")
+    if validated["submap"] and validated["submap"] != previous.get("submap", ""):
+        destination_group = [
+            current for i, current in enumerate(items)
+            if i != index and current.get("submap", "") == validated["submap"]
+        ]
+        if destination_group:
+            validated["submap_reset"] = destination_group[0].get("submap_reset", "")
     items[index] = validated
+    _normalize_submap_resets(items, preferred_id=bind_id)
     _save_managed(items)
     _write_generated(_render(items))
     installed = integration_installed()

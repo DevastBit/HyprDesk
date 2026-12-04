@@ -7,7 +7,7 @@ MARKER="$STATE_HOME/hyprdesk/desktop-utilities.enabled"
 case "${1:-enable}" in
     enable)
         if ! command -v wl-copy >/dev/null 2>&1 || ! command -v wl-paste >/dev/null 2>&1; then
-            printf '%s\\n' "Desktop Utilities requires wl-clipboard (wl-copy and wl-paste)." >&2
+            printf '%s\n' "Desktop Utilities requires wl-clipboard (wl-copy and wl-paste)." >&2
             exit 1
         fi
         command -v grim >/dev/null 2>&1 || {

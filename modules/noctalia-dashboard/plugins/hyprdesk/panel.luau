@@ -28,6 +28,46 @@ local function runNoctaliaAction(commandParts, label)
     end
 end
 
+local function syncNoctaliaTheme(callback)
+    local palette = {
+        dark = noctalia.isDarkMode(),
+        surface = noctalia.getColor("surface") or "#202124",
+        surface_container = noctalia.getColor("surface_container") or "#303134",
+        on_surface = noctalia.getColor("on_surface") or "#f1f3f4",
+        on_surface_variant = noctalia.getColor("on_surface_variant") or "#c4c7c5",
+        primary = noctalia.getColor("primary") or "#a8c7fa",
+        on_primary = noctalia.getColor("on_primary") or "#202124",
+        outline_variant = noctalia.getColor("outline_variant") or "#5f6368",
+        hover = noctalia.getColor("hover") or "#3c4043",
+        on_hover = noctalia.getColor("on_hover") or "#f1f3f4",
+        error = noctalia.getColor("error") or "#f2b8b5",
+    }
+    local accepted = noctalia.runAsync({
+        "hyprdesk", "theme", "sync", "--palette-json", json.encode(palette)
+    }, function(result)
+        if result.exitCode ~= 0 then
+            noctalia.notifyError("HyprDesk", result.stderr ~= "" and result.stderr or "Could not sync the Noctalia theme.")
+            return
+        end
+        if callback then
+            callback()
+        end
+    end, 5000)
+
+    if not accepted then
+        noctalia.notifyError("HyprDesk", "Could not start Noctalia theme synchronization.")
+    end
+end
+
+local function launchTool(argv, label)
+    syncNoctaliaTheme(function()
+        local accepted = noctalia.runAsync(argv)
+        if not accepted then
+            noctalia.notifyError("HyprDesk", "Could not open " .. label .. ".")
+        end
+    end)
+end
+
 local function quickButton(label, ...)
     local commandParts = { ... }
     return ui.button({
@@ -179,19 +219,19 @@ render = function()
         ui.row({ align = "center", gap = 8 }, {
             ui.label({ text = "HyprDesk", fontSize = 18, flexGrow = 1 }),
             ui.button({ text = "Keybinds", variant = "secondary", onClick = function()
-                noctalia.runAsync({ "hyprdesk", "keybinds" })
+                launchTool({ "hyprdesk", "keybinds" }, "Visual Keybind Manager")
             end }),
             ui.button({ text = "Windows", variant = "secondary", onClick = function()
-                noctalia.runAsync({ "hyprdesk", "windows" })
+                launchTool({ "hyprdesk", "windows" }, "Window and Workspace Manager")
             end }),
             ui.button({ text = "Utilities", variant = "secondary", onClick = function()
-                noctalia.runAsync({ "hyprdesk", "utilities" })
+                launchTool({ "hyprdesk", "utilities" }, "Desktop Utilities")
             end }),
             ui.button({ text = "Refresh", variant = "secondary", onClick = function()
                 refreshModules()
             end }),
             ui.button({ glyph = "settings", tooltip = "Open full settings manager", onClick = function()
-                noctalia.runAsync({ "hyprdesk", "settings" })
+                launchTool({ "hyprdesk", "settings" }, "HyprDesk Settings")
             end }),
         }),
         ui.scroll({ flexGrow = 1, gap = 12 }, body),

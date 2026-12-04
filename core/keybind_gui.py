@@ -18,12 +18,14 @@ def main() -> int:
         import gi
         gi.require_version("Gdk", "3.0")
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
+        from gi.repository import Gtk, Gdk
     except (ImportError, ValueError):
         print("Visual Keybind Manager requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         return 2
 
-    # GTK reads the user's configured theme and color scheme automatically.
+    from gtk_theme import apply_noctalia_theme
+
+    apply_noctalia_theme(Gtk, Gdk)
 
     class KeybindWindow(Gtk.Window):
         def __init__(self):

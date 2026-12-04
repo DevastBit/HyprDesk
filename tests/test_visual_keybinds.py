@@ -70,7 +70,7 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertEqual(saved[0]["id"], "open-terminal")
         generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
         self.assertIn('key = "SUPER + RETURN"', generated)
-        self.assertIn('command = "kitty"', generated)
+        self.assertIn('hl.dsp.exec_cmd("kitty")', generated)
         self.assertIn('description = "Open terminal"', generated)
 
     def test_lua_callback_is_not_misrepresented_as_a_dispatcher_argument(self):
@@ -167,8 +167,8 @@ class VisualKeybindTests(unittest.TestCase):
             allow_conflict=True,
         )
         generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
-        self.assertIn('unbind = "SUPER + RETURN"', generated)
-        self.assertIn('key = "SHIFT + SUPER + RETURN"', generated)
+        self.assertIn('hl.unbind("SUPER + RETURN")', generated)
+        self.assertIn('hl.bind("SHIFT + SUPER + RETURN"', generated)
 
     def test_submap_shortcuts_cannot_be_overridden(self):
         self.active.stop()

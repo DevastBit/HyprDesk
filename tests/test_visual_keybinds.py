@@ -49,6 +49,12 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn('key = "SUPER + RETURN"', generated)
         self.assertIn("hyprctl dispatch exec kitty", generated)
 
+    def test_multimedia_key_name_case_is_preserved(self):
+        self.assertEqual(
+            manager._normalize_key("SUPER + XF86AudioRaiseVolume"),
+            "SUPER + XF86AudioRaiseVolume",
+        )
+
     def test_modifier_order_is_canonicalized(self):
         manager.add_keybind(self.item(key="SUPER + SHIFT + RETURN"))
         saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))

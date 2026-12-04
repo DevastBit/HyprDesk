@@ -1,0 +1,70 @@
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+import window_workspace as manager
+from module_manager import ModuleError
+
+
+class WindowWorkspaceTests(unittest.TestCase):
+    def setUp(self):
+        self.env = patch.dict(os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": "test"})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def test_window_inventory_normalizes_hyprctl_fields(self):
+        payload = [{
+            "address": "0xabc", "title": "Terminal", "class": "foot",
+            "workspace": {"id": 2, "name": "2"}, "monitor": 0,
+            "floating": True, "fullscreen": 1, "pinned": False,
+            "focusHistoryID": 0,
+        }]
+        with patch.object(manager, "_json_array", return_value=payload):
+            rows = manager.list_windows()
+        self.assertEqual(rows[0]["address"], "0xabc")
+        self.assertEqual(rows[0]["workspace_name"], "2")
+        self.assertTrue(rows[0]["floating"])
+        self.assertTrue(rows[0]["fullscreen"])
+
+    def test_workspace_inventory(self):
+        with patch.object(manager, "_json_array", return_value=[{
+            "id": 3, "name": "3: Web", "monitor": "DP-1", "windows": 2,
+            "lastwindowtitle": "Browser",
+        }]):
+            rows = manager.list_workspaces()
+        self.assertEqual(rows[0]["name"], "3: Web")
+        self.assertEqual(rows[0]["windows"], 2)
+
+    def test_dispatch_uses_validated_window_address(self):
+        with patch.object(manager, "_hyprctl") as run:
+            manager.focus_window("0x123abc")
+        run.assert_called_once_with("dispatch", "focuswindow", "address:0x123abc")
+
+    def test_invalid_window_address_is_rejected(self):
+        with self.assertRaises(ModuleError):
+            manager.close_window("0x123;exit")
+
+    def test_move_window_uses_silent_workspace_dispatch(self):
+        with patch.object(manager, "_hyprctl") as run:
+            manager.move_window("0xabcd", "name:Web")
+        run.assert_called_once_with(
+            "dispatch", "movetoworkspacesilent", "name:Web,address:0xabcd"
+        )
+
+    def test_invalid_workspace_selector_is_rejected(self):
+        with self.assertRaises(ModuleError):
+            manager.focus_workspace("1; exit")
+
+    def test_workspace_create_and_rename(self):
+        with patch.object(manager, "_hyprctl") as run:
+            manager.create_workspace("Web")
+            manager.rename_workspace(4, "Code")
+        self.assertEqual(run.call_args_list[0].args, ("dispatch", "workspace", "name:Web"))
+        self.assertEqual(run.call_args_list[1].args, ("dispatch", "renameworkspace", "4 Code"))
+
+
+if __name__ == "__main__":
+    unittest.main()

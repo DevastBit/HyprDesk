@@ -6,7 +6,7 @@ PLUGIN_ID="devastbit/hyprdesk"
 DATA_HOME="${NOCTALIA_DATA_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}}"
 STATE_HOME="${NOCTALIA_STATE_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}}"
 PLUGIN_DIR="$DATA_HOME/noctalia/plugins/hyprdesk"
-MARKER="$STATE_HOME/noctalia/hyprdesk/noctalia-dashboard.enabled"
+MARKER="$STATE_HOME/hyprdesk/noctalia-dashboard.enabled"
 
 die() { printf 'hyprdesk-noctalia-dashboard: %s\n' "$*" >&2; exit 1; }
 

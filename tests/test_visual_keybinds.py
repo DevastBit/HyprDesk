@@ -165,6 +165,24 @@ class VisualKeybindTests(unittest.TestCase):
         self.assertIn('repeating = true', generated)
         self.assertIn('locked = true', generated)
 
+    def test_device_filter_flag_is_parsed_and_rendered(self):
+        config = Path(self.temp.name) / "hypr"
+        config.mkdir()
+        (config / "device.lua").write_text(
+            'hl.bind("SUPER + K", hl.dsp.exec_cmd("kitty"), { device = { inclusive = true, list = { "kbd-one", "kbd-two" } }, allow_input_capture = true })\\n',
+            encoding="utf-8",
+        )
+        parsed = scan_lua_keybinds(config)["super + k"][0]
+        self.assertEqual(parsed["flags"]["device"]["list"], ["kbd-one", "kbd-two"])
+        self.assertTrue(parsed["flags"]["allow_input_capture"])
+        item = manager._validate(self.item(flags={
+            "device": {"inclusive": True, "list": ["kbd-one", "kbd-two"]},
+            "allow_input_capture": True,
+        }))
+        generated = manager._render([item])
+        self.assertIn('device = { inclusive = true, list = { "kbd-one", "kbd-two" } }', generated)
+        self.assertIn("allow_input_capture = true", generated)
+
     def test_custom_lua_expression_is_preserved(self):
         item = manager._validate(self.item(
             dispatcher="custom",

@@ -52,6 +52,13 @@ def parser() -> argparse.ArgumentParser:
     workspace_monitor = workspace_actions.add_parser("move-monitor")
     workspace_monitor.add_argument("workspace")
     workspace_monitor.add_argument("monitor")
+    layout = sub.add_parser("layout", help="Inspect and change the active Hyprland layout.")
+    layout_actions = layout.add_subparsers(dest="layout_action", required=True)
+    layout_actions.add_parser("current", help="Show the current general layout.")
+    layout_set = layout_actions.add_parser("set", help="Switch the runtime layout.")
+    layout_set.add_argument("name", choices=("dwindle", "master", "scrolling"))
+    layout_split = layout_actions.add_parser("split", help="Adjust the active split ratio.")
+    layout_split.add_argument("delta", type=float, choices=(-0.2, -0.1, -0.05, 0.05, 0.1, 0.2))
     keybind = sub.add_parser("keybind", help="Manage Hyprland shortcuts.")
     key_actions = keybind.add_subparsers(dest="key_action", required=True)
     key_actions.add_parser("list", help="List active and HyprDesk-managed shortcuts.")
@@ -191,6 +198,17 @@ def main() -> int:
             elif args.workspace_action == "move-monitor":
                 move_workspace_to_monitor(args.workspace, args.monitor)
             print("Workspace action completed.")
+            return 0
+        if args.command == "layout":
+            from window_workspace import adjust_split_ratio, current_layout, set_layout
+            if args.layout_action == "current":
+                print(current_layout())
+            elif args.layout_action == "set":
+                set_layout(args.name)
+                print(f"Runtime layout changed to {args.name}.")
+            elif args.layout_action == "split":
+                adjust_split_ratio(args.delta)
+                print(f"Split ratio adjusted by {args.delta:+g}.")
             return 0
         if args.command == "keybind":
             from visual_keybinds import (

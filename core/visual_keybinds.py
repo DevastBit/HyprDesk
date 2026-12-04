@@ -50,6 +50,14 @@ def _load_managed() -> list[dict[str, Any]]:
 def _save_managed(items: list[dict[str, Any]]) -> None:
     atomic_write(STATE_FILE, json.dumps(items, ensure_ascii=False, indent=2) + "\n")
 
+def _write_config(content: str) -> None:
+    if MAIN_CONFIG.is_symlink():
+        raise ModuleError("Refusing to replace a symlinked Hyprland config.")
+    mode = MAIN_CONFIG.stat().st_mode & 0o777
+    atomic_write(MAIN_CONFIG, content)
+    os.chmod(MAIN_CONFIG, mode)
+
+
 
 def _normalize_key(value: str) -> str:
     parts = [part.strip().upper() for part in value.split("+") if part.strip()]
@@ -121,6 +129,8 @@ def _render(items: list[dict[str, Any]]) -> str:
 def _update_import(add: bool) -> str | None:
     if not MAIN_CONFIG.is_file():
         raise ModuleError(f"Hyprland Lua config not found: {MAIN_CONFIG}")
+    if MAIN_CONFIG.is_symlink():
+        raise ModuleError("Refusing to replace a symlinked Hyprland config.")
     original = MAIN_CONFIG.read_text(encoding="utf-8")
     lines = original.splitlines()
     starts, ends = lines.count(BEGIN_MARKER), lines.count(END_MARKER)
@@ -139,7 +149,7 @@ def _update_import(add: bool) -> str | None:
             lines.append("")
         lines.extend([BEGIN_MARKER, load_line, END_MARKER])
     updated = "\n".join(lines) + ("\n" if lines else "")
-    atomic_write(MAIN_CONFIG, updated)
+    _write_config(updated)
     return original
 
 
@@ -161,7 +171,7 @@ def install() -> None:
         _run_hyprctl("reload")
     except ModuleError:
         if "original" in locals():
-            atomic_write(MAIN_CONFIG, original or "")
+            _write_config(original or "")
         if previous_generated is None:
             GENERATED_FILE.unlink(missing_ok=True)
         else:

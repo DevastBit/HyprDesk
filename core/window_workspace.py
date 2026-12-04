@@ -4,6 +4,8 @@ import json
 import os
 import re
 import subprocess
+import tempfile
+from pathlib import Path
 from typing import Any
 
 from module_manager import ModuleError
@@ -11,6 +13,7 @@ from module_manager import ModuleError
 ADDRESS_PATTERN = re.compile(r"^0x[0-9a-fA-F]+$")
 WORKSPACE_PATTERN = re.compile(r"^(?:-?[0-9]+|name:[A-Za-z0-9_. -]{1,64})$")
 MONITOR_PATTERN = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+MINIMIZED_WORKSPACE = "special:hyprdesk-minimized"
 
 
 def _hyprctl(*args: str) -> str:
@@ -60,6 +63,105 @@ def _dispatch(name: str, argument: str = "") -> None:
     if argument:
         args.append(argument)
     _hyprctl(*args)
+
+
+def _minimized_state_path() -> Path:
+    base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")).expanduser()
+    return base / "hyprdesk" / "minimized-windows.json"
+
+
+def _load_minimized() -> dict[str, dict[str, Any]]:
+    path = _minimized_state_path()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except (OSError, json.JSONDecodeError) as error:
+        raise ModuleError(f"Cannot read minimized-window state: {error}") from error
+    if not isinstance(data, dict):
+        raise ModuleError("Minimized-window state has an invalid format.")
+    return {
+        address: item for address, item in data.items()
+        if ADDRESS_PATTERN.fullmatch(address) and isinstance(item, dict)
+    }
+
+
+def _save_minimized(items: dict[str, dict[str, Any]]) -> None:
+    path = _minimized_state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(prefix=path.name + ".", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            json.dump(items, stream, ensure_ascii=False, indent=2, sort_keys=True)
+            stream.write("\\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temporary, 0o600)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def minimize_window(address: str) -> None:
+    target = _address(address)
+    window = next((item for item in list_windows() if item["address"] == target), None)
+    if window is None:
+        raise ModuleError("The selected window no longer exists.")
+    if window["workspace_name"] == MINIMIZED_WORKSPACE:
+        return
+    items = _load_minimized()
+    items[target] = {
+        "workspace_id": window["workspace_id"],
+        "workspace_name": window["workspace_name"],
+        "monitor": window["monitor"],
+        "title": window["title"],
+    }
+    _save_minimized(items)
+    try:
+        _dispatch("movetoworkspacesilent", f"{MINIMIZED_WORKSPACE},address:{target}")
+    except ModuleError:
+        items.pop(target, None)
+        _save_minimized(items)
+        raise
+
+
+def restore_window(address: str) -> None:
+    target = _address(address)
+    items = _load_minimized()
+    saved = items.get(target)
+    if saved is None:
+        raise ModuleError("This window is not managed as minimized by HyprDesk.")
+    existing = next((item for item in list_windows() if item["address"] == target), None)
+    if existing is None:
+        items.pop(target, None)
+        _save_minimized(items)
+        raise ModuleError("The minimized window no longer exists; its stale record was cleared.")
+    workspace = str(saved.get("workspace_name") or saved.get("workspace_id") or "")
+    if not workspace:
+        raise ModuleError("The original workspace is missing from the restore record.")
+    if not workspace.startswith("name:") and not re.fullmatch(r"-?[0-9]+", workspace):
+        workspace = str(saved.get("workspace_id") or "")
+    if not workspace:
+        raise ModuleError("The original workspace selector is invalid.")
+    _dispatch("movetoworkspacesilent", f"{workspace},address:{target}")
+    items.pop(target, None)
+    _save_minimized(items)
+
+
+def restore_all_minimized() -> int:
+    items = _load_minimized()
+    restored = 0
+    failures = []
+    for address in list(items):
+        try:
+            restore_window(address)
+            restored += 1
+        except ModuleError as error:
+            if "no longer exists" in str(error):
+                continue
+            failures.append(f"{address}: {error}")
+    if failures:
+        raise ModuleError("Some minimized windows could not be restored: " + "; ".join(failures))
+    return restored
 
 
 def list_windows() -> list[dict[str, Any]]:

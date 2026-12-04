@@ -99,17 +99,33 @@ def describe_binding(dispatcher: str, args: str = "", description: str = "") -> 
     if explicit:
         return explicit, f"Hyprland dispatcher: {name or 'unknown'} · {_DISPATCHER_LABELS.get(name, 'Unknown action')} · {detail}"
 
-    if name in ("exec", "execr"):
-        command = parts[0] if parts else ""
-        executable = Path(command).name.lower() if command else ""
+    if name in ("exec", "execr", "exec_cmd", "exec_raw"):
+        command = raw_args if name in ("exec_cmd", "exec_raw") else (parts[0] if parts else "")
+        executable = Path(command.split()[0]).name.lower() if command else ""
         app = _APP_LABELS.get(executable)
         if app:
-            action = f"Launch {app}"
-            extra = " ".join(parts[1:])
-            return action, f"Command: {raw_args}" + (f" · Extra arguments: {extra}" if extra else "")
+            return f"Launch {app}", f"Command: {raw_args}"
         if command:
-            return f"Run {Path(command).name}", f"Shell command: {raw_args}"
+            return f"Run {Path(command.split()[0]).name}", f"Command: {raw_args}"
         return "Run a shell command", "No command was provided"
+
+    lua_labels = {
+        "window.close": "Close the focused window",
+        "window.float": "Toggle floating / tiled mode",
+        "window.fullscreen": "Toggle fullscreen",
+        "window.pseudo": "Toggle pseudo-tile mode",
+        "window.move": "Move the focused window",
+        "window.resize": "Resize the focused window",
+        "window.cycle_next": "Focus the next window",
+        "focus": "Change keyboard focus",
+        "layout": "Change the active layout",
+        "submap": "Switch keyboard submap",
+        "workspace.toggle_special": "Toggle a special workspace",
+        "workspace.focus": "Switch workspace",
+        "exit": "Exit Hyprland",
+    }
+    if name in lua_labels:
+        return lua_labels[name], f"Lua dispatcher: hl.dsp.{name}({raw_args})"
 
     if name == "workspace":
         target = " ".join(parts)

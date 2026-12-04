@@ -7,9 +7,10 @@ This module adds a small HyprDesk dashboard to Noctalia without changing Noctali
 - A HyprDesk shortcut tile in Noctalia's Control Center shortcuts.
 - A floating panel listing the installed HyprDesk modules.
 - Enable and disable actions for each module.
-- A button that opens the detailed GTK settings manager.
+- In-panel controls for each module's declared boolean, integer, choice and text settings.
+- A button that opens the detailed GTK settings manager for global preferences and fallback configuration.
 
-The panel reads module status by invoking `hyprdesk module list --json` only when opened or refreshed. It does not poll or keep a process running.
+The panel reads module status by invoking `hyprdesk module list --json` only when opened or refreshed. It reads each module's declared settings with `hyprdesk module configure <id> --json` and applies changes through `hyprdesk module set <id> <key> <value>`. It does not poll or keep a process running.
 
 ## Requirements
 

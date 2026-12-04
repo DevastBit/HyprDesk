@@ -304,7 +304,8 @@ def _validate(item: dict[str, Any]) -> dict[str, Any]:
         "args": args, "description": description, "replaces_key": replaces_key,
         "submap": submap, "submap_reset": submap_reset,
         "flags": normalized_flags, "lua_expression": lua_expression,
-        "action_kind": str(item.get("action_kind", "dispatcher")),
+        "action_kind": action_kind,
+        "source_backup": dict(source_backup) if source_backup else {},
     }
 
 
@@ -658,11 +659,7 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
             slug = re.sub(r"[^a-z0-9]+", "-", (source_map + "-" + source_key).lower()).strip("-")[:28] or "key"
             bind_id = f"submap-{index}-{slug}"
             if validated["replaces_key"] and source_key.upper() == validated["replaces_key"].upper() and source_map == str((selected_source or {}).get("submap", "")):
-                promoted.append({**validated, "id": bind_id, "replaces_key": source_key})
-                target_found = True
-            else:
-                promoted.append(_validate({
-                    "id": bind_id,
+                backup = {
                     "key": source_key,
                     "dispatcher": bind["dispatcher"],
                     "args": bind.get("args", ""),
@@ -674,7 +671,32 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
                         if name != "description"
                     },
                     "action_kind": bind.get("action_kind", "dispatcher"),
-                }))
+                }
+                promoted.append({
+                    **validated, "id": bind_id, "replaces_key": source_key,
+                    "source_backup": backup,
+                })
+                target_found = True
+            else:
+                backup = {
+                    "key": source_key,
+                    "dispatcher": bind["dispatcher"],
+                    "args": bind.get("args", ""),
+                    "description": bind.get("description", ""),
+                    "submap": source_map,
+                    "submap_reset": bind.get("submap_reset", ""),
+                    "flags": {
+                        name: value for name, value in bind.get("flags", {}).items()
+                        if name != "description"
+                    },
+                    "action_kind": bind.get("action_kind", "dispatcher"),
+                }
+                preserved = _validate({
+                    "id": bind_id,
+                    **backup,
+                })
+                preserved["source_backup"] = backup
+                promoted.append(preserved)
         if validated["replaces_key"] and selected_source and selected_source.get("submap") and not target_found:
             raise ModuleError("The selected shortcut was not found in its reported submap.")
         if not validated["replaces_key"]:
@@ -737,6 +759,8 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
         raise ModuleError(f"Unknown managed keybind: {bind_id}")
     if "replaces_key" not in item:
         item = {**item, "replaces_key": items[index].get("replaces_key", "")}
+    if "source_backup" not in item:
+        item = {**item, "source_backup": items[index].get("source_backup", {})}
     validated = _validate({**item, "id": bind_id})
     if any(
         i != index and current["key"].upper() == validated["key"].upper()

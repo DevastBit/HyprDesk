@@ -24,3 +24,28 @@ assert "Noctalia source patch" in readme
 assert "daemon" in readme
 assert "minimizeWin" not in readme
 print("Static project checks passed.")
+
+from pathlib import Path
+import tomllib
+
+dashboard_manifest = tomllib.loads(
+    Path("modules/noctalia-dashboard/plugins/hyprdesk/plugin.toml").read_text()
+)
+dashboard_panel = Path("modules/noctalia-dashboard/plugins/hyprdesk/panel.luau").read_text()
+dashboard_installer = Path("modules/noctalia-dashboard/install.sh").read_text()
+module_manifest = tomllib.loads(Path("modules/noctalia-dashboard/module.toml").read_text())
+
+assert dashboard_manifest["plugin_api"] == 56
+assert any(entry["id"] == "dashboard" for entry in dashboard_manifest["panel"])
+assert any(entry["id"] == "dashboard" for entry in dashboard_manifest["shortcut"])
+assert "noctalia.runAsync" in dashboard_panel
+assert '"hyprdesk", "module", "list", "--json"' in dashboard_panel
+assert "noctalia.togglePanel" in Path(
+    "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau"
+).read_text()
+assert "[[service]]" not in Path(
+    "modules/noctalia-dashboard/plugins/hyprdesk/plugin.toml"
+).read_text()
+assert "noctalia msg plugins source add" in dashboard_installer
+assert module_manifest["enabled_by_default"] is True
+print("Noctalia dashboard checks passed.")

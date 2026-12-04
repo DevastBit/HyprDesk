@@ -40,6 +40,8 @@ hyprdesk module configure window-zoom --json
 hyprdesk module set window-zoom restore_keybind "SUPER + SHIFT + M"
 hyprdesk configure
 hyprdesk settings
+hyprdesk keybinds
+hyprdesk keybind list
 hyprdesk uninstall
 ```
 
@@ -94,12 +96,34 @@ The existing standalone installer remains available:
 
 The module manager invokes that same installer and preserves its rollback behavior.
 
+### Visual Keybind Manager
+
+A native GTK editor for Hyprland shortcuts, also launchable from the Noctalia HyprDesk dashboard.
+
+- Lists active keybinds reported by `hyprctl binds -j`, including modifier, dispatcher, arguments, submap and description when exposed by Hyprland.
+- Adds, edits and deletes HyprDesk-managed shortcuts with a visual form.
+- Searches the live list and flags collisions with managed shortcuts.
+- Uses a dedicated generated Lua file and a clearly marked import in `hyprland.lua`; it never rewrites unrelated user keybind declarations or imported configuration files.
+- Changes are written atomically and trigger a Hyprland reload; failed reloads restore the previous managed data.
+- Existing user-defined bindings are shown read-only. The editor does not guess how to rewrite arbitrary Lua callback bodies. A shortcut that conflicts with an existing binding must first be changed in its original source.
+- No daemon, polling process or third-party keybind manager is required.
+
+Enable the module from HyprDesk Settings or the dashboard, then open the editor with `hyprdesk keybinds`. The module is disabled by default because enabling it adds a marked import to the user's Hyprland Lua config. Disable it to remove only that import and its generated file.
+
+CLI operations are also available:
+
+```bash
+hyprdesk keybind list
+hyprdesk keybind add --key "SUPER + RETURN" --dispatcher exec --args "kitty" --description "Open terminal"
+hyprdesk keybind update open-terminal --key "SUPER + SHIFT + RETURN" --dispatcher exec --args "foot"
+hyprdesk keybind delete open-terminal
+```
 ## Roadmap
 
 - Unified module and settings manager with schema-driven per-module controls (implemented foundation).
 - Window controls, switcher, minimize/restore and layout tools.
 - Workspace and overview tools.
-- Visual keybind editor.
+- Visual keybind editor (initial managed editor implemented; advanced editing of arbitrary Lua callback definitions remains intentionally read-only).
 - Noctalia-integrated quick settings and appearance controls.
 - Optional utilities such as clipboard and screenshot tools.
 

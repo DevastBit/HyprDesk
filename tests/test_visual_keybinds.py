@@ -1,0 +1,123 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+import visual_keybinds as manager
+from module_manager import ModuleError
+
+
+class VisualKeybindTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        manager.APP_CONFIG = root / "config"
+        manager.STATE_FILE = manager.APP_CONFIG / "keybinds.json"
+        manager.GENERATED_FILE = manager.APP_CONFIG / "keybinds.lua"
+        manager.MAIN_CONFIG = root / "hyprland.lua"
+        manager.MAIN_CONFIG.write_text("local hl = require('hyprland')\n", encoding="utf-8")
+        self.hyprctl = patch.object(manager, "_run_hyprctl", return_value="")
+        self.hyprctl.start()
+        self.addCleanup(self.hyprctl.stop)
+        self.active = patch.object(manager, "_active_binds", return_value=[])
+        self.active.start()
+        self.addCleanup(self.active.stop)
+
+    def item(self, **overrides):
+        values = {
+            "id": "open-terminal",
+            "key": "SUPER + RETURN",
+            "dispatcher": "exec",
+            "args": "kitty",
+            "description": "Open terminal",
+        }
+        values.update(overrides)
+        return values
+
+    def test_add_persists_and_generates_lua(self):
+        manager.add_keybind(self.item())
+        saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(saved[0]["id"], "open-terminal")
+        generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
+        self.assertIn('hl.bind("SUPER + RETURN"', generated)
+        self.assertIn("hyprctl dispatch exec kitty", generated)
+
+    def test_duplicate_id_and_key_are_rejected(self):
+        manager.add_keybind(self.item())
+        with self.assertRaises(ModuleError):
+            manager.add_keybind(self.item(id="another-id"))
+        with self.assertRaises(ModuleError):
+            manager.add_keybind(self.item(key="SUPER + SPACE"))
+
+    def test_active_conflict_is_rejected(self):
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {"key": "SUPER + RETURN", "dispatcher": "exec", "args": "foot"}
+        ])
+        self.active.start()
+        with self.assertRaises(ModuleError):
+            manager.add_keybind(self.item())
+
+    def test_update_and_delete_managed_keybind(self):
+        manager.add_keybind(self.item())
+        manager.update_keybind("open-terminal", self.item(
+            key="SUPER + SHIFT + RETURN", args="foot"
+        ))
+        saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(saved[0]["key"], "SUPER + SHIFT + RETURN")
+        self.assertIn("foot", manager.GENERATED_FILE.read_text(encoding="utf-8"))
+        manager.delete_keybind("open-terminal")
+        self.assertEqual(json.loads(manager.STATE_FILE.read_text(encoding="utf-8")), [])
+
+    def test_list_marks_active_and_managed_entries(self):
+        manager.add_keybind(self.item())
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {"id": "active-0", "key": "SUPER + RETURN", "dispatcher": "exec",
+             "args": "kitty", "description": "", "source": "Hyprland", "managed": False}
+        ])
+        self.active.start()
+        rows = manager.list_keybinds()
+        self.assertEqual(len(rows), 2)
+        self.assertFalse(rows[0]["managed"])
+        self.assertTrue(rows[0]["conflict"])
+        self.assertTrue(rows[1]["managed"])
+
+    def test_install_and_uninstall_only_touch_marked_import(self):
+        manager.install()
+        content = manager.MAIN_CONFIG.read_text(encoding="utf-8")
+        self.assertIn(manager.BEGIN_MARKER, content)
+        self.assertIn(str(manager.GENERATED_FILE), content)
+        manager.uninstall()
+        content = manager.MAIN_CONFIG.read_text(encoding="utf-8")
+        self.assertNotIn(manager.BEGIN_MARKER, content)
+        self.assertIn("local hl = require", content)
+
+    def test_reload_failure_rolls_back_managed_state(self):
+        manager.add_keybind(self.item())
+        self._run_marker()
+        self.hyprctl.stop()
+        self.hyprctl = patch.object(
+            manager, "_run_hyprctl",
+            side_effect=[None, ModuleError("reload failed")],
+        )
+        self.hyprctl.start()
+        with self.assertRaises(ModuleError):
+            manager.update_keybind("open-terminal", self.item(args="foot"))
+        saved = json.loads(manager.STATE_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(saved[0]["args"], "kitty")
+
+    def _run_marker(self):
+        content = manager.MAIN_CONFIG.read_text(encoding="utf-8")
+        manager.MAIN_CONFIG.write_text(
+            content + manager.BEGIN_MARKER + "\n" + manager.END_MARKER + "\n",
+            encoding="utf-8",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

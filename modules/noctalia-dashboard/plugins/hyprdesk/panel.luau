@@ -188,9 +188,9 @@ render = function()
                     fontSize = 11,
                 }) or ui.box({ width = 1, height = 1, opacity = 0 }),
                 setting.type == "boolean" and ui.toggle({
-                    checked = setting.value,
+                    checked = setting.value == true or setting.value == "true",
                     onChange = function(value)
-                        setModuleSetting(selectedSettings.id, setting.key, value)
+                        setModuleSetting(selectedSettings.id, setting.key, value == true or value == "true")
                     end,
                 }) or setting.type == "integer" and ui.slider({
                     min = setting.min or 0,
@@ -210,8 +210,12 @@ render = function()
                 }) or setting.type == "choice" and ui.select({
                     options = setting.choices,
                     selectedIndex = (table.find(setting.choices, setting.value) or 1) - 1,
-                    onChange = function(_index, value)
-                        setModuleSetting(selectedSettings.id, setting.key, value)
+                    onChange = function(index)
+                        local selectedIndex = tonumber(index)
+                        local value = selectedIndex and setting.choices[selectedIndex + 1] or nil
+                        if value ~= nil then
+                            setModuleSetting(selectedSettings.id, setting.key, value)
+                        end
                     end,
                 }) or setting.type == "string" and ui.input({
                     value = setting.value,

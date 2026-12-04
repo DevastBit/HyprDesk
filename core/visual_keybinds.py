@@ -701,7 +701,18 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
             f"Shortcut conflicts with an existing Hyprland binding ({collisions[0].get('dispatcher', 'unknown')}). "
             "Use the explicit override option to shadow it without editing the original config."
         )
-    items.extend(promoted if promoted else [validated])
+    new_items = promoted if promoted else [validated]
+    existing_ids = {existing["id"] for existing in items}
+    if any(entry["id"] in existing_ids for entry in new_items):
+        raise ModuleError("A migrated shortcut ID already exists in HyprDesk.")
+    existing_pairs = {
+        (existing["key"].upper(), existing.get("submap", ""))
+        for existing in items
+    }
+    new_pairs = [(entry["key"].upper(), entry.get("submap", "")) for entry in new_items]
+    if len(new_pairs) != len(set(new_pairs)) or any(pair in existing_pairs for pair in new_pairs):
+        raise ModuleError("The migrated submap would contain duplicate shortcuts.")
+    items.extend(new_items)
     _normalize_submap_resets(items)
     _save_managed(items)
     _write_generated(_render(items))

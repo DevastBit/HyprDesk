@@ -87,6 +87,7 @@ assert 'sub.add_parser("keybinds"' in keybind_cli
 assert 'args.command == "keybinds"' in keybind_cli
 assert 'args.command == "keybind"' in keybind_cli
 assert 'key_add.add_argument("--id"' in keybind_cli
+assert 'key_add.add_argument("--replaces-key"' in keybind_cli
 assert 'key_actions.add_parser("add"' in keybind_cli
 assert 'key_actions.add_parser("update"' in keybind_cli
 assert 'key_actions.add_parser("delete"' in keybind_cli

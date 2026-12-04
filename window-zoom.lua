@@ -115,6 +115,9 @@ hl.on("window.fullscreen", function(window)
 end)
 
 hl.on("window.close", function(window)
+    if switcher_armed then
+        disarm_switcher()
+    end
     if window ~= nil and address_of(window) == zoomed_address then
         zoomed_address = nil
     end

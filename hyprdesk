@@ -90,6 +90,7 @@ def main() -> int:
     try:
         if args.command == "install":
             install_manager()
+            manager = ModuleManager(INSTALLED_ROOT)
             manager.install_all()
         elif args.command == "list":
             args.command = "module"

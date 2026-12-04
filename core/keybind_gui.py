@@ -115,6 +115,10 @@ def main() -> int:
                         dispatcher, item.get("args", ""), item.get("description", "")
                     )
                 expression = item.get("lua_expression") or item.get("source_expression", "")
+                if item.get("action_kind") == "lua" and expression:
+                    actions = item.get("callback_actions", [])
+                    action = "Custom Lua callback" + (": " + ", ".join(actions) if actions else "")
+                    details = "Lua source: " + expression.replace("\\n", " ")[:700]
                 command = expression or dispatcher + ((" " + item.get("args", "")) if item.get("args", "") else "")
                 values = [
                     item.get("key", ""),

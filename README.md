@@ -34,6 +34,7 @@ hyprdesk list
 hyprdesk module list
 hyprdesk module enable window-zoom
 hyprdesk module disable window-zoom
+hyprdesk module update window-zoom
 hyprdesk module configure window-zoom
 hyprdesk configure
 hyprdesk settings
@@ -49,6 +50,16 @@ python3 -m unittest discover -s tests -v
 Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-module settings are stored under `$XDG_CONFIG_HOME/hyprdesk/modules/`. Runtime module state is stored under `$XDG_STATE_HOME/hyprdesk/`. Module settings are declared in each module manifest and rendered as native controls in the GTK settings window; values are validated and saved atomically. If a module is active, applying settings reruns its idempotent enable action and rolls back the saved values if applying fails.
 
 ## Current modules
+
+### Noctalia Dashboard
+
+Adds a HyprDesk tile to Noctalia's Control Center shortcuts and a floating dashboard panel. The panel lists installed modules and lets you enable or disable them. Its detailed-settings button opens the GTK settings manager.
+
+- Uses Noctalia's supported local plugin-source mechanism.
+- No Noctalia source files are patched.
+- The panel reads status only when opened or refreshed; it has no service or polling loop.
+- Requires Noctalia 5.6.0 / plugin API 56 and an active Noctalia IPC session when enabling the module.
+- Open it from the Control Center shortcut or with `noctalia msg panel-toggle devastbit/hyprdesk:dashboard`.
 
 ### Window Switcher Zoom
 
@@ -90,4 +101,4 @@ The module manager invokes that same installer and preserves its rollback behavi
 - Noctalia-integrated quick settings and appearance controls.
 - Optional utilities such as clipboard and screenshot tools.
 
-Features are added as tested modules; roadmap entries are not advertised as implemented until they exist.
+Features are added as tested modules; roadmap entries are not advertised as implemented until they exist. Run `hyprdesk module update <module-id>` to reapply or refresh an enabled module after updating HyprDesk.

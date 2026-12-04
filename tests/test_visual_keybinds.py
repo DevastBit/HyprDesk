@@ -76,6 +76,26 @@ class VisualKeybindTests(unittest.TestCase):
         with self.assertRaises(ModuleError):
             manager.add_keybind(self.item())
 
+    def test_replacing_active_shortcut_unbinds_original_key(self):
+        self.active.stop()
+        self.active = patch.object(manager, "_active_binds", return_value=[
+            {"key": "SUPER + RETURN", "dispatcher": "exec", "args": "kitty", "submap": ""}
+        ])
+        self.active.start()
+        self.addCleanup(self.active.stop)
+        manager.add_keybind(
+            self.item(
+                id="new-terminal",
+                key="SHIFT + SUPER + RETURN",
+                replaces_key="SUPER + RETURN",
+                args="foot",
+            ),
+            allow_conflict=True,
+        )
+        generated = manager.GENERATED_FILE.read_text(encoding="utf-8")
+        self.assertIn('unbind = "SUPER + RETURN"', generated)
+        self.assertIn('key = "SHIFT + SUPER + RETURN"', generated)
+
     def test_submap_shortcuts_cannot_be_overridden(self):
         self.active.stop()
         self.active = patch.object(manager, "_active_binds", return_value=[

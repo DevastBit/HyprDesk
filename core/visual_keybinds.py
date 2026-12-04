@@ -199,11 +199,13 @@ def uninstall() -> None:
         raise ModuleError(f"Hyprland Lua config not found: {MAIN_CONFIG}")
     if BEGIN_MARKER not in MAIN_CONFIG.read_text(encoding="utf-8"):
         raise ModuleError("No managed keybind import was found; refusing to remove unowned files.")
+    if GENERATED_FILE.is_symlink():
+        raise ModuleError("Refusing to remove a symlinked generated keybind file.")
     original = _update_import(False)
     try:
         _run_hyprctl("reload")
     except ModuleError:
-        atomic_write(MAIN_CONFIG, original or "")
+        _write_config(original or "")
         raise
     GENERATED_FILE.unlink(missing_ok=True)
 
@@ -292,7 +294,7 @@ def add_keybind(item: dict[str, Any], allow_conflict: bool = False) -> None:
         except ModuleError:
             items.pop()
             _save_managed(items)
-            atomic_write(GENERATED_FILE, _render(items))
+            _write_generated(_render(items))
             raise
 
 
@@ -316,11 +318,13 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
     ]
     if allow_conflict and any(str(bind.get("submap", "")) for bind in collisions):
         raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
-    if collisions and not allow_conflict:
+    if any(str(bind.get("submap", "")) for bind in collisions):
+        raise ModuleError("Submap shortcuts cannot be overridden safely; edit them in their original submap definition.")
+    if collisions and validated["key"] != previous["key"] and not allow_conflict:
         raise ModuleError("Shortcut conflicts with an existing Hyprland binding; confirm an override to continue")
     items[index] = validated
     _save_managed(items)
-    atomic_write(GENERATED_FILE, _render(items))
+    _write_generated(_render(items))
     installed = integration_installed()
     if installed:
         try:
@@ -328,7 +332,7 @@ def update_keybind(bind_id: str, item: dict[str, Any], allow_conflict: bool = Fa
         except ModuleError:
             items[index] = previous
             _save_managed(items)
-            atomic_write(GENERATED_FILE, _render(items))
+            _write_generated(_render(items))
             raise
 
 

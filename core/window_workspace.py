@@ -95,7 +95,7 @@ def list_workspaces() -> list[dict[str, Any]]:
             "name": str(item.get("name") or item.get("id") or ""),
             "monitor": str(item.get("monitor") or ""),
             "windows": int(item.get("windows", 0) or 0),
-            "focused": bool(item.get("has是focus", item.get("focused", False))),
+            "focused": bool(item.get("focused", False)),
             "last_window": str(item.get("lastwindowtitle") or ""),
         })
     return sorted(result, key=lambda row: (str(row["monitor"]), str(row["name"])))

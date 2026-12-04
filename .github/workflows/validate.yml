@@ -1,0 +1,24 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install validators
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4 shellcheck
+      - name: Check shell syntax
+        run: bash -n install.sh
+      - name: Check Lua syntax
+        run: luac -p window-zoom.lua
+      - name: Check shell style
+        run: shellcheck install.sh
+      - name: Run static tests
+        run: python3 tests/test_static.py

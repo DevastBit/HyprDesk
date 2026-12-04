@@ -1,6 +1,6 @@
 # HyprDesk
 
-A lightweight, modular tool suite built on top of **Noctalia Shell** and **Hyprland**. Noctalia remains the desktop foundation; HyprDesk adds optional tools and a unified settings manager without replacing or patching Noctalia.
+A lightweight, modular tool suite built on top of **Noctalia Shell** and **Hyprland**. Noctalia remains the desktop foundation; HyprDesk adds optional tools and a unified settings manager without replacing or patching Noctalia. No Noctalia source patch or rebuild is required.
 
 ## Design goals
 

@@ -106,7 +106,7 @@ def _render(items: list[dict[str, Any]]) -> str:
     for item in items:
         command_parts = ["hyprctl", "dispatch", item["dispatcher"]]
         if item["args"]:
-            command_parts.extend(shlex.split(item["args"]))
+            command_parts.append(item["args"])
         command = shlex.join(command_parts)
         lua_string = json.dumps(command, ensure_ascii=False)
         key_string = json.dumps(item["key"], ensure_ascii=False)

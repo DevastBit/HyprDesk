@@ -12,7 +12,7 @@ This module adds a small HyprDesk dashboard to Noctalia without changing Noctali
 - On-demand quick controls for volume, brightness, Wi-Fi, Bluetooth, night light, caffeine, Do Not Disturb, and theme mode.
 - Direct shortcuts to Noctalia's native clipboard history and region screenshot panels.
 - An Appearance Settings action that opens Noctalia's native theme settings.
-- A button that opens the detailed GTK settings manager for global preferences and fallback configuration.
+- A button that opens the detailed HyprDesk settings manager for global preferences and fallback configuration.
 
 Quick controls call Noctalia's documented IPC commands only after a button is pressed. They use Noctalia's own services and OSDs; HyprDesk does not create duplicate audio, brightness, wireless or night-light services.
 
@@ -35,4 +35,4 @@ noctalia msg panel-toggle devastbit/hyprdesk:dashboard
 Add the HyprDesk shortcut from Noctalia's Control Center shortcuts settings.
 
 
-Before opening a detailed GTK tool, the panel reads the active Noctalia palette through the plugin API and synchronizes it with HyprDesk. All GTK tools share the same Noctalia-derived CSS theme, including the current light/dark mode, surface colors, text, accent, hover, outline and error colors.
+Before opening a detailed tool, the panel reads the active Noctalia palette through the runtime API (`noctalia.getColor`) and synchronizes it with HyprDesk. Every tool window and dialog is forced to floating mode through Hyprland's Lua dispatcher. The UI consumes Noctalia's surface, text, accent, hover, outline and error roles without changing GTK's system theme or dark-mode preferences.

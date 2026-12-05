@@ -58,11 +58,15 @@ def _validate(rule: dict[str, Any]) -> dict[str, Any]:
                 raise ModuleError("Layout must be dwindle, master or scrolling.")
             clean[key] = text
         elif key in GAP_FIELDS:
-            if isinstance(value, bool) or not re.fullmatch(r"\d{1,3}(?: \d{1,3}){0,3}", str(value).strip()):
-                raise ModuleError(f"{key} must be one to four non-negative gap values.")
-            if any(int(part) > 200 for part in str(value).split()):
-                raise ModuleError(f"{key} values must not exceed 200.")
-            clean[key] = str(value).strip()
+            if isinstance(value, bool):
+                raise ModuleError(f"{key} must be an integer from 0 to 200.")
+            try:
+                number = int(value)
+            except (TypeError, ValueError) as error:
+                raise ModuleError(f"{key} must be an integer from 0 to 200.") from error
+            if not 0 <= number <= 200:
+                raise ModuleError(f"{key} must be an integer from 0 to 200.")
+            clean[key] = number
         else:
             raise ModuleError(f"Unsupported workspace rule field: {key}")
     return {"id": str(rule.get("id") or uuid.uuid4().hex[:12]), "name": name,

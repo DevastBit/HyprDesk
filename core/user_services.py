@@ -6,7 +6,7 @@ from typing import Any
 
 from module_manager import ModuleError
 
-UNIT_RE = re.compile(r"^[A-Za-z0-9:_.@\\-]+\\.service$")
+UNIT_RE = re.compile(r"^[A-Za-z0-9:_.@-]+[.]service$")
 
 
 def _run(*args: str, timeout: int = 12) -> str:

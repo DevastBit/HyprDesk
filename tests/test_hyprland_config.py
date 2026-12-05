@@ -49,8 +49,8 @@ class HyprlandConfigTests(unittest.TestCase):
         with patch.object(config, "reload_config"), patch.object(
             config, "config_errors", return_value=""
         ):
-            backup = config.save_config("general { gaps_in = 8 }\n")
-            config.save_config("general { gaps_in = 12 }\n")
+            config.save_config("general { gaps_in = 8 }\n")
+            backup = config.save_config("general { gaps_in = 12 }\n")
             safety = config.restore_backup(str(backup))
         self.assertEqual(self.config_path.read_text(), "general { gaps_in = 8 }\n")
         self.assertTrue(safety.is_file())

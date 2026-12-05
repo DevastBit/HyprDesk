@@ -64,8 +64,8 @@ class FloatingPolicyTests(unittest.TestCase):
 
         dispatches = [call.args[0] for call in run.call_args_list[1:]]
         self.assertEqual(len(dispatches), 2)
-        self.assertIn('window = "address:0xabc"', dispatches[0])
-        self.assertIn('window = "address:0xdef"', dispatches[1])
+        self.assertIn('window = "address:0xabc"', dispatches[0][2])
+        self.assertIn('window = "address:0xdef"', dispatches[1][2])
         self.assertTrue(all('action = "set"' in args[2] for args in dispatches))
 
     @patch("window_policy.subprocess.run")

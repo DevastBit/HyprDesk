@@ -33,13 +33,13 @@ class HyprlandControlsTests(unittest.TestCase):
             "decoration.blur.enabled": False,
             "animations.enabled": True,
         })
-        self.assertIn("general {\n    gaps_in = 8\n}", block)
-        self.assertIn("decoration {\n    blur {\n        enabled = false", block)
-        self.assertIn("animations {\n    enabled = true", block)
+        self.assertIn("general = {\n    gaps_in = 8,", block)
+        self.assertIn("decoration = {\n    blur = {\n        enabled = false,", block)
+        self.assertIn("animations = {\n    enabled = true,", block)
         self.assertTrue(block.endswith(controls.END_MARKER + "\n"))
 
     def test_save_appends_managed_block_without_touching_user_content(self):
-        original = "source = ./my-settings.conf\n"
+        original = "-- existing Lua source\n"
         values = {option: spec[3] for option, spec in controls.OPTIONS.items()}
         with patch.object(controls, "get_settings", return_value=values), patch.object(
             controls, "read_config", return_value=original
@@ -54,10 +54,10 @@ class HyprlandControlsTests(unittest.TestCase):
 
     def test_save_replaces_only_the_existing_managed_block(self):
         original = (
-            "general { gaps_in = 2 }\n"
+            "hl.config({ general = { gaps_in = 2 } })\n"
             + controls.BEGIN_MARKER + "\nold block\n"
             + controls.END_MARKER + "\n"
-            + "source = ./later.conf\n"
+            + "-- later Lua source\n"
         )
         values = {option: spec[3] for option, spec in controls.OPTIONS.items()}
         with patch.object(controls, "get_settings", return_value=values), patch.object(
@@ -65,8 +65,8 @@ class HyprlandControlsTests(unittest.TestCase):
         ), patch.object(controls, "save_config", return_value=Path("backup.bak")) as save:
             controls.save_settings({"general.gaps_out": 24})
         written = save.call_args.args[0]
-        self.assertTrue(written.startswith("general { gaps_in = 2 }\n"))
-        self.assertTrue(written.endswith("source = ./later.conf\n"))
+        self.assertTrue(written.startswith("hl.config({ general = { gaps_in = 2 } })\n"))
+        self.assertTrue(written.endswith("-- later Lua source\n"))
         self.assertNotIn("old block", written)
         self.assertIn("gaps_out = 24", written)
 

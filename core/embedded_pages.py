@@ -2788,3 +2788,164 @@ def create_audio_network_page(Gtk, Gdk, GLib):
                 self.refresh()
 
     return AudioNetworkPage()
+
+
+def create_power_page(Gtk, Gdk, GLib):
+    from power_controls import (
+        battery_status, power_profile_status, set_power_profile,
+        idle_service_status, set_idle_service, lock_session, suspend_session,
+    )
+
+    class PowerPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+            self.set_border_width(12)
+            self._updating = False
+
+            battery_title = Gtk.Label()
+            battery_title.set_markup("<b>Battery & Power</b>")
+            battery_title.set_xalign(0)
+            self.pack_start(battery_title, False, False, 0)
+            self.battery_label = Gtk.Label(label="Battery information not loaded")
+            self.battery_label.set_xalign(0)
+            self.battery_label.set_line_wrap(True)
+            self.pack_start(self.battery_label, False, False, 0)
+
+            profile_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            profile_row.pack_start(Gtk.Label(label="Power profile"), False, False, 0)
+            self.profile = Gtk.ComboBoxText()
+            for value, label in (
+                ("power-saver", "Power saver"),
+                ("balanced", "Balanced"),
+                ("performance", "Performance"),
+            ):
+                self.profile.append(value, label)
+            profile_row.pack_start(self.profile, False, False, 0)
+            apply_profile = Gtk.Button(label="Apply profile")
+            apply_profile.connect("clicked", self.apply_profile)
+            profile_row.pack_start(apply_profile, False, False, 0)
+            self.pack_start(profile_row, False, False, 0)
+
+            separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            self.pack_start(separator, False, False, 4)
+            idle_title = Gtk.Label()
+            idle_title.set_markup("<b>Idle management</b>")
+            idle_title.set_xalign(0)
+            self.pack_start(idle_title, False, False, 0)
+            self.idle_status = Gtk.Label(label="hypridle status not loaded")
+            self.idle_status.set_xalign(0)
+            self.pack_start(self.idle_status, False, False, 0)
+            self.idle_switch = Gtk.Switch()
+            self.idle_switch.connect("notify::active", self.idle_changed)
+            active_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            active_row.pack_start(Gtk.Label(label="Run hypridle now"), False, False, 0)
+            active_row.pack_end(self.idle_switch, False, False, 0)
+            self.pack_start(active_row, False, False, 0)
+            self.idle_enabled = Gtk.CheckButton(label="Start hypridle automatically with my user session")
+            self.idle_enabled.connect("toggled", self.idle_autostart_changed)
+            self.pack_start(self.idle_enabled, False, False, 0)
+
+            separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            self.pack_start(separator, False, False, 4)
+            session_title = Gtk.Label()
+            session_title.set_markup("<b>Session</b>")
+            session_title.set_xalign(0)
+            self.pack_start(session_title, False, False, 0)
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            lock = Gtk.Button(label="Lock screen")
+            lock.connect("clicked", self.lock)
+            suspend = Gtk.Button(label="Suspend")
+            suspend.connect("clicked", self.suspend)
+            actions.pack_start(lock, False, False, 0)
+            actions.pack_start(suspend, False, False, 0)
+            self.pack_start(actions, False, False, 0)
+
+            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.status = Gtk.Label(label="Power controls use powerprofilesctl, systemd user services and logind when available.")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            footer.pack_start(self.status, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            footer.pack_end(refresh, False, False, 0)
+            self.pack_start(footer, False, False, 0)
+
+        def refresh(self):
+            self._updating = True
+            batteries = battery_status()
+            if batteries:
+                lines = []
+                for item in batteries:
+                    details = [item.get("name", "Power device")]
+                    for key in ("status", "capacity", "online", "model_name"):
+                        if item.get(key):
+                            suffix = "%" if key == "capacity" else ""
+                            details.append(f"{key.replace('_', ' ')}: {item[key]}{suffix}")
+                    lines.append(" · ".join(details))
+                self.battery_label.set_text("\n".join(lines))
+            else:
+                self.battery_label.set_text("No battery or external power supply was reported by /sys/class/power_supply.")
+            try:
+                current = power_profile_status()
+                self.profile.set_active_id(current)
+            except ModuleError as error:
+                self.status.set_text(str(error))
+            try:
+                idle = idle_service_status()
+                self.idle_switch.set_active(idle["active"])
+                self.idle_enabled.set_active(idle["enabled"])
+                self.idle_status.set_text(
+                    f"hypridle.service · {'running' if idle['active'] else 'stopped'} · "
+                    f"{'enabled at login' if idle['enabled'] else 'not enabled at login'}"
+                )
+            except ModuleError as error:
+                self.idle_status.set_text(str(error))
+            self._updating = False
+            return False
+
+        def report(self, heading, error):
+            self.status.set_text(f"{heading}: {error}")
+
+        def apply_profile(self, _button):
+            try:
+                profile = self.profile.get_active_id()
+                if not profile:
+                    raise ModuleError("Select a power profile first.")
+                set_power_profile(profile)
+                self.refresh()
+            except ModuleError as error:
+                self.report("Could not apply power profile", error)
+
+        def idle_changed(self, widget, _property):
+            if self._updating:
+                return
+            try:
+                set_idle_service("start" if widget.get_active() else "stop")
+                self.refresh()
+            except ModuleError as error:
+                self.report("Could not change hypridle state", error)
+                self.refresh()
+
+        def idle_autostart_changed(self, widget):
+            if self._updating:
+                return
+            try:
+                set_idle_service("enable" if widget.get_active() else "disable")
+                self.refresh()
+            except ModuleError as error:
+                self.report("Could not change hypridle autostart", error)
+                self.refresh()
+
+        def lock(self, _button):
+            try:
+                lock_session()
+            except ModuleError as error:
+                self.report("Could not lock session", error)
+
+        def suspend(self, _button):
+            try:
+                suspend_session()
+            except ModuleError as error:
+                self.report("Could not suspend system", error)
+
+    return PowerPage()

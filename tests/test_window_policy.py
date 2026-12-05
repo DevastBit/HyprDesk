@@ -13,6 +13,9 @@ from window_policy import install_floating_policy  # noqa: E402
 class FakeWindow:
     def __init__(self):
         self.handlers = {}
+        self.decorated = True
+    def set_decorated(self, value):
+        self.decorated = value
     def connect(self, signal, callback):
         self.handlers[signal] = callback
     def get_mapped(self):
@@ -59,6 +62,7 @@ class FloatingPolicyTests(unittest.TestCase):
         install_floating_policy(FakeGtk, FakeGLib)
         discover = FakeGLib.callbacks[0][1]
         self.assertTrue(discover())
+        self.assertFalse(FakeGtkWindow.windows[0].decorated)
         apply_once = FakeGLib.callbacks[-1][1]
         self.assertFalse(apply_once())
 

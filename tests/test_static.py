@@ -312,7 +312,7 @@ assert 'self.stack.add_named(editor_page, "module-config")' in settings_gui_sour
 
 cli_source = Path("hyprdesk").read_text()
 assert 'settings.add_argument("--page"' in cli_source
-for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilities", "utilities"), ("switcher", "switcher")):
+for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilities", "utilities"), ("switcher", "switcher"), ("audio-network", "audio-network")):
     route = f'return gui_main(ROOT, initial_page="{page}")'
     assert route in cli_source, (command, page)
 assert "def main(root: Path, initial_page: str = \"overview\")" in settings_gui_source
@@ -335,7 +335,7 @@ assert "def collect_diagnostics()" in diagnostics_source
 assert "Configuration errors" in diagnostics_source
 assert "Copy report" in embedded_pages_source
 assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
-assert 'choices=("overview", "hyprland", "displays", "input", "device-profiles", "modules", "switcher", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics", "system-monitor")' in cli_source
+assert 'choices=("overview", "hyprland", "displays", "input", "device-profiles", "modules", "switcher", "audio-network", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics", "system-monitor")' in cli_source
 print("Diagnostics page and report export checks passed.")
 
 # The native Noctalia switcher is managed from a first-class embedded page.

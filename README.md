@@ -20,7 +20,7 @@ hyprdesk install
 hyprdesk settings
 ```
 
-The manager requires Python 3.11+. The graphical settings window uses GTK 3 through python-gobject. The command-line manager itself uses only the Python standard library.
+The manager requires Python 3.11+. The graphical settings window currently uses GTK 3 through python-gobject; its colors come from Noctalia's plugin runtime API rather than GTK theme preferences. The command-line manager itself uses only the Python standard library.
 
 ## Main settings window
 
@@ -146,4 +146,4 @@ hyprdesk keybind delete open-terminal
 python3 -m unittest discover -s tests -v
 ```
 
-The UI uses GTK 3 and the existing Noctalia theme bridge. It does not add a daemon or a new toolkit dependency. See [docs/architecture.md](docs/architecture.md) for runtime boundaries and module contracts.
+The UI currently uses GTK 3 widgets, but the palette source is Noctalia's documented runtime API; HyprDesk does not change GTK's system theme or dark-mode preferences. It does not add a daemon or a new toolkit dependency. See [docs/architecture.md](docs/architecture.md) for runtime boundaries and module contracts.

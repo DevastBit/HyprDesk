@@ -116,6 +116,14 @@ class NoctaliaThemeTests(unittest.TestCase):
         self.assertAlmostEqual(background.red, int("25232a"[0:2], 16) / 255, delta=0.03)
         self.assertAlmostEqual(background.green, int("25232a"[2:4], 16) / 255, delta=0.03)
         self.assertAlmostEqual(foreground.red, int("e6e1e9"[0:2], 16) / 255, delta=0.03)
+
+        navigation.select_row(row)
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+        selected_background = row.get_style_context().get_background_color(Gtk.StateFlags.SELECTED)
+        selected_foreground = label.get_style_context().get_color(Gtk.StateFlags.SELECTED)
+        self.assertAlmostEqual(selected_background.red, int("4f378b"[0:2], 16) / 255, delta=0.03)
+        self.assertAlmostEqual(selected_foreground.red, int("eaddff"[0:2], 16) / 255, delta=0.03)
         window.destroy()
 
 

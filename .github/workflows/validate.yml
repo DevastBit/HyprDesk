@@ -16,8 +16,10 @@ jobs:
           sudo apt-get install -y lua5.4 shellcheck
       - name: Check shell syntax
         run: find . -type f -name '*.sh' -print0 | xargs -0 -r -n1 bash -n
-      - name: Check Lua syntax
-        run: luac -p window-zoom.lua
+      - name: Check Lua and Noctalia plugin syntax
+        run: |
+          luac -p window-zoom.lua
+          luac -p modules/noctalia-dashboard/plugins/hyprdesk/*.luau
       - name: Check shell style
         run: find . -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
       - name: Compile Python sources

@@ -329,8 +329,8 @@ def save_global_settings(settings: dict[str, dict[str, Any]]) -> None:
         raise ModuleError("Theme must be system, light or dark.")
     if appearance["accent_color"] not in ("blue", "purple", "green", "orange", "red"):
         raise ModuleError("Unsupported accent color.")
-    if window["startup_mode"] not in ("floating", "tiled"):
-        raise ModuleError("Window startup mode must be floating or tiled.")
+    # HyprDesk windows are always floating; keep the legacy key for config compatibility.
+    window["startup_mode"] = "floating"
     lines = [
         "schema_version = 1", "",
         "[appearance]",

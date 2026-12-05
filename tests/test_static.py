@@ -374,3 +374,10 @@ assert "hyprland.lua" in Path("core/hyprland_config.py").read_text()
 assert "hyprland.conf" not in Path("core/hyprland_config.py").read_text()
 assert "create_hyprland_controls_page(Gtk, Gdk, GLib)" in settings_source
 print("Persistent Hyprland appearance controls checks passed.")
+
+
+keybind_editor_source = embedded_source.split("def show_editor(self, item):", 1)[1].split("def save_editor", 1)[0]
+assert "self.view_stack.add_named(editor_page, \"editor\")" in keybind_editor_source
+assert "Gtk.Dialog" not in keybind_editor_source
+assert "def save_editor(" in embedded_source
+print("Keybind add/edit form remains inside the main settings page.")

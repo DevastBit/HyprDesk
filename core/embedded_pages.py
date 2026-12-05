@@ -2617,8 +2617,15 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     f'    Load average: {load}'
                 )
                 if snapshot["gpu"]:
-                    gpu = "    GPU: " + ", ".join(
-                        f'{item["device"]} {item["busy_percent"]}%' for item in snapshot["gpu"]
+                    gpu = "    GPU: " + "  |  ".join(
+                        " · ".join(
+                            [item["device"]]
+                            + ([f'{item["busy_percent"]}% load'] if "busy_percent" in item else [])
+                            + ([f'{item["temperature_c"]}°C'] if "temperature_c" in item else [])
+                            + ([f'{item["fan_rpm"]} RPM'] if "fan_rpm" in item else [])
+                            + ([f'{item["power_w"]} W'] if "power_w" in item else [])
+                            + ([f'VRAM {item["vram_used_mb"]}/{item["vram_total_mb"]} MB'] if "vram_used_mb" in item and "vram_total_mb" in item else [])
+                        ) for item in snapshot["gpu"]
                     )
                     self.summary.set_text(self.summary.get_text() + gpu)
                 self.store.clear()

@@ -97,7 +97,7 @@ print("Visual Keybind Manager checks passed.")
 
 settings_gui = Path("core/settings_gui.py").read_text()
 assert "Visual Keybinds" in settings_gui
-assert "open_keybind_manager" in settings_gui
+assert 'self.build_tool_page("keybinds"' in settings_gui
 print("Unified GTK settings launch action passed.")
 
 
@@ -131,7 +131,7 @@ assert 'sub.add_parser("window"' in window_cli
 assert 'sub.add_parser("workspace"' in window_cli
 assert 'sub.add_parser("layout"' in window_cli
 assert '"hyprdesk", "windows"' in dashboard_panel
-assert "open_window_workspace_manager" in settings_gui
+assert 'self.build_tool_page("windows"' in settings_gui
 print("Window and Workspace Manager checks passed.")
 
 
@@ -153,7 +153,7 @@ assert "clipboard_read" in utilities_gui and "take_screenshot" in utilities_gui
 assert 'sub.add_parser("utilities"' in utilities_cli
 assert 'sub.add_parser("clipboard"' in utilities_cli
 assert 'sub.add_parser("screenshot"' in utilities_cli
-assert "open_desktop_utilities" in Path("core/settings_gui.py").read_text()
+assert 'self.build_tool_page("utilities"' in Path("core/settings_gui.py").read_text()
 assert 'quickButton("Volume −", "volume-down")' in dashboard_panel
 assert 'quickButton("Wi-Fi", "wifi-toggle")' in dashboard_panel
 assert 'quickButton("Theme mode", "theme-mode-toggle")' in dashboard_panel

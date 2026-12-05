@@ -424,3 +424,18 @@ assert '("services", "User Services"' in settings_source
 assert 'sub.add_parser("services"' in cli_source
 assert 'gui_main(ROOT, initial_page="services")' in cli_source
 print("Systemd user services manager checks passed.")
+
+
+workspace_rules_backend = Path("core/workspace_rules.py").read_text()
+workspace_rules_gui = Path("core/embedded_pages.py").read_text()
+settings_source = Path("core/settings_gui.py").read_text()
+cli_source = Path("hyprdesk").read_text()
+assert "def list_rules()" in workspace_rules_backend
+assert "hl.workspace_rule({" in workspace_rules_backend
+assert "BEGIN = \"-- HYPRDESK WORKSPACE RULES BEGIN\"" in workspace_rules_backend
+assert "def create_workspace_rules_page" in workspace_rules_gui
+assert 'self.build_tool_page("workspace-rules"' in settings_source
+assert '("workspace-rules", "Workspace Rules"' in settings_source
+assert 'sub.add_parser("workspace-rules"' in cli_source
+assert 'gui_main(ROOT, initial_page="workspace-rules")' in cli_source
+print("Workspace rules editor checks passed.")

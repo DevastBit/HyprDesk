@@ -69,7 +69,7 @@ class WindowRulesTests(unittest.TestCase):
             "name": "title-rule", "match_field": "title",
             "match_value": 'Editor "Preview"', "effect": "no_blur", "value": True,
         })
-        self.assertIn(r'Editor \\"Preview\\\"', self.config_path.read_text())
+        self.assertIn(r'Editor \"Preview\"', self.config_path.read_text())
 
 
 if __name__ == "__main__":

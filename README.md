@@ -101,6 +101,10 @@ The module's visual settings page currently provides switcher timeout, maximize 
 
 Requirements: Hyprland 0.57.x with Lua configuration support, Noctalia IPC, `python3`, `hyprctl` and `noctalia`.
 
+### App Switcher
+
+The Noctalia-native Alt+Tab thumbnail switcher integration has its own page in the main HyprDesk control center (`hyprdesk settings --page switcher` or `hyprdesk switcher`). From this page you can enable/disable the managed Hyprland integration and configure its supported behavior: switcher timeout, maximize-on-selection and restore shortcut. Thumbnail layout, card appearance and native selection behavior remain owned by Noctalia to avoid competing settings.
+
 ### Window and Workspace Manager
 
 A user-launched GTK overview for live Hyprland window and workspace management.

@@ -2547,6 +2547,7 @@ def create_display_settings_page(Gtk, Gdk, GLib):
 
 def create_system_monitor_page(Gtk, Gdk, GLib):
     from system_monitor import collect_snapshot, terminate_process
+    import os
     import time
 
     class ActivityPage(Gtk.Box):

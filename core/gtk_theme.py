@@ -127,11 +127,11 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
     }
     window#hyprdesk-settings {
         background-color: %(surface)s;
-        border: 0;
-        border-radius: 0;
+        border: 1px solid %(outline_variant)s;
+        border-radius: 16px;
     }
     #hyprdesk-settings .hd-root {
-        border-radius: 0;
+        border-radius: 16px;
         background-color: %(surface)s;
     }
     #hd-navigation-scroll, #hd-page-scroll,
@@ -152,6 +152,27 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         background-color: %(surface_container_low)s;
         color: %(on_surface)s;
         border-right: 1px solid %(outline_variant)s;
+        border-top-left-radius: 16px;
+        border-bottom-left-radius: 16px;
+    }
+    .hd-window-controls { padding: 2px 0 8px 2px; }
+    .hd-window-controls button {
+        min-width: 12px;
+        min-height: 12px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        box-shadow: inset 0 0 0 1px alpha(#000000, 0.16);
+    }
+    .hd-window-controls button:hover { border: 0; }
+    .hd-window-controls .hd-close { background-color: #ff5f57; }
+    .hd-window-controls .hd-minimize { background-color: #febc2e; }
+    .hd-window-controls .hd-zoom { background-color: #28c840; }
+    .hd-window-controls button:active { opacity: 0.72; }
+    .hd-sidebar #hd-search {
+        border-radius: 999px;
+        padding: 7px 12px;
+        background-color: %(surface_container)s;
     }
     .hd-sidebar list, .hd-sidebar #hd-navigation {
         background-color: %(surface_container_low)s;
@@ -163,9 +184,9 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         background-color: %(surface_container_low)s;
         color: %(on_surface)s;
         border: 0;
-        border-radius: 9px;
+        border-radius: 8px;
         padding: 8px 10px;
-        margin: 2px 0;
+        margin: 1px 0;
     }
     .hd-sidebar list > row:hover, .hd-sidebar #hd-navigation > row:hover,
     .hd-sidebar .hd-nav:hover {
@@ -183,14 +204,21 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
     }
     .hd-content { background-color: %(surface)s; }
     .hd-muted, .dim-label { color: %(on_surface_variant)s; }
-    .hd-page-title { color: %(on_surface)s; font-size: 22px; font-weight: 700; }
+    .hd-page-title {
+        color: %(on_surface)s;
+        font-family: "SF Pro Display", "Inter", "Cantarell", sans-serif;
+        font-size: 26px;
+        font-weight: 700;
+        padding: 2px 0 5px 0;
+    }
+    .hd-sidebar label { font-family: "SF Pro Text", "Inter", "Cantarell", sans-serif; }
     .hd-section { color: %(on_surface)s; font-size: 14px; font-weight: 700; }
     .hd-card {
         background-color: %(surface_container)s;
         color: %(on_surface)s;
         border: 1px solid %(outline_variant)s;
-        border-radius: 14px;
-        padding: 16px;
+        border-radius: 12px;
+        padding: 18px;
     }
     .hd-root.hd-compact .hd-card { padding: 10px; }
     .hd-root.hd-compact .hd-nav { padding: 5px 8px; }

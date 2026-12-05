@@ -1417,7 +1417,7 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
             accel_label = Gtk.Label(label="Pointer acceleration profile")
             accel_label.set_xalign(0)
             accel = Gtk.ComboBoxText()
-            accel.append("", "System default")
+            accel.append("default", "System default")
             accel.append("adaptive", "Adaptive")
             accel.append("flat", "Flat")
             accel.append("custom", "Custom (existing curve)")
@@ -1517,7 +1517,7 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
                     if isinstance(control, Gtk.CheckButton):
                         control.set_active(bool(value))
                     elif isinstance(control, Gtk.ComboBoxText):
-                        control.set_active_id(str(int(value)) if key == "input.follow_mouse" else value)
+                        control.set_active_id(str(int(value)) if key == "input.follow_mouse" else (value or "default"))
                     else:
                         control.set_value(float(value))
                 self.status.set_text("Current values loaded from Hyprland.")
@@ -1531,7 +1531,7 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
                     values[key] = control.get_active()
                 elif isinstance(control, Gtk.ComboBoxText):
                     active_id = control.get_active_id() or ""
-                    values[key] = int(active_id) if key == "input.follow_mouse" else active_id
+                    values[key] = int(active_id) if key == "input.follow_mouse" else ("" if key == "input.accel_profile" and active_id == "default" else active_id)
                 else:
                     values[key] = control.get_value()
             try:

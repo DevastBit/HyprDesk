@@ -628,7 +628,6 @@ def create_window_page(Gtk, Gdk, GLib):
             self.status.set_xalign(0)
             footer.pack_start(self.status, True, True, 0)
             root.pack_start(footer, False, False, 0)
-            self.refresh()
 
         def show_error(self, error):
             dialog = Gtk.MessageDialog(

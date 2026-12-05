@@ -335,7 +335,7 @@ assert "def collect_diagnostics()" in diagnostics_source
 assert "Configuration errors" in diagnostics_source
 assert "Copy report" in embedded_pages_source
 assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
-assert 'choices=("overview", "hyprland", "modules", "keybinds", "windows", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
+assert 'choices=("overview", "hyprland", "input", "modules", "keybinds", "windows", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
 print("Diagnostics page and report export checks passed.")
 
 hyprland_config_source = Path("core/hyprland_config.py").read_text()
@@ -356,6 +356,11 @@ assert "getoption" in controls_source and "save_config(updated)" in controls_sou
 assert "create_hyprland_controls_page" in embedded_pages_source
 assert "decoration.blur.enabled" in embedded_pages_source
 assert "animations.enabled" in embedded_pages_source
+assert "create_hyprland_input_page" in embedded_pages_source
+assert "input.sensitivity" in controls_source
+assert "input.touchpad.disable_while_typing" in controls_source
+assert "Your keyboard layout (including us,ir)" in embedded_pages_source
+assert '("input", "Input"' in settings_source
 assert "save_settings(values)" in embedded_pages_source
 assert "hyprland.lua" in Path("core/hyprland_config.py").read_text()
 assert "hyprland.conf" not in Path("core/hyprland_config.py").read_text()

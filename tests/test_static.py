@@ -234,8 +234,17 @@ for plugin_path in (
     "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau",
 ):
     plugin_source = Path(plugin_path).read_text()
-    assert 'noctalia.getColor("surface_container_high")' in plugin_source
-    assert 'noctalia.getColor("on_primary_container")' in plugin_source
+    for role in (
+        "surface", "on_surface", "on_surface_variant", "surface_container",
+        "surface_container_low", "surface_container_high", "surface_container_highest",
+        "primary", "on_primary", "primary_container", "on_primary_container",
+        "secondary", "on_secondary", "secondary_container", "on_secondary_container",
+        "tertiary", "on_tertiary", "tertiary_container", "on_tertiary_container",
+        "error", "on_error", "error_container", "on_error_container",
+        "outline_variant", "shadow", "scrim", "hover", "on_hover",
+    ):
+        assert f'noctalia.getColor("{role}")' in plugin_source, (plugin_path, role)
+assert dashboard_manifest["plugin_api"] >= 43
 print("Full Noctalia palette coverage checks passed.")
 
 # Window actions must execute exactly once; duplicate dispatches can toggle a

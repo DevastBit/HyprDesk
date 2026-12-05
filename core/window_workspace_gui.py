@@ -179,9 +179,6 @@ def main() -> int:
             self.status = Gtk.Label(label="Live data is read from Hyprland when refreshed.")
             self.status.set_xalign(0)
             footer.pack_start(self.status, True, True, 0)
-            close = Gtk.Button(label="Close")
-            close.connect("clicked", lambda *_: self.destroy())
-            footer.pack_end(close, False, False, 0)
             root.pack_start(footer, False, False, 0)
             self.refresh()
 

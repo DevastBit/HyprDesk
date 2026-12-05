@@ -45,6 +45,7 @@ def _desktop_apps() -> dict[str, dict[str, str]]:
                         "desktop_file": str(file)}
                 keys = {file.stem.casefold(), item["name"].casefold()}
                 keys.update(x.casefold() for x in re.findall(r"[A-Za-z0-9_.+-]+", data.get("Exec", "")))
+                keys.update(x.casefold() for x in (data.get("StartupWMClass", ""), data.get("TryExec", "")) if x)
                 for key in keys:
                     apps.setdefault(key, item)
         except OSError:
@@ -74,6 +75,7 @@ def _processes() -> list[dict[str, Any]]:
         try:
             tail = stat[stat.rfind(")") + 2:].split()
             ticks, start, rss, state = int(tail[11])+int(tail[12]), int(tail[19]), int(tail[21]), tail[0]
+            ppid, priority, nice, threads = int(tail[1]), int(tail[15]), int(tail[16]), int(tail[17])
         except (ValueError, IndexError):
             continue
         comm = _read(entry / "comm", "process")
@@ -96,6 +98,7 @@ def _processes() -> list[dict[str, Any]]:
         rows.append({"pid":pid, "uid":uid, "command":comm,
             "name":app["name"] if app else comm, "icon":app["icon"] if app else "application-x-executable",
             "desktop_file":app["desktop_file"] if app else "", "cpu_ticks":ticks, "start_ticks":start,
+            "ppid":ppid, "priority":priority, "nice":nice, "threads":threads,
             "memory_bytes":max(0,rss)*page_size, "state":state, "executable":exe, "cmdline":cmdline,
             "read_bytes":io.get("read_bytes",0), "write_bytes":io.get("write_bytes",0), "fd_count":fds})
     rows.sort(key=lambda x:x["cpu_ticks"], reverse=True)

@@ -91,7 +91,7 @@ def install_floating_policy(Gtk, GLib) -> None:
                         continue
 
                     width = max(1, int(monitor_height * 0.70))
-                    height = max(1, int(width * 1.10))
+                    height = max(1, round(width * 1.10))
                     x = int(monitor.get("x") or 0) + (monitor_width - width) // 2
                     y = int(monitor.get("y") or 0) + (monitor_height - height) // 2
                     _dispatch_lua(

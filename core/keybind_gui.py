@@ -35,13 +35,8 @@ def main() -> int:
             self.set_default_size(920, 620)
             self.set_border_width(12)
             self.connect("destroy", Gtk.main_quit)
+            self.set_decorated(False)
             self.rows = []
-
-            headerbar = Gtk.HeaderBar()
-            headerbar.set_show_close_button(True)
-            headerbar.set_title("Visual Keybind Manager")
-            headerbar.set_subtitle("Inspect and manage Hyprland shortcuts")
-            self.set_titlebar(headerbar)
 
             outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
             self.add(outer)
@@ -52,6 +47,11 @@ def main() -> int:
             refresh = Gtk.Button(label="Refresh")
             refresh.connect("clicked", lambda *_: self.refresh())
             header.pack_end(refresh, False, False, 0)
+            close_button = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.BUTTON)
+            close_button.set_tooltip_text("Close Keybind Manager")
+            close_button.get_style_context().add_class("destructive-action")
+            close_button.connect("clicked", lambda *_: self.destroy())
+            header.pack_end(close_button, False, False, 0)
             outer.pack_start(header, False, False, 0)
 
             self.search = Gtk.SearchEntry()

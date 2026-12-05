@@ -2775,7 +2775,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             for item in snapshot["processes"]:
                 old = prior.get(item["pid"])
                 delta = item["cpu_ticks"] - old["cpu_ticks"] if old else 0
-                item["cpu_percent"] = max(0.0, min(100.0, delta / clock / elapsed / cores * 100))
+                item["cpu_percent"] = max(0.0, delta / clock / elapsed / cores * 100)
+            snapshot["processes"].sort(key=lambda item: item["cpu_percent"], reverse=True)
             net_old = {x["interface"]: x for x in previous["network"]} if previous else {}
             for item in snapshot["network"]:
                 old = net_old.get(item["interface"], {})

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -430,11 +431,13 @@ def main(root: Path) -> int:
             dialog.destroy()
 
         def schedule_startup_window_mode(self, _window, _event):
-            # One delayed application after map; this is not a polling loop.
-            GLib.timeout_add(150, self.apply_startup_window_mode)
+            # Hyprland may publish the client shortly after GTK maps the window.
+            self._startup_mode_attempts = 0
+            GLib.timeout_add(75, self.apply_startup_window_mode)
             return False
 
         def apply_startup_window_mode(self):
+            self._startup_mode_attempts += 1
             try:
                 settings = load_global_settings()
                 mode = settings["window"]["startup_mode"]
@@ -444,21 +447,37 @@ def main(root: Path) -> int:
                 )
                 import json
                 clients = json.loads(result.stdout)
+                own_pid = os.getpid()
                 client = next(
-                    (item for item in clients
-                     if item.get("title") == "HyprDesk"
-                     or item.get("initialTitle") == "HyprDesk"),
+                    (item for item in clients if item.get("pid") == own_pid),
                     None,
                 )
+                # Keep a title fallback for launchers that wrap the GUI process.
+                if client is None:
+                    client = next(
+                        (item for item in clients
+                         if item.get("title") == "HyprDesk"
+                         or item.get("initialTitle") == "HyprDesk"),
+                        None,
+                    )
                 if client and client.get("address"):
                     dispatcher = "setfloating" if mode == "floating" else "settiled"
-                    subprocess.run(
+                    applied = subprocess.run(
                         ["hyprctl", "dispatch", dispatcher,
                          f"address:{client['address']}"],
                         check=True, capture_output=True, text=True, timeout=2,
                     )
-            except (ModuleError, OSError, subprocess.SubprocessError, ValueError, KeyError):
-                pass
+                    if applied.returncode == 0:
+                        return False
+            except (ModuleError, OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
+                if self._startup_mode_attempts >= 20:
+                    print(f"HyprDesk: could not apply startup window mode: {error}", file=sys.stderr)
+            if self._startup_mode_attempts < 20:
+                return True
+            print(
+                "HyprDesk: its Hyprland client was not found; startup window mode was not applied.",
+                file=sys.stderr,
+            )
             return False
 
         def open_preferences(self, _button):

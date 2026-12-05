@@ -318,3 +318,8 @@ for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilit
 assert "def main(root: Path, initial_page: str = \"overview\")" in settings_gui_source
 assert 'self.nav_rows.get(initial_page, self.nav_rows["overview"])' in settings_gui_source
 print("All CLI entry points route into the unified HyprDesk window.")
+
+assert "Gtk.Dialog(title=f\"{module_id} Settings\"" not in settings_gui_source
+assert "def open_preferences(self, _button):" not in settings_gui_source
+assert "manager.update_module_settings(module_id, updated)" in settings_gui_source
+assert "def configure_module(self, _button, module_id):" in settings_gui_source

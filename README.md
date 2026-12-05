@@ -32,7 +32,7 @@ The manager requires Python 3.11+. The graphical tools use GTK 3 widgets, but ev
 - Module status, enable/disable and schema-driven module settings in the main window.
 - Hyprland Lua configuration editor with timestamped backups, reload/error checks and automatic rollback.
 - Appearance controls for inner/outer gaps, borders, corner radius, opacity, blur and animations.
-- Input controls for pointer sensitivity/acceleration, focus behavior, key repeat and touchpad options; the user's keyboard layouts and XKB switching options are preserved.
+- Input controls for pointer sensitivity/acceleration, focus behavior, key repeat, touchpad options and workspace swipe gestures; the user's keyboard layouts and XKB switching options are preserved.
 - Colors are sourced from Noctalia's runtime palette API and applied to every HyprDesk tool; HyprDesk does not change GTK desktop-theme or dark-mode preferences.
 - Every HyprDesk window and dialog opens as a floating, movable and resizable Hyprland window. Tiled mode is intentionally not configurable.
 

@@ -1878,3 +1878,165 @@ def create_startup_apps_page(Gtk, Gdk, GLib):
                 self.status.set_text(str(error))
 
     return StartupAppsPage()
+
+
+def create_user_services_page(Gtk, Gdk, GLib):
+    from user_services import list_services, service_action, service_logs
+
+    class UserServicesPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            self.services = []
+            self.selected = None
+
+            heading = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            title = Gtk.Label(label="User Services")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            heading.pack_start(title, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            heading.pack_end(refresh, False, False, 0)
+            self.pack_start(heading, False, False, 0)
+
+            note = Gtk.Label(label="Manage services in your systemd user session only. System services are not shown or modified. Start/stop affects the current session; enable/disable affects future logins.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            self.pack_start(note, False, False, 0)
+
+            split = Gtk.Paned.new(Gtk.Orientation.HORIZONTAL)
+            split.set_wide_handle(True)
+            self.pack_start(split, True, True, 0)
+            self.rows = Gtk.ListBox()
+            self.rows.set_selection_mode(Gtk.SelectionMode.SINGLE)
+            self.rows.connect("row-selected", self.select_service)
+            left_scroll = Gtk.ScrolledWindow()
+            left_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            left_scroll.set_size_request(280, -1)
+            left_scroll.add(self.rows)
+            split.pack1(left_scroll, True, False)
+
+            right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            right.set_border_width(10)
+            self.name = Gtk.Label(label="Select a service")
+            self.name.set_xalign(0)
+            self.name.get_style_context().add_class("hd-section")
+            right.pack_start(self.name, False, False, 0)
+            self.description = Gtk.Label(label="Service description and current state appear here.")
+            self.description.set_xalign(0)
+            self.description.set_line_wrap(True)
+            self.description.get_style_context().add_class("hd-muted")
+            right.pack_start(self.description, False, False, 0)
+            self.state = Gtk.Label(label="")
+            self.state.set_xalign(0)
+            right.pack_start(self.state, False, False, 0)
+
+            actions = Gtk.Grid(column_spacing=6, row_spacing=6)
+            self.action_buttons = {}
+            for index, action in enumerate(("start", "stop", "restart", "enable", "disable", "logs")):
+                label = "View logs" if action == "logs" else action.title()
+                button = Gtk.Button(label=label)
+                button.connect("clicked", self.run_action, action)
+                actions.attach(button, index % 3, index // 3, 1, 1)
+                self.action_buttons[action] = button
+            right.pack_start(actions, False, False, 0)
+
+            self.log_view = Gtk.TextView()
+            self.log_view.set_editable(False)
+            self.log_view.set_cursor_visible(False)
+            self.log_view.set_monospace(True)
+            self.log_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            log_scroll = Gtk.ScrolledWindow()
+            log_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            log_scroll.set_min_content_height(220)
+            log_scroll.add(self.log_view)
+            right.pack_start(log_scroll, True, True, 0)
+            split.pack2(right, True, False)
+
+            self.status = Gtk.Label(label="")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            self.pack_start(self.status, False, False, 0)
+            self.refresh()
+
+        def refresh(self):
+            previous = self.selected
+            for child in self.rows.get_children():
+                self.rows.remove(child)
+            try:
+                self.services = list_services()
+                for item in self.services:
+                    row = Gtk.ListBoxRow()
+                    line = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                    line.set_border_width(8)
+                    label = Gtk.Label(label=item["name"])
+                    label.set_xalign(0)
+                    label.set_ellipsize(3)
+                    summary = Gtk.Label(label=f'{item["active_state"]} · {item["unit_file_state"]}')
+                    summary.set_xalign(0)
+                    summary.get_style_context().add_class("hd-muted")
+                    line.pack_start(label, False, False, 0)
+                    line.pack_start(summary, False, False, 0)
+                    row.add(line)
+                    row.unit_name = item["name"]
+                    self.rows.add(row)
+                self.rows.show_all()
+                self.status.set_text(f"{len(self.services)} user service(s) found.")
+                target = next((row for row in self.rows.get_children()
+                               if getattr(row, "unit_name", None) == previous), None)
+                if target is None and self.rows.get_children():
+                    target = self.rows.get_children()[0]
+                if target is not None:
+                    self.rows.select_row(target)
+                else:
+                    self.selected = None
+                    self.show_selected(None)
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def select_service(self, _list, row):
+            if row is None:
+                return
+            self.selected = row.unit_name
+            item = next((entry for entry in self.services if entry["name"] == self.selected), None)
+            self.show_selected(item)
+
+        def show_selected(self, item):
+            enabled = item is not None
+            for button in self.action_buttons.values():
+                button.set_sensitive(enabled)
+            if not enabled:
+                self.name.set_text("Select a service")
+                self.description.set_text("No user services were found.")
+                self.state.set_text("")
+                return
+            self.name.set_text(item["name"])
+            self.description.set_text(item["description"] or "No description provided.")
+            self.state.set_text(
+                f'Runtime: {item["active_state"]} / {item["sub_state"] or "—"}    '
+                f'At login: {item["unit_file_state"]}    Load: {item["load_state"]}'
+            )
+            self.action_buttons["start"].set_sensitive(item["active_state"] not in {"active", "activating"})
+            self.action_buttons["stop"].set_sensitive(item["active_state"] in {"active", "activating"})
+            self.action_buttons["enable"].set_sensitive(item["unit_file_state"] not in {"enabled", "static", "indirect"})
+            self.action_buttons["disable"].set_sensitive(item["unit_file_state"] == "enabled")
+            self.action_buttons["restart"].set_sensitive(item["active_state"] == "active")
+
+        def run_action(self, _button, action):
+            if not self.selected:
+                return
+            try:
+                if action == "logs":
+                    output = service_logs(self.selected, 100)
+                    self.log_view.get_buffer().set_text(output or "No journal entries were returned.")
+                    self.status.set_text(f"Showing recent logs for {self.selected}.")
+                else:
+                    message = service_action(self.selected, action)
+                    self.status.set_text(message)
+                    self.refresh()
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return UserServicesPage()

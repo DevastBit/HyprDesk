@@ -47,14 +47,9 @@ def main() -> int:
             self.set_default_size(1040, 680)
             self.set_border_width(12)
             self.connect("destroy", Gtk.main_quit)
+            self.set_decorated(False)
             self.windows: list[dict] = []
             self.workspaces: list[dict] = []
-
-            header = Gtk.HeaderBar()
-            header.set_show_close_button(True)
-            header.set_title("Windows and Workspaces")
-            header.set_subtitle("Visual overview and controls for Hyprland")
-            self.set_titlebar(header)
 
             root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
             self.add(root)
@@ -62,6 +57,11 @@ def main() -> int:
             refresh = Gtk.Button(label="Refresh")
             refresh.connect("clicked", lambda *_: self.refresh())
             toolbar.pack_start(refresh, False, False, 0)
+            close_button = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.BUTTON)
+            close_button.set_tooltip_text("Close Window Manager")
+            close_button.get_style_context().add_class("destructive-action")
+            close_button.connect("clicked", lambda *_: self.destroy())
+            toolbar.pack_end(close_button, False, False, 0)
             root.pack_start(toolbar, False, False, 0)
 
             self.notebook = Gtk.Notebook()

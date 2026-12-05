@@ -45,5 +45,13 @@ class DeviceSettingsTests(unittest.TestCase):
         self.assertNotIn("hl.device", save.call_args.args[0])
 
 
+    def test_saved_profiles_can_be_read_when_device_is_disconnected(self):
+        config = settings._render({"Offline Keyboard": {"enabled": True}})
+        with patch.object(settings, "read_config", return_value=config), patch.object(
+            settings, "list_input_devices", return_value=[]
+        ):
+            self.assertEqual(settings.list_device_settings()["Offline Keyboard"]["enabled"], True)
+
+
 if __name__ == "__main__":
     unittest.main()

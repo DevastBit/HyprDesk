@@ -13,6 +13,7 @@ from window_workspace import (
     toggle_floating, toggle_fullscreen, toggle_pin,
 )
 from desktop_utilities import clipboard_clear, clipboard_copy, clipboard_read, take_screenshot
+from diagnostics import collect_diagnostics
 
 
 def create_keybind_page(Gtk, Gdk, GLib):
@@ -1016,3 +1017,51 @@ def create_utilities_page(Gtk, Gdk, GLib):
                 self.show_error(error)
 
     return UtilitiesPage()
+
+
+
+def create_diagnostics_page(Gtk, Gdk, GLib):
+    class DiagnosticsPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            refresh = Gtk.Button(label="Refresh report")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            copy = Gtk.Button(label="Copy report")
+            copy.connect("clicked", lambda *_: self.copy_report())
+            toolbar.pack_start(refresh, False, False, 0)
+            toolbar.pack_start(copy, False, False, 0)
+            self.pack_start(toolbar, False, False, 0)
+            self.status = Gtk.Label(label="Diagnostics are collected only when requested.")
+            self.status.set_xalign(0)
+            self.pack_start(self.status, False, False, 0)
+            self.report = Gtk.TextView()
+            self.report.set_editable(False)
+            self.report.set_cursor_visible(False)
+            self.report.set_monospace(True)
+            self.report.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(self.report)
+            self.pack_start(scroll, True, True, 0)
+
+        def refresh(self):
+            try:
+                content = collect_diagnostics()
+                self.report.get_buffer().set_text(content)
+                self.status.set_text("Report refreshed. Review it before sharing.")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def copy_report(self):
+            start, end = self.report.get_buffer().get_bounds()
+            content = self.report.get_buffer().get_text(start, end, True)
+            if not content:
+                self.status.set_text("Refresh the report before copying.")
+                return
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_text(content, -1)
+            clipboard.store()
+            self.status.set_text("Diagnostic report copied to clipboard.")
+
+    return DiagnosticsPage()

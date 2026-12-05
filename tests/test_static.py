@@ -305,3 +305,7 @@ assert "Gtk.main_quit" not in embedded_source
 assert "self.destroy()" not in embedded_source
 assert "transient_for=self.get_toplevel()" in embedded_source
 print("Single-window embedded settings navigation checks passed.")
+
+assert "from module_manager import open_editor" not in settings_gui_source
+assert "tomllib.loads(content)" in settings_gui_source
+assert 'self.stack.add_named(editor_page, "module-config")' in settings_gui_source

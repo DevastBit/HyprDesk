@@ -218,9 +218,11 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         color: %(on_surface)s;
         border: 1px solid %(outline_variant)s;
         border-radius: 12px;
-        padding: 18px;
+        padding: 14px;
     }
+    .hd-metric { font-size: 24px; font-weight: 700; }
     .hd-root.hd-compact .hd-card { padding: 10px; }
+    .hd-root.hd-compact .hd-metric { font-size: 20px; }
     .hd-root.hd-compact .hd-nav { padding: 5px 8px; }
 
     /* Buttons, including flat icon buttons and action buttons */

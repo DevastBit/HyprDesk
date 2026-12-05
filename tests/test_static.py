@@ -309,3 +309,12 @@ print("Single-window embedded settings navigation checks passed.")
 assert "from module_manager import open_editor" not in settings_gui_source
 assert "tomllib.loads(content)" in settings_gui_source
 assert 'self.stack.add_named(editor_page, "module-config")' in settings_gui_source
+
+cli_source = Path("hyprdesk").read_text()
+assert 'settings.add_argument("--page"' in cli_source
+for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilities", "utilities")):
+    route = f'return gui_main(ROOT, initial_page="{page}")'
+    assert route in cli_source, (command, page)
+assert "def main(root: Path, initial_page: str = \"overview\")" in settings_gui_source
+assert 'self.nav_rows.get(initial_page, self.nav_rows["overview"])' in settings_gui_source
+print("All CLI entry points route into the unified HyprDesk window.")

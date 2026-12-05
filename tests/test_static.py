@@ -363,6 +363,8 @@ assert "input.sensitivity" in controls_source
 assert "input.touchpad.disable_while_typing" in controls_source
 assert "gestures.workspace_swipe_distance" in controls_source
 assert "Workspace gestures" in embedded_pages_source
+assert "Window interaction and snapping" in embedded_pages_source
+assert "general.snap.enabled" in controls_source
 assert "Your keyboard layout (including us,ir)" in embedded_pages_source
 assert '("input", "Input"' in settings_source
 assert "save_settings(values)" in embedded_pages_source

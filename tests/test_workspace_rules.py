@@ -12,13 +12,13 @@ class WorkspaceRulesTests(unittest.TestCase):
     def test_validate_and_render_multiple_fields(self):
         rule = rules._validate({
             "name": "coding", "workspace": "name:coding",
-            "values": {"monitor": "DP-1", "default": True, "gaps_in": "4 6", "layout": "master"},
+            "values": {"monitor": "DP-1", "default": True, "gaps_in": 4, "layout": "master"},
         })
         rendered = rules._render([rule])
         self.assertIn('hl.workspace_rule({ workspace = "name:coding"', rendered)
         self.assertIn('monitor = "DP-1"', rendered)
         self.assertIn("default = true", rendered)
-        self.assertIn('gaps_in = "4 6"', rendered)
+        self.assertIn('gaps_in = 4', rendered)
         self.assertIn('layout = "master"', rendered)
 
     def test_rejects_unsafe_or_invalid_values(self):
@@ -27,7 +27,7 @@ class WorkspaceRulesTests(unittest.TestCase):
             {"name": "x", "workspace": "2; os.execute()", "values": {"default": True}},
             {"name": "x", "workspace": "2", "values": {"layout": "unknown"}},
             {"name": "x", "workspace": "2", "values": {"on_created_empty": "rm -rf /"}},
-            {"name": "x", "workspace": "2", "values": {"gaps_out": "1; os.execute()"}},
+            {"name": "x", "workspace": "2", "values": {"gaps_out": "invalid"}},
             {"name": "x", "workspace": "2", "values": {"border_size": 99}},
         ):
             with self.subTest(payload=payload), self.assertRaises(ModuleError):

@@ -194,3 +194,12 @@ for gui_path in (
 assert "Gtk.Settings.get_default" not in gtk_theme_source
 assert 'window["startup_mode"] = "floating"' in Path("core/module_manager.py").read_text()
 print("Noctalia palette and always-floating window policy checks passed.")
+
+for gui_path in (
+    "core/settings_gui.py",
+    "core/keybind_gui.py",
+    "core/window_workspace_gui.py",
+    "core/desktop_utilities_gui.py",
+):
+    assert "headerbar.set_show_close_button(True)" in Path(gui_path).read_text()
+print("HyprDesk top-level close controls passed.")

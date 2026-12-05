@@ -1867,9 +1867,7 @@ def create_startup_apps_page(Gtk, Gdk, GLib):
                 self.refresh()
             except ModuleError as error:
                 self.status.set_text(str(error))
-                switch.handler_block_by_func(self.toggle)
-                switch.set_active(not switch.get_active())
-                switch.handler_unblock_by_func(self.toggle)
+                self.refresh()
 
         def remove(self, _button, filename):
             try:

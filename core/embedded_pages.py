@@ -2346,7 +2346,6 @@ def create_device_settings_page(Gtk, Gdk, GLib):
 def create_display_settings_page(Gtk, Gdk, GLib):
     import re
     from pathlib import Path
-    from display_settings import list_display_rules, save_display_rule, delete_display_rule
     from window_workspace import list_monitors
     from hyprland_config import BACKUP_DIR, restore_backup
 
@@ -2356,183 +2355,15 @@ def create_display_settings_page(Gtk, Gdk, GLib):
             self.set_border_width(12)
             self.monitors = []
             self.rules = {}
-            self.pending_backup = None
-            self.timer_id = None
-            self.remaining = 0
-            self.connect("destroy", self.rollback_if_pending)
-
-            title = Gtk.Label(label="Display Settings")
-            title.set_xalign(0)
-            title.get_style_context().add_class("hd-section")
-            self.pack_start(title, False, False, 0)
-            note = Gtk.Label(label="Choose a connected display, resolution, refresh rate, scale, position, rotation, VRR and color profile. Applying starts a 15-second preview; changes automatically revert unless you confirm them.")
-            note.set_xalign(0)
-            note.set_line_wrap(True)
-            note.get_style_context().add_class("hd-muted")
-            self.pack_start(note, False, False, 0)
-
-            grid = Gtk.Grid(column_spacing=12, row_spacing=10)
-            grid.set_border_width(10)
-            self.output = Gtk.ComboBoxText()
-            self.mode = Gtk.ComboBoxText()
-            self.scale = Gtk.SpinButton(
-                adjustment=Gtk.Adjustment(value=1, lower=0.5, upper=4, step_increment=0.05, page_increment=0.25),
-                climb_rate=0.05, digits=2,
-            )
-            self.position = Gtk.Entry()
-            self.position.set_placeholder_text("auto or 0x0")
-            self.transform = Gtk.ComboBoxText()
-            for value, label in enumerate(("Normal", "90°", "180°", "270°", "Flipped", "Flipped 90°", "Flipped 180°", "Flipped 270°")):
-                self.transform.append(str(value), label)
-            self.vrr = Gtk.ComboBoxText()
-            for value, label in (("0","Off"),("1","On"),("2","Fullscreen only"),("3","Fullscreen video/game")):
-                self.vrr.append(value, label)
-            self.bitdepth = Gtk.ComboBoxText()
-            self.bitdepth.append("8", "8-bit")
-            self.bitdepth.append("10", "10-bit")
-            self.cm = Gtk.ComboBoxText()
-            for value in ("auto", "srgb", "dcip3", "dp3", "adobe", "wide", "edid", "hdr", "hdredid"):
-                self.cm.append(value, value.upper() if value in {"srgb", "hdr"} else value)
-            for row, (label, widget) in enumerate((
-                ("Display output", self.output), ("Resolution / refresh", self.mode),
-                ("Scale", self.scale), ("Position", self.position),
-                ("Rotation", self.transform), ("Variable refresh rate", self.vrr),
-                ("Color depth", self.bitdepth), ("Color profile", self.cm),
-            )):
-                caption = Gtk.Label(label=label)
-                caption.set_xalign(0)
-                grid.attach(caption, 0, row, 1, 1)
-                grid.attach(widget, 1, row, 2, 1)
-            self.pack_start(grid, False, False, 0)
-
-            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            apply_button = Gtk.Button(label="Apply 15-second preview")
-            apply_button.get_style_context().add_class("suggested-action")
-            apply_button.connect("clicked", self.apply_preview)
-            self.keep = Gtk.Button(label="Keep changes")
-            self.keep.set_sensitive(False)
-            self.keep.connect("clicked", self.keep_changes)
-            self.revert = Gtk.Button(label="Revert now")
-            self.revert.set_sensitive(False)
-            self.revert.connect("clicked", self.revert_changes)
-            refresh = Gtk.Button(label="Refresh")
-            refresh.connect("clicked", lambda *_: self.refresh())
-            actions.pack_start(apply_button, False, False, 0)
-            actions.pack_start(self.keep, False, False, 0)
-            actions.pack_start(self.revert, False, False, 0)
-            actions.pack_end(refresh, False, False, 0)
-            self.pack_start(actions, False, False, 0)
-            self.status = Gtk.Label(label="")
-            self.status.set_xalign(0)
-            self.status.set_line_wrap(True)
-            self.pack_start(self.status, False, False, 0)
-            self.output.connect("changed", self.load_output)
-            self.refresh()
-
-        def refresh(self):
-            try:
-                self.monitors = list_monitors()
-                self.rules = list_display_rules()
-                current = self.output.get_active_text()
-                self.output.remove_all()
-                for monitor in self.monitors:
-                    self.output.append_text(monitor["name"])
-                if self.monitors:
-                    names = [item["name"] for item in self.monitors]
-                    self.output.set_active(names.index(current) if current in names else 0)
-                    self.status.set_text(f"{len(self.monitors)} connected display(s).")
-                else:
-                    self.status.set_text("No connected displays were reported by Hyprland.")
-            except ModuleError as error:
-                self.status.set_text(str(error))
-
-        def load_output(self, *_):
-            name = self.output.get_active_text()
-            monitor = next((item for item in self.monitors if item["name"] == name), None)
-            if not monitor:
-                return
-            self.mode.remove_all()
-            for preset in ("preferred", "highres", "highrr", "maxwidth"):
-                self.mode.append(preset, preset.title())
-            available = sorted({re.sub(r"Hz$", "", item) for item in monitor["available_modes"]})
-            for mode in available:
-                self.mode.append(mode, mode)
-            rule = self.rules.get(name, {})
-            self.mode.set_active_id(rule.get("mode", "preferred"))
-            if self.mode.get_active_id() is None:
-                current = f'{monitor["width"]}x{monitor["height"]}@{monitor["refresh_rate"]:.2f}'.rstrip("0").rstrip(".")
-                self.mode.set_active_id(current if current in available else "preferred")
-            self.scale.set_value(float(rule.get("scale", monitor["scale"])))
-            self.position.set_text(rule.get("position", f'{monitor["x"]}x{monitor["y"]}'))
-            self.transform.set_active_id(str(rule.get("transform", monitor["transform"])))
-            self.vrr.set_active_id(str(rule.get("vrr", 0)))
-            self.bitdepth.set_active_id(str(rule.get("bitdepth", 8)))
-            self.cm.set_active_id(rule.get("cm", "srgb"))
-
-        def apply_preview(self, *_):
-            if self.pending_backup:
-                self.revert_changes()
-            output = self.output.get_active_text()
-            if not output:
-                self.status.set_text("Select a connected display first.")
-                return
-            try:
-                rule = {
-                    "output": output,
-                    "mode": self.mode.get_active_id() or "preferred",
-                    "position": self.position.get_text().strip() or "auto",
-                    "scale": self.scale.get_value(),
-                    "transform": int(self.transform.get_active_id() or "0"),
-                    "vrr": int(self.vrr.get_active_id() or "0"),
-                    "bitdepth": int(self.bitdepth.get_active_id() or "8"),
-                    "cm": self.cm.get_active_id() or "srgb",
-                }
-                backup_name = save_display_rule(rule)
-                self.pending_backup = str(Path(BACKUP_DIR) / backup_name)
-                self.remaining = 15
-                self.keep.set_sensitive(True)
-                self.revert.set_sensitive(True)
-                self.status.set_text("Preview active. Confirm within 15 seconds or the previous display configuration will be restored.")
-                self.timer_id = GLib.timeout_add_seconds(1, self.countdown)
-            except (ModuleError, ValueError) as error:
-                self.status.set_text(str(error))
-
-        def countdown(self):
-            if not self.pending_backup:
-                self.timer_id = None
-                return False
-            self.remaining -= 1
-            if self.remaining <= 0:
-                self.revert_changes()
-                return False
-            self.status.set_text(f"Display preview: {self.remaining} seconds remaining. Keep changes or wait for automatic rollback.")
-            return True
-
-        def keep_changes(self, *_):
-            if self.timer_id:
-                GLib.source_remove(self.timer_id)
-                self.timer_id = None
-            self.pending_backup = None
-            self.keep.set_sensitive(False)
-            self.revert.set_sensitive(False)
-            self.status.set_text("Display changes confirmed and saved.")
-
-        def revert_changes(self, *_):
-            backup = self.pending_backup
-            if not backup:
-                return
-            if self.timer_id:
-                GLib.source_remove(self.timer_id)
-                self.timer_id = None
-            self.pending_backup = None
             try:
                 restore_backup(backup)
+                self.pending_backup = None
                 self.keep.set_sensitive(False)
                 self.revert.set_sensitive(False)
                 self.status.set_text("Previous display configuration restored.")
                 self.refresh()
             except ModuleError as error:
-                self.status.set_text("Automatic display rollback failed: " + str(error))
+                self.status.set_text("Display rollback failed; retry Revert now. " + str(error))
 
         def rollback_if_pending(self, *_):
             if self.pending_backup:

@@ -28,6 +28,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
     pages = [
         ("overview", "Overview", "view-grid-symbolic", "Your desktop at a glance"),
         ("hyprland", "Hyprland", "preferences-system-symbolic", "Edit, validate, back up and apply Hyprland Lua configuration"),
+        ("displays", "Displays", "video-display-symbolic", "Resolution, refresh rate, scale, rotation and color settings"),
         ("input", "Input", "input-mouse-symbolic", "Keyboard repeat, pointer and touchpad settings"),
         ("device-profiles", "Device Profiles", "input-keyboard-symbolic", "Per-keyboard and per-mouse input overrides"),
         ("modules", "Modules", "view-list-symbolic", "Install, enable and configure HyprDesk modules"),
@@ -100,6 +101,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
             page_keywords = {
                 "overview": "home dashboard quick access",
                 "hyprland": "lua configuration config editor backup restore reload errors",
+                "displays": "monitor display resolution refresh rate scale rotation transform position vrr hdr color profile",
                 "input": "keyboard mouse pointer touchpad sensitivity acceleration repeat scroll gestures swipe",
                 "device-profiles": "per device profiles keyboard mouse sensitivity acceleration natural scroll enabled keybinds left handed",
                 "modules": "plugins tools install enable disable configure",
@@ -169,6 +171,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
 
             self.build_overview()
             self.build_hyprland_config()
+            self.build_tool_page("displays", "Display Settings",
+                "Configure connected displays with a reversible preview.",
+                "displays", "Manage Displays", "Resolution, refresh rate, scale, position, rotation, VRR, bit depth and color management.")
             self.build_tool_page("input", "Input Devices",
                 "Configure keyboard repeat, pointer behavior and touchpad settings without changing your keyboard layouts.",
                 "input", "Open Input Settings", "Your XKB layout and layout-switching options are preserved.")
@@ -255,6 +260,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Device Profiles", "Per-device input settings", "device-profiles", "input-keyboard-symbolic"),
                 ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
+                ("Display Settings", "Resolution, scale and rotation", "displays", "video-display-symbolic"),
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
                 ("Workspace Rules", "Assign monitors and layouts", "workspace-rules", "view-grid-symbolic"),
                 ("Startup Applications", "Manage apps launched at login", "startup", "application-x-executable-symbolic"),
@@ -358,6 +364,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "device-profiles":
                 from embedded_pages import create_device_settings_page
                 embedded = create_device_settings_page(Gtk, Gdk, GLib)
+            elif command == "displays":
+                from embedded_pages import create_display_settings_page
+                embedded = create_display_settings_page(Gtk, Gdk, GLib)
             elif command == "rules":
                 from embedded_pages import create_window_rules_page
                 embedded = create_window_rules_page(Gtk, Gdk, GLib)
@@ -374,7 +383,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
-            if page_id in ("keybinds", "windows", "rules", "workspace-rules", "services"):
+            if page_id in ("keybinds", "windows", "rules", "workspace-rules", "services", "displays"):
                 GLib.idle_add(embedded.refresh)
             elif page_id == "utilities":
                 GLib.idle_add(embedded.read_clipboard)

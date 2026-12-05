@@ -267,7 +267,8 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
             self.build_tool_page("theme-studio", "Theme Studio",
                 "Manage system theme packages and edit their palettes visually or as code.",
-                "theme-studio", "Open Theme Studio", "macOS palette editor, safe user copies, backups and GTK 3/4 application.")\n            self.build_appearance()
+                "theme-studio", "Open Theme Studio", "macOS palette editor, safe user copies, backups and GTK 3/4 application.")
+            self.build_appearance()
             self.build_preferences()
             self.build_tool_page("system-monitor", "Activity Center",
                 "Explore live performance, applications and hardware telemetry.",
@@ -329,7 +330,8 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Power & Session", "Battery, idle and suspend", "power", "system-shutdown-symbolic"),
                 ("Input & Gestures", "Keyboard, mouse and touchpad", "input", "input-mouse-symbolic"),
                 ("Device Profiles", "Per-device input settings", "device-profiles", "input-keyboard-symbolic"),
-                ("Theme Studio", "Edit and apply system themes", "theme-studio", "preferences-desktop-theme"),\n                ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
+                ("Theme Studio", "Edit and apply system themes", "theme-studio", "preferences-desktop-theme"),
+                ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
                 ("Display Settings", "Resolution, scale and rotation", "displays", "video-display-symbolic"),
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),

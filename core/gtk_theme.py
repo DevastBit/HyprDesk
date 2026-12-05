@@ -125,6 +125,24 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         background-color: %(surface)s;
         color: %(on_surface)s;
     }
+    window#hyprdesk-settings {
+        background-color: %(surface)s;
+        border: 1px solid %(outline_variant)s;
+        border-radius: 20px;
+    }
+    #hyprdesk-settings .hd-root {
+        border-radius: 20px;
+        background-color: %(surface)s;
+    }
+    #hd-navigation-scroll, #hd-page-scroll,
+    #hd-navigation-scroll viewport, #hd-page-scroll viewport {
+        background-color: transparent;
+        border: 0;
+    }
+    #hd-navigation-scroll scrollbar,
+    #hd-page-scroll scrollbar {
+        background-color: transparent;
+    }
     * { color: %(on_surface)s; }
     .hd-root, .hd-content, .hd-page, stack, stack > * {
         background-color: %(surface)s;

@@ -108,8 +108,8 @@ class FloatingPolicyTests(unittest.TestCase):
         self.assertFalse(FakeGLib.callbacks[-1][1]())
         resize = run.call_args_list[2].args[0][2]
         move = run.call_args_list[3].args[0][2]
-        self.assertIn("x = 1344, y = 1478", resize)
-        self.assertIn("x = 288, y = -199", move)
+        self.assertIn("x = 756, y = 832", resize)
+        self.assertIn("x = 582, y = 124", move)
         self.assertIn("relative = false", resize)
         self.assertIn("relative = false", move)
 

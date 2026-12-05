@@ -38,6 +38,8 @@ def main() -> int:
     from gtk_theme import apply_noctalia_theme
 
     apply_noctalia_theme(Gtk, Gdk)
+    from window_policy import install_floating_policy
+    install_floating_policy(Gtk, GLib)
 
     class WindowWorkspaceWindow(Gtk.Window):
         def __init__(self):

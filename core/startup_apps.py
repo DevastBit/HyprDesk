@@ -31,7 +31,6 @@ def _parse(path: Path) -> configparser.ConfigParser:
 
 
 def _hidden(parser: configparser.ConfigParser) -> bool:
-    section = parser["Desktop Entry"]
     hidden = parser.getboolean("Desktop Entry", "Hidden", fallback=False)
     gnome_enabled = parser.getboolean("Desktop Entry", "X-GNOME-Autostart-enabled", fallback=True)
     return hidden or not gnome_enabled

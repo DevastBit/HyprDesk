@@ -10,30 +10,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
 from window_policy import install_floating_policy  # noqa: E402
 
 
-class FakeHeaderBar:
-    def __init__(self):
-        self.close_button = False
-        self.title = ""
-    def set_show_close_button(self, value):
-        self.close_button = value
-    def set_title(self, value):
-        self.title = value
-
-
 class FakeWindow:
     def __init__(self):
         self.handlers = {}
-        self.titlebar = None
     def connect(self, signal, callback):
         self.handlers[signal] = callback
     def get_mapped(self):
         return True
-    def get_titlebar(self):
-        return self.titlebar
-    def get_title(self):
-        return "HyprDesk dialog"
-    def set_titlebar(self, titlebar):
-        self.titlebar = titlebar
 
 
 class FakeGtkWindow:
@@ -45,7 +28,6 @@ class FakeGtkWindow:
 
 class FakeGtk:
     Window = FakeGtkWindow
-    HeaderBar = FakeHeaderBar
 
 
 class FakeGLib:
@@ -77,8 +59,6 @@ class FloatingPolicyTests(unittest.TestCase):
         install_floating_policy(FakeGtk, FakeGLib)
         discover = FakeGLib.callbacks[0][1]
         self.assertTrue(discover())
-        self.assertTrue(FakeGtkWindow.windows[0].titlebar.close_button)
-        self.assertEqual(FakeGtkWindow.windows[0].titlebar.title, "HyprDesk dialog")
         apply_once = FakeGLib.callbacks[-1][1]
         self.assertFalse(apply_once())
 

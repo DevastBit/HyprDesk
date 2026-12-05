@@ -454,3 +454,21 @@ assert '("device-profiles", "Device Profiles"' in settings_source
 assert 'sub.add_parser("device-profiles"' in cli_source
 assert 'gui_main(ROOT, initial_page="device-profiles")' in cli_source
 print("Per-device input profile checks passed.")
+
+
+display_backend = Path("core/display_settings.py").read_text()
+display_gui = Path("core/embedded_pages.py").read_text()
+settings_source = Path("core/settings_gui.py").read_text()
+cli_source = Path("hyprdesk").read_text()
+assert "def save_display_rule" in display_backend
+assert "hl.monitor({" in display_backend
+assert "available_modes" in display_backend
+assert "def create_display_settings_page" in display_gui
+assert "Apply 15-second preview" in display_gui
+assert "GLib.timeout_add_seconds(1, self.countdown)" in display_gui
+assert "restore_backup" in display_gui
+assert 'self.build_tool_page("displays"' in settings_source
+assert '("displays", "Displays"' in settings_source
+assert 'sub.add_parser("displays"' in cli_source
+assert 'gui_main(ROOT, initial_page="displays")' in cli_source
+print("Display settings preview and rollback checks passed.")

@@ -63,6 +63,11 @@ def install_floating_policy(Gtk, GLib) -> None:
                             "})"
                         )
                         continue
+                    # Other GTK toplevels (if a tool creates one) must not
+                    # inherit the main control-center dimensions.
+                    title = str(client.get("title") or client.get("initialTitle") or "")
+                    if title != "HyprDesk":
+                        continue
                     if address in configured:
                         continue
                     attempts = attempts_by_address.get(address, 0) + 1

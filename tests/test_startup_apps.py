@@ -46,6 +46,16 @@ class StartupAppsTests(unittest.TestCase):
             self.assertFalse((self.user / "nm-applet.desktop").exists())
             self.assertTrue(apps.list_startup_apps()[0]["enabled"])
 
+    def test_respects_gnome_autostart_disabled_flag(self):
+        with patch.multiple(apps, USER_DIR=self.user, SYSTEM_DIRS=[self.system]):
+            self.system.mkdir(parents=True)
+            (self.system / "disabled.desktop").write_text(
+                "[Desktop Entry]\nType=Application\nName=Disabled App\nExec=disabled-app\nX-GNOME-Autostart-enabled=false\n",
+                encoding="utf-8",
+            )
+            rows = apps.list_startup_apps()
+            self.assertFalse(rows[0]["enabled"])
+
     def test_rejects_invalid_commands_and_removing_system_entries(self):
         with patch.multiple(apps, USER_DIR=self.user, SYSTEM_DIRS=[self.system]):
             with self.assertRaises(ModuleError):

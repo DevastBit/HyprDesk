@@ -93,15 +93,14 @@ def _write(path: Path, name: str, command: str, hidden: bool = False) -> None:
     if not argv or any("%" in arg for arg in argv):
         raise ModuleError("Command must be a normal executable command without desktop field-code placeholders.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "-", name).strip("-.").lower()[:48] or "application"
     if path.suffix != ".desktop" or not re.fullmatch(r"[A-Za-z0-9_.-]+\.desktop", path.name):
         raise ModuleError("Invalid startup entry filename.")
-    escaped_name = name.replace("\\\\", "\\\\\\\\")
+    escaped_name = name.replace("\\", "\\\\")
     content = (
-        "[Desktop Entry]\\n"
-        "Type=Application\\n"
-        f"Name={escaped_name}\\n"
-        f"Exec={command.strip()}\\n"
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        f"Name={escaped_name}\n"
+        f"Exec={command.strip()}\n"
         "Terminal=false\n"
         f"Hidden={'true' if hidden else 'false'}\n"
         "X-GNOME-Autostart-enabled=true\n"

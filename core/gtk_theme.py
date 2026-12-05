@@ -45,6 +45,9 @@ _FALLBACKS = {
     "shadow": "surface",
     "scrim": "surface",
 }
+_STYLE_PROVIDER = None
+_STYLE_SCREEN = None
+
 _DEFAULT_PALETTE = {
     "surface": "#202127",
     "on_surface": "#e6e1e9",
@@ -106,6 +109,7 @@ def load_noctalia_palette() -> dict | None:
 
 
 def apply_noctalia_theme(Gtk, Gdk) -> bool:
+    global _STYLE_PROVIDER, _STYLE_SCREEN
     palette = load_noctalia_palette()
     # Never let a missing bridge file expose GTK's white Adwaita list, menu,
     # tree, or input surfaces. This emergency palette is replaced as soon as
@@ -301,16 +305,41 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
     }
     """ % colors
 
-    provider = Gtk.CssProvider()
     try:
-        provider.load_from_data(css.encode("utf-8"))
         screen = Gdk.Screen.get_default()
         if screen is None:
             return False
-        Gtk.StyleContext.add_provider_for_screen(
-            screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1
-        )
+        if _STYLE_PROVIDER is None or _STYLE_SCREEN is not screen:
+            _STYLE_PROVIDER = Gtk.CssProvider()
+            _STYLE_SCREEN = screen
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, _STYLE_PROVIDER, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1
+            )
+        _STYLE_PROVIDER.load_from_data(css.encode("utf-8"))
         return True
     except Exception as error:
         print(f"HyprDesk: could not apply Noctalia palette: {error}", file=__import__("sys").stderr)
         return False
+
+
+def watch_noctalia_theme(Gtk, Gdk, GLib, interval_ms: int = 1000) -> int:
+    """Reload the GTK palette when the Noctalia plugin updates its cache."""
+    try:
+        stat = _PALETTE_PATH.stat()
+        last_signature = (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        last_signature = None
+
+    def refresh_if_changed():
+        nonlocal last_signature
+        try:
+            stat = _PALETTE_PATH.stat()
+            signature = (stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            signature = None
+        if signature != last_signature:
+            last_signature = signature
+            apply_noctalia_theme(Gtk, Gdk)
+        return True
+
+    return GLib.timeout_add(interval_ms, refresh_if_changed)

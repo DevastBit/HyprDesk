@@ -2558,7 +2558,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._previous = None
             self._last_time = time.monotonic()
             self._process_rates = {}
-            self._history = {"cpu": [], "memory": [], "gpu": []}
+            self._history = {"cpu": [], "memory": [], "gpu": [], "temperature": [], "network": []}
+            self._metric_charts = {}
 
             top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             heading = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
@@ -2625,6 +2626,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._build_apps(Gtk)
             self._build_processes(Gtk)
             self._build_hardware(Gtk)
+            self._build_thermals(Gtk)
 
             self.status = Gtk.Label(label="Live sampling every 2 seconds · user-owned processes only")
             self.status.set_xalign(0)
@@ -2645,6 +2647,37 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.overview_text.set_xalign(0)
             self.overview_text.set_line_wrap(True)
             page.pack_start(self.overview_text, False, False, 0)
+            self.chart_details = Gtk.Label(label="Select a chart to inspect detailed telemetry.")
+            self.chart_details.set_xalign(0)
+            self.chart_details.set_line_wrap(True)
+            self.chart_details.set_selectable(True)
+            page.pack_start(self.chart_details, False, False, 0)
+            chart_grid = Gtk.Grid()
+            chart_grid.set_column_spacing(8)
+            chart_grid.set_row_spacing(8)
+            for index, (key, title_text) in enumerate((("cpu","CPU LOAD"),("memory","MEMORY"),("gpu","GPU LOAD"),("temperature","GPU TEMPERATURE"),("network","NETWORK RX"))):
+                tile = Gtk.EventBox()
+                tile.set_visible_window(True)
+                tile.get_style_context().add_class("hd-card")
+                tile.connect("button-release-event", lambda _w, _e, metric=key: self._show_metric_detail(metric))
+                tile_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                tile_box.set_border_width(8)
+                label = Gtk.Label(label=title_text)
+                label.set_xalign(0)
+                label.get_style_context().add_class("hd-muted")
+                value = Gtk.Label(label="—")
+                value.set_xalign(0)
+                value.get_style_context().add_class("hd-metric")
+                drawing = Gtk.DrawingArea()
+                drawing.set_size_request(130, 58)
+                drawing.connect("draw", self._draw_chart, key)
+                tile_box.pack_start(label, False, False, 0)
+                tile_box.pack_start(value, False, False, 0)
+                tile_box.pack_start(drawing, True, True, 0)
+                tile.add(tile_box)
+                chart_grid.attach(tile, index % 3, index // 3, 1, 1)
+                self._metric_charts[key] = {"drawing":drawing,"value":value}
+            page.pack_start(chart_grid, False, False, 0)
             self.activity_history = Gtk.Label(label="Recent activity\nCPU  ·  waiting for samples\nRAM  ·  waiting for samples\nGPU  ·  waiting for samples")
             self.activity_history.set_xalign(0)
             self.activity_history.set_yalign(0)
@@ -2686,7 +2719,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             note.set_xalign(0)
             note.get_style_context().add_class("hd-muted")
             page.pack_start(note, False, False, 0)
-            self.app_store, self.app_tree = self._make_tree(Gtk, [
+            self.app_store = Gtk.TreeStore(int, str, str, float, float, str, str, int, int, int, int)\n            self.app_tree = Gtk.TreeView(model=self.app_store)\n            for label, index, width in [
                 ("Application", 2, 210), ("CPU %", 3, 85), ("Memory", 4, 100),
                 ("Processes", 5, 90), ("Disk read", 7, 95), ("Disk write", 8, 100),
             ], icon_column=True)

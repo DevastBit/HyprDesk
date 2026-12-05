@@ -45,7 +45,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
         ("diagnostics", "Diagnostics", "utilities-system-monitor-symbolic", "Hyprland health, configuration errors and system report"),
-        ("system-monitor", "System Monitor", "utilities-system-monitor-symbolic", "Resource overview and user process manager"),
+        ("system-monitor", "Activity Center", "utilities-system-monitor-symbolic", "Live performance, application and hardware intelligence"),
     ]
 
     class SettingsWindow(Gtk.Window):

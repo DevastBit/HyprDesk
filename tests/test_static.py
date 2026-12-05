@@ -335,7 +335,7 @@ assert "def collect_diagnostics()" in diagnostics_source
 assert "Configuration errors" in diagnostics_source
 assert "Copy report" in embedded_pages_source
 assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
-assert 'choices=("overview", "hyprland", "input", "modules", "keybinds", "windows", "rules", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
+assert 'choices=("overview", "hyprland", "input", "modules", "keybinds", "windows", "rules", "startup", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
 print("Diagnostics page and report export checks passed.")
 
 hyprland_config_source = Path("core/hyprland_config.py").read_text()
@@ -393,3 +393,14 @@ assert '("rules", "Window Rules"' in settings_source
 assert "window rules" in settings_source.casefold()
 assert "Gtk.Dialog" not in embedded_pages_source.split("def create_window_rules_page", 1)[1]
 print("Embedded Window Rules manager checks passed.")
+
+
+startup_source = Path("core/startup_apps.py").read_text()
+assert "def list_startup_apps()" in startup_source
+assert "def add_startup_app(" in startup_source
+assert "def set_startup_enabled(" in startup_source
+assert "def remove_startup_app(" in startup_source
+assert "create_startup_apps_page" in embedded_pages_source
+assert '("startup", "Startup Applications"' in settings_source
+assert "SYSTEM_DIRS" in startup_source and "USER_DIR" in startup_source
+print("Startup Applications manager checks passed.")

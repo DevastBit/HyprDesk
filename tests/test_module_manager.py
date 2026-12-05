@@ -122,6 +122,12 @@ class ModuleManagerTests(unittest.TestCase):
         self.assertEqual(loaded["appearance"]["theme"], "dark")
         self.assertTrue(loaded["appearance"]["compact_mode"])
 
+    def test_global_settings_cannot_disable_floating_window_policy(self):
+        settings = load_global_settings()
+        settings["window"]["startup_mode"] = "tiled"
+        save_global_settings(settings)
+        self.assertEqual(load_global_settings()["window"]["startup_mode"], "floating")
+
     def test_module_settings_round_trip_and_schema_validation(self):
         self.manager.save_module_settings("sample", {
             "enabled_option": False,

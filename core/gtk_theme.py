@@ -120,9 +120,6 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         Gtk.StyleContext.add_provider_for_screen(
             screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
-        Gtk.Settings.get_default().set_property(
-            "gtk-application-prefer-dark-theme", bool(palette.get("dark", True))
-        )
         return True
     except Exception:
         return False

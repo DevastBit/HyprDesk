@@ -335,7 +335,7 @@ assert "def collect_diagnostics()" in diagnostics_source
 assert "Configuration errors" in diagnostics_source
 assert "Copy report" in embedded_pages_source
 assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
-assert 'choices=("overview", "hyprland", "input", "modules", "keybinds", "windows", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
+assert 'choices=("overview", "hyprland", "input", "modules", "keybinds", "windows", "rules", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
 print("Diagnostics page and report export checks passed.")
 
 hyprland_config_source = Path("core/hyprland_config.py").read_text()

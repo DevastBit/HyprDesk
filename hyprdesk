@@ -28,12 +28,13 @@ def parser() -> argparse.ArgumentParser:
     sub = cli.add_subparsers(dest="command", required=True)
     sub.add_parser("install", help="Install the manager and default modules.")
     settings = sub.add_parser("settings", help="Open the graphical settings window.")
-    settings.add_argument("--page", choices=("overview", "hyprland", "input", "device-profiles", "modules", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics"), default="overview")
+    settings.add_argument("--page", choices=("overview", "hyprland", "displays", "input", "device-profiles", "modules", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics"), default="overview")
     sub.add_parser("keybinds", help="Open the visual Hyprland keybind editor.")
     sub.add_parser("windows", help="Open the visual window and workspace manager.")
     sub.add_parser("utilities", help="Open clipboard and screenshot utilities.")
     sub.add_parser("services", help="Open the systemd user services manager.")
     sub.add_parser("device-profiles", help="Open per-device input settings.")
+    sub.add_parser("displays", help="Open display configuration and preview.")
     sub.add_parser("workspace-rules", help="Open the visual workspace rules editor.")
     theme = sub.add_parser("theme", help="Integrate GTK tools with the active Noctalia palette.")
     theme_actions = theme.add_subparsers(dest="theme_action", required=True)
@@ -190,6 +191,9 @@ def main() -> int:
         if args.command == "device-profiles":
             from settings_gui import main as gui_main
             return gui_main(ROOT, initial_page="device-profiles")
+        if args.command == "displays":
+            from settings_gui import main as gui_main
+            return gui_main(ROOT, initial_page="displays")
         if args.command == "workspace-rules":
             from settings_gui import main as gui_main
             return gui_main(ROOT, initial_page="workspace-rules")

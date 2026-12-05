@@ -171,6 +171,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.build_tool_page("windows", "Window & Workspace Manager",
                 "Control windows, workspaces and runtime layouts from one place.",
                 "windows", "Open Window Manager", "Includes focus, move, float, maximize, pin, minimize/restore and workspace tools.")
+            self.build_tool_page("rules", "Window Rules",
+                "Create per-application window behavior without editing Lua by hand.",
+                "rules", "Manage Window Rules", "Match windows by class, title or tag and apply layout, opacity, workspace and visual effects.")
             self.build_tool_page("utilities", "Desktop Utilities",
                 "Useful Wayland tools without a resident background service.",
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")

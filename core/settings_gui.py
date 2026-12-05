@@ -32,6 +32,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("input", "Input", "input-mouse-symbolic", "Keyboard repeat, pointer and touchpad settings"),
         ("device-profiles", "Device Profiles", "input-keyboard-symbolic", "Per-keyboard and per-mouse input overrides"),
         ("modules", "Modules", "view-list-symbolic", "Install, enable and configure HyprDesk modules"),
+        ("switcher", "App Switcher", "preferences-system-windows", "Alt+Tab switcher activation, behavior and shortcuts"),
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
         ("rules", "Window Rules", "applications-system-symbolic", "Per-application window behavior and matching rules"),
@@ -106,6 +107,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "input": "keyboard mouse pointer touchpad sensitivity acceleration repeat scroll gestures swipe",
                 "device-profiles": "per device profiles keyboard mouse sensitivity acceleration natural scroll enabled keybinds left handed",
                 "modules": "plugins tools install enable disable configure",
+                "switcher": "alt tab app switcher window switcher thumbnails timeout maximize restore shortcut enable disable",
                 "keybinds": "keyboard shortcuts hotkeys bindings visual editor",
                 "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
                 "rules": "window rules application class title regex floating workspace monitor opacity blur shadow rounding",
@@ -183,6 +185,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "Configure separate settings for individual connected keyboards and pointing devices.",
                 "device-profiles", "Manage Device Profiles", "Per-device sensitivity, acceleration, natural scrolling, enabled state and keybind handling.")
             self.build_modules()
+            self.build_switcher()
             self.build_tool_page("keybinds", "Visual Keybind Manager",
                 "Inspect, add, edit and safely override Hyprland shortcuts.",
                 "keybinds", "Open Keybind Manager", "The editor shows live Hyprland bindings and keeps managed changes reversible.")
@@ -261,6 +264,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Windows & Workspaces", "Arrange your desktop", "windows", "view-fullscreen-symbolic"),
                 ("Desktop Tools", "Clipboard and screenshots", "utilities", "applications-utilities-symbolic"),
                 ("Manage Modules", "Enable and configure tools", "modules", "view-list-symbolic"),
+                ("App Switcher", "Alt+Tab behavior and activation", "switcher", "preferences-system-windows"),
                 ("Input & Gestures", "Keyboard, mouse and touchpad", "input", "input-mouse-symbolic"),
                 ("Device Profiles", "Per-device input settings", "device-profiles", "input-keyboard-symbolic"),
                 ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
@@ -349,6 +353,115 @@ def main(root: Path, initial_page: str = "overview") -> int:
                     self.module_list.add(row)
             self.update_overview()
             self.show_all()
+
+        def build_switcher(self):
+            page = self.page_box()
+            page.pack_start(self.card(
+                "Alt+Tab Window Switcher",
+                "Manage the HyprDesk integration with Noctalia's native thumbnail switcher. The switcher remains native; HyprDesk controls activation and the maximize/restore behavior.",
+                "preferences-system-windows",
+            ), False, False, 0)
+            try:
+                status = manager.status().get("window-zoom")
+                schema = manager.module_schema("window-zoom")
+                values = manager.load_module_settings("window-zoom")
+            except ModuleError as error:
+                page.pack_start(self.card("Switcher module unavailable", str(error)), False, False, 0)
+                self.stack.add_named(page, "switcher")
+                return
+
+            enabled_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            enabled_text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            enabled_title = Gtk.Label(label="Enable Alt+Tab integration")
+            enabled_title.set_xalign(0)
+            enabled_title.get_style_context().add_class("hd-section")
+            enabled_hint = Gtk.Label(label="Installs or removes only the managed Hyprland Lua import; your Noctalia switcher remains untouched.")
+            enabled_hint.set_xalign(0)
+            enabled_hint.set_line_wrap(True)
+            enabled_hint.get_style_context().add_class("hd-muted")
+            enabled_text.pack_start(enabled_title, False, False, 0)
+            enabled_text.pack_start(enabled_hint, False, False, 0)
+            enabled_row.pack_start(enabled_text, True, True, 0)
+            self.switcher_toggle = Gtk.Switch()
+            self.switcher_toggle.set_active(bool(status and status["enabled"]))
+            self.switcher_toggle.connect("notify::active", self.toggle_module, "window-zoom")
+            enabled_row.pack_end(self.switcher_toggle, False, False, 0)
+            page.pack_start(enabled_row, False, False, 8)
+
+            section = Gtk.Label(label="Behavior")
+            section.set_xalign(0)
+            section.get_style_context().add_class("hd-section")
+            page.pack_start(section, False, False, 4)
+            form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            controls = {}
+            for item in schema:
+                key = item["key"]
+                label = Gtk.Label(label=item.get("label", key.replace("_", " ").title()))
+                label.set_xalign(0)
+                form.pack_start(label, False, False, 0)
+                kind = item["type"]
+                if kind == "boolean":
+                    control = Gtk.CheckButton()
+                    control.set_active(bool(values[key]))
+                elif kind == "integer":
+                    lower, upper = int(item.get("min", 0)), int(item.get("max", 100))
+                    step = int(item.get("step", 1))
+                    adjustment = Gtk.Adjustment(
+                        value=int(values[key]), lower=lower, upper=upper,
+                        step_increment=step, page_increment=step * 10,
+                    )
+                    control = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=0)
+                elif kind == "choice":
+                    control = Gtk.ComboBoxText()
+                    for choice in item.get("choices", []):
+                        control.append(str(choice), str(choice).replace("_", " ").title())
+                    control.set_active_id(str(values[key]))
+                elif kind == "string":
+                    control = Gtk.Entry()
+                    control.set_text(str(values[key]))
+                else:
+                    continue
+                controls[key] = control
+                form.pack_start(control, False, False, 0)
+                if item.get("description"):
+                    hint = Gtk.Label(label=item["description"])
+                    hint.set_xalign(0)
+                    hint.set_line_wrap(True)
+                    hint.get_style_context().add_class("hd-muted")
+                    form.pack_start(hint, False, False, 0)
+            page.pack_start(form, False, False, 0)
+
+            note = self.card(
+                "Thumbnail appearance",
+                "Thumbnail size, grid layout, card styling and the native switcher's own selection behavior are controlled by Noctalia. HyprDesk deliberately does not duplicate or override those shell settings.",
+                "view-grid-symbolic",
+            )
+            page.pack_start(note, False, False, 0)
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            save = Gtk.Button(label="Save switcher settings")
+            save.get_style_context().add_class("suggested-action")
+            def save_switcher(_button):
+                try:
+                    updated = {}
+                    for item in schema:
+                        key = item["key"]
+                        control = controls[key]
+                        if item["type"] == "boolean":
+                            updated[key] = control.get_active()
+                        elif item["type"] == "integer":
+                            updated[key] = control.get_value_as_int()
+                        elif item["type"] == "choice":
+                            updated[key] = control.get_active_id()
+                        elif item["type"] == "string":
+                            updated[key] = control.get_text()
+                    manager.update_module_settings("window-zoom", updated)
+                    self.show_info("Switcher settings saved", "The managed Alt+Tab integration has been updated.")
+                except (ModuleError, ValueError) as error:
+                    self.show_error("Could not save switcher settings", error)
+            save.connect("clicked", save_switcher)
+            actions.pack_end(save, False, False, 0)
+            page.pack_start(actions, False, False, 0)
+            self.stack.add_named(page, "switcher")
 
         def build_tool_page(self, page_id, title, description, command, button_label, detail):
             page = self.page_box()

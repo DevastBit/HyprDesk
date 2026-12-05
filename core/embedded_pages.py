@@ -1372,6 +1372,40 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
             grid.attach(self.controls["input.touchpad.disable_while_typing"], 0, 4, 2, 1)
             grid.attach(self.controls["input.touchpad.tap_to_click"], 2, 4, 2, 1)
 
+            gesture_heading = Gtk.Label(label="Workspace gestures")
+            gesture_heading.set_xalign(0)
+            gesture_heading.get_style_context().add_class("hd-section")
+            grid.attach(gesture_heading, 0, 5, 4, 1)
+            gesture_specs = (
+                ("gestures.workspace_swipe_distance", "Swipe distance", 0, 2000, 10, 0),
+                ("gestures.workspace_swipe_cancel_ratio", "Swipe cancel ratio", 0, 1, 0.05, 2),
+                ("gestures.workspace_swipe_min_speed_to_force", "Minimum force speed", 0, 200, 1, 0),
+            )
+            for index, (key, label_text, lower, upper, step, digits) in enumerate(gesture_specs):
+                label = Gtk.Label(label=label_text)
+                label.set_xalign(0)
+                adjustment = Gtk.Adjustment(
+                    value=0, lower=lower, upper=upper,
+                    step_increment=step, page_increment=step * 5,
+                )
+                control = Gtk.SpinButton(adjustment=adjustment, climb_rate=step, digits=digits)
+                control.set_numeric(True)
+                self.controls[key] = control
+                row = 6 + index // 2
+                column = (index % 2) * 2
+                grid.attach(label, column, row, 1, 1)
+                grid.attach(control, column + 1, row, 1, 1)
+
+            gesture_flags = (
+                ("gestures.workspace_swipe_invert", "Invert workspace swipe direction"),
+                ("gestures.workspace_swipe_forever", "Allow swiping beyond adjacent workspaces"),
+                ("gestures.workspace_swipe_create_new", "Create a workspace at the end of the swipe sequence"),
+            )
+            for index, (key, label_text) in enumerate(gesture_flags):
+                control = Gtk.CheckButton(label=label_text)
+                self.controls[key] = control
+                grid.attach(control, 0, 8 + index, 4, 1)
+
             scroll = Gtk.ScrolledWindow()
             scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             scroll.add(grid)

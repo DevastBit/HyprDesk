@@ -439,3 +439,18 @@ assert '("workspace-rules", "Workspace Rules"' in settings_source
 assert 'sub.add_parser("workspace-rules"' in cli_source
 assert 'gui_main(ROOT, initial_page="workspace-rules")' in cli_source
 print("Workspace rules editor checks passed.")
+
+
+device_backend = Path("core/device_settings.py").read_text()
+device_gui = Path("core/embedded_pages.py").read_text()
+settings_source = Path("core/settings_gui.py").read_text()
+cli_source = Path("hyprdesk").read_text()
+assert "def save_device_settings" in device_backend
+assert "hl.device({" in device_backend
+assert "list_input_devices()" in device_backend
+assert "def create_device_settings_page" in device_gui
+assert 'self.build_tool_page("device-profiles"' in settings_source
+assert '("device-profiles", "Device Profiles"' in settings_source
+assert 'sub.add_parser("device-profiles"' in cli_source
+assert 'gui_main(ROOT, initial_page="device-profiles")' in cli_source
+print("Per-device input profile checks passed.")

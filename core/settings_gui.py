@@ -246,6 +246,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
                 ("Startup Applications", "Manage apps launched at login", "startup", "application-x-executable-symbolic"),
+                ("User Services", "Control systemd user services", "services", "preferences-system-services-symbolic"),
             ]
             for index, (title, detail, target, icon) in enumerate(quick):
                 button = Gtk.Button()
@@ -348,11 +349,14 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "startup":
                 from embedded_pages import create_startup_apps_page
                 embedded = create_startup_apps_page(Gtk, Gdk, GLib)
+            elif command == "services":
+                from embedded_pages import create_user_services_page
+                embedded = create_user_services_page(Gtk, Gdk, GLib)
             else:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
-            if page_id in ("keybinds", "windows", "rules"):
+            if page_id in ("keybinds", "windows", "rules", "services"):
                 GLib.idle_add(embedded.refresh)
             elif page_id == "utilities":
                 GLib.idle_add(embedded.read_clipboard)

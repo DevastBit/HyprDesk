@@ -188,7 +188,7 @@ def _gpu(root: Path = SYS/"class/drm") -> list[dict[str, Any]]:
             value=number(device/filename)
             if value is not None: item[key]=round(value/1024**2)
         for filename,key in (("pp_dpm_sclk","sclk_mhz"),("pp_dpm_mclk","mclk_mhz")):
-            match=re.search(r"\\*\\s*([0-9]+)Mhz",_read(device/filename))
+            match=re.search(r"\*\s*([0-9]+)Mhz",_read(device/filename))
             if match: item[key]=int(match.group(1))
         if len(item)>2: result.append(item)
     return result

@@ -52,6 +52,7 @@ def main(root: Path) -> int:
             self.set_default_size(1120, 740)
             self.set_position(Gtk.WindowPosition.CENTER)
             self.connect("destroy", Gtk.main_quit)
+            self.connect("map-event", self.schedule_startup_window_mode)
 
             root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
             root_box.get_style_context().add_class("hd-root")
@@ -428,6 +429,38 @@ def main(root: Path) -> int:
                     self.show_error("Could not save module settings", error)
             dialog.destroy()
 
+        def schedule_startup_window_mode(self, _window, _event):
+            # One delayed application after map; this is not a polling loop.
+            GLib.timeout_add(150, self.apply_startup_window_mode)
+            return False
+
+        def apply_startup_window_mode(self):
+            try:
+                settings = load_global_settings()
+                mode = settings["window"]["startup_mode"]
+                result = subprocess.run(
+                    ["hyprctl", "-j", "clients"],
+                    check=True, capture_output=True, text=True, timeout=2,
+                )
+                import json
+                clients = json.loads(result.stdout)
+                client = next(
+                    (item for item in clients
+                     if item.get("title") == "HyprDesk"
+                     or item.get("initialTitle") == "HyprDesk"),
+                    None,
+                )
+                if client and client.get("address"):
+                    dispatcher = "setfloating" if mode == "floating" else "settiled"
+                    subprocess.run(
+                        ["hyprctl", "dispatch", dispatcher,
+                         f"address:{client['address']}"],
+                        check=True, capture_output=True, text=True, timeout=2,
+                    )
+            except (ModuleError, OSError, subprocess.SubprocessError, ValueError, KeyError):
+                pass
+            return False
+
         def open_preferences(self, _button):
             try:
                 settings = load_global_settings()
@@ -470,6 +503,21 @@ def main(root: Path) -> int:
             restore = Gtk.CheckButton(label="Restore managed changes when removing modules")
             restore.set_active(settings["behavior"]["restore_previous_state_on_uninstall"])
             area.pack_start(restore, False, False, 0)
+            window_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            window_label = Gtk.Label(label="Window mode when opening HyprDesk")
+            window_label.set_xalign(0)
+            window_row.pack_start(window_label, True, True, 0)
+            window_mode = Gtk.ComboBoxText()
+            window_mode.append("floating", "Floating (default)")
+            window_mode.append("tiled", "Tiled")
+            window_mode.set_active_id(settings["window"]["startup_mode"])
+            window_row.pack_end(window_mode, False, False, 0)
+            area.pack_start(window_row, False, False, 0)
+            window_hint = Gtk.Label(label="Floating opens HyprDesk as a movable, resizable window. Tiled lets Hyprland place it in the current layout.")
+            window_hint.set_xalign(0)
+            window_hint.set_line_wrap(True)
+            window_hint.get_style_context().add_class("hd-muted")
+            area.pack_start(window_hint, False, False, 0)
             background = Gtk.CheckButton(label="Allow optional background services")
             background.set_active(settings["performance"]["start_background_services"])
             area.pack_start(background, False, False, 0)
@@ -486,6 +534,7 @@ def main(root: Path) -> int:
                 settings["behavior"]["confirm_module_changes"] = confirm.get_active()
                 settings["behavior"]["restore_previous_state_on_uninstall"] = restore.get_active()
                 settings["performance"]["start_background_services"] = background.get_active()
+                settings["window"]["startup_mode"] = window_mode.get_active_id() or "floating"
                 try:
                     save_global_settings(settings)
                 except ModuleError as error:

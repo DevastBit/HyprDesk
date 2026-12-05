@@ -7,7 +7,7 @@ from visual_keybinds import (
 )
 from window_workspace import (
     adjust_split_ratio, close_window, create_workspace, current_layout,
-    focus_window, focus_workspace, list_monitors, list_windows, list_workspaces,
+    focus_monitor, focus_window, focus_workspace, list_monitors, list_windows, list_workspaces,
     minimize_window, restore_all_minimized, restore_window, set_layout,
     move_window, move_workspace_to_monitor, rename_workspace,
     toggle_floating, toggle_fullscreen, toggle_pin,
@@ -503,6 +503,7 @@ def create_window_page(Gtk, Gdk, GLib):
             self.set_border_width(12)
             self.windows: list[dict] = []
             self.workspaces: list[dict] = []
+            self.monitors: list[dict] = []
 
             root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
             self.pack_start(root, True, True, 0)
@@ -623,6 +624,40 @@ def create_window_page(Gtk, Gdk, GLib):
             layout_page.pack_start(split_buttons, False, False, 0)
             self.notebook.append_page(layout_page, Gtk.Label(label="Layout"))
 
+            display_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            display_page.set_border_width(12)
+            display_intro = Gtk.Label(label="Connected displays · live data from Hyprland")
+            display_intro.set_xalign(0)
+            display_page.pack_start(display_intro, False, False, 0)
+            self.monitor_store = Gtk.ListStore(str, str, str, str, str, str, str)
+            self.monitor_tree = Gtk.TreeView(model=self.monitor_store)
+            for title, index, width in (
+                ("Output", 0, 120), ("Display", 1, 220), ("Resolution", 2, 150),
+                ("Refresh", 3, 100), ("Scale", 4, 80), ("Position", 5, 110),
+                ("State", 6, 100),
+            ):
+                renderer = Gtk.CellRendererText()
+                column = Gtk.TreeViewColumn(title, renderer, text=index)
+                column.set_resizable(True)
+                column.set_min_width(width)
+                self.monitor_tree.append_column(column)
+            self.monitor_tree.get_selection().set_mode(Gtk.SelectionMode.SINGLE)
+            self.monitor_tree.connect("row-activated", lambda *_: self.focus_selected_monitor())
+            display_scroll = Gtk.ScrolledWindow()
+            display_scroll.add(self.monitor_tree)
+            display_page.pack_start(display_scroll, True, True, 0)
+            display_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            focus_monitor_button = Gtk.Button(label="Focus selected monitor")
+            focus_monitor_button.connect("clicked", lambda *_: self.focus_selected_monitor())
+            display_actions.pack_start(focus_monitor_button, False, False, 0)
+            display_page.pack_start(display_actions, False, False, 0)
+            self.monitor_details = Gtk.Label(label="Select a display to inspect available modes and details.")
+            self.monitor_details.set_xalign(0)
+            self.monitor_details.set_line_wrap(True)
+            display_page.pack_start(self.monitor_details, False, False, 0)
+            self.monitor_tree.get_selection().connect("changed", self.on_monitor_selected)
+            self.notebook.append_page(display_page, Gtk.Label(label="Displays"))
+
             footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             self.status = Gtk.Label(label="Live data is read from Hyprland when refreshed.")
             self.status.set_xalign(0)
@@ -651,6 +686,17 @@ def create_window_page(Gtk, Gdk, GLib):
             try:
                 self.windows = list_windows()
                 self.workspaces = list_workspaces()
+                self.monitors = list_monitors()
+                self.monitor_store.clear()
+                for monitor in self.monitors:
+                    resolution = f"{monitor['width']} × {monitor['height']}" if monitor["width"] and monitor["height"] else "Unknown"
+                    display_name = " ".join(part for part in (monitor["make"], monitor["model"]) if part) or monitor["description"]
+                    state = "Focused" if monitor["focused"] else ("Disabled" if monitor["disabled"] else "Connected")
+                    self.monitor_store.append([
+                        monitor["name"], display_name, resolution,
+                        f"{monitor['refresh_rate']:.2f} Hz", f"{monitor['scale']:g}×",
+                        f"{monitor['x']}, {monitor['y']}", state,
+                    ])
                 self.window_store.clear()
                 for item in self.windows:
                     state = ", ".join(name for name, enabled in (
@@ -694,6 +740,30 @@ def create_window_page(Gtk, Gdk, GLib):
                 self.layout_status.set_text(f"Current layout: {current_layout()}")
             except ModuleError as error:
                 self.status.set_text(str(error))
+
+        def selected_monitor(self):
+            model, iterator = self.monitor_tree.get_selection().get_selected()
+            if iterator is None:
+                return None
+            name = model.get_value(iterator, 0)
+            return next((item for item in self.monitors if item["name"] == name), None)
+
+        def on_monitor_selected(self, _selection):
+            item = self.selected_monitor()
+            if not item:
+                return
+            modes = ", ".join(item["available_modes"][:12]) or "Not reported"
+            self.monitor_details.set_text(
+                f"{item['name']} · {item['make']} {item['model']} · "
+                f"{item['width']}×{item['height']} @ {item['refresh_rate']:.2f} Hz · "
+                f"Scale {item['scale']:g} · Position {item['x']},{item['y']} · "
+                f"Transform {item['transform']}\nAvailable modes: {modes}"
+            )
+
+        def focus_selected_monitor(self):
+            item = self.selected_monitor()
+            if item:
+                self.run_action(lambda: focus_monitor(item["name"]))
 
         def selected_window(self):
             model, iterator = self.window_tree.get_selection().get_selected()

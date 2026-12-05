@@ -498,7 +498,7 @@ def create_keybind_page(Gtk, Gdk, GLib):
 
 
 def create_window_page(Gtk, Gdk, GLib):
-    class PageWorkspaceWindow(Gtk.Box):
+    class WindowWorkspacePage(Gtk.Box):
         def __init__(self):
             super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
             self.set_border_width(12)

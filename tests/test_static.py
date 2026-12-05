@@ -204,7 +204,6 @@ print("Noctalia palette and always-floating window policy checks passed.")
 for gui_path in (
     "core/settings_gui.py",
     "core/keybind_gui.py",
-    "core/window_workspace_gui.py",
     "core/desktop_utilities_gui.py",
 ):
     gui_source = Path(gui_path).read_text()

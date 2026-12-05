@@ -28,7 +28,7 @@ def parser() -> argparse.ArgumentParser:
     sub = cli.add_subparsers(dest="command", required=True)
     sub.add_parser("install", help="Install the manager and default modules.")
     settings = sub.add_parser("settings", help="Open the graphical settings window.")
-    settings.add_argument("--page", choices=("overview", "hyprland", "modules", "keybinds", "windows", "utilities", "appearance", "preferences", "diagnostics"), default="overview")
+    settings.add_argument("--page", choices=("overview", "hyprland", "input", "modules", "keybinds", "windows", "utilities", "appearance", "preferences", "diagnostics"), default="overview")
     sub.add_parser("keybinds", help="Open the visual Hyprland keybind editor.")
     sub.add_parser("windows", help="Open the visual window and workspace manager.")
     sub.add_parser("utilities", help="Open clipboard and screenshot utilities.")

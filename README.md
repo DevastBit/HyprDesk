@@ -101,6 +101,10 @@ The module's visual settings page currently provides switcher timeout, maximize 
 
 Requirements: Hyprland 0.57.x with Lua configuration support, Noctalia IPC, `python3`, `hyprctl` and `noctalia`.
 
+### Audio & Network
+
+Audio and connectivity controls are available as an embedded page in the main control center. It can set the default PipeWire output volume and mute state through `wpctl`, toggle Wi-Fi through NetworkManager (`nmcli`), and power Bluetooth through BlueZ (`bluetoothctl`). The page detects missing optional tools and reports that subsystem unavailable rather than installing services or changing system configuration. Open it with `hyprdesk settings --page audio-network`.
+
 ### App Switcher
 
 The Noctalia-native Alt+Tab thumbnail switcher integration has its own page in the main HyprDesk control center (`hyprdesk settings --page switcher` or `hyprdesk switcher`). From this page you can enable/disable the managed Hyprland integration and configure its supported behavior: switcher timeout, maximize-on-selection and restore shortcut. Thumbnail layout, card appearance and native selection behavior remain owned by Noctalia to avoid competing settings.

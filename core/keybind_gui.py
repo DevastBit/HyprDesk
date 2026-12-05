@@ -23,9 +23,10 @@ def main() -> int:
         print("Visual Keybind Manager requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         return 2
 
-    from gtk_theme import apply_noctalia_theme
+    from gtk_theme import apply_noctalia_theme, watch_noctalia_theme
 
     apply_noctalia_theme(Gtk, Gdk)
+    watch_noctalia_theme(Gtk, Gdk, GLib)
     from window_policy import install_floating_policy
     install_floating_policy(Gtk, GLib)
 

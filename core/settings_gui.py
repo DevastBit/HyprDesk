@@ -307,7 +307,7 @@ def main(root: Path) -> int:
         def build_preferences(self):
             page = self.page_box()
             page.pack_start(self.card("General preferences",
-                "Control HyprDesk appearance, confirmation prompts, rollback behavior and optional background services.",
+                "Control compact layout, module confirmation prompts and restoration behavior when removing modules.",
                 "emblem-system-symbolic"), False, False, 0)
             button = Gtk.Button(label="Open Preferences")
             button.set_halign(Gtk.Align.START)

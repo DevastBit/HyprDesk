@@ -541,5 +541,11 @@ assert 'nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)' i
 assert 'self.page_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)' in settings_gui_source
 assert 'self.page_scroll.add(self.stack)' in settings_gui_source
 assert "window#hyprdesk-settings" in gtk_theme_source
-assert "border-radius: 0" in gtk_theme_source
+assert "border-radius: 16px" in gtk_theme_source
+assert ".hd-window-controls .hd-close" in gtk_theme_source
+assert ".hd-window-controls .hd-minimize" in gtk_theme_source
+assert ".hd-window-controls .hd-zoom" in gtk_theme_source
+assert 'window_controls.get_style_context().add_class("hd-window-controls")' in settings_gui_source
+assert 'self.iconify()' in settings_gui_source
+assert 'self.maximize()' in settings_gui_source
 print("Centered responsive window and independent scroll areas checks passed.")

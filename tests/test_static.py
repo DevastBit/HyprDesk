@@ -401,6 +401,8 @@ assert "def add_startup_app(" in startup_source
 assert "def set_startup_enabled(" in startup_source
 assert "def remove_startup_app(" in startup_source
 assert "create_startup_apps_page" in embedded_pages_source
+assert 'self.build_tool_page("startup", "Startup Applications"' in settings_source
+assert 'self.build_tool_page("rules", "Window Rules"' in settings_source
 assert '("startup", "Startup Applications"' in settings_source
 assert "SYSTEM_DIRS" in startup_source and "USER_DIR" in startup_source
 print("Startup Applications manager checks passed.")

@@ -11,47 +11,82 @@ _CACHE_HOME = Path(
 ).expanduser()
 _PALETTE_PATH = _CACHE_HOME / "hyprdesk" / "noctalia-palette.json"
 
+# These are Noctalia's public ColorRole names. The shell plugin supplies the
+# resolved values; the defaults below only keep controls legible before the
+# first successful synchronization.
+_REQUIRED_ROLES = (
+    "surface", "on_surface", "on_surface_variant", "surface_container",
+    "primary", "on_primary", "outline_variant", "hover", "on_hover", "error",
+)
+_OPTIONAL_ROLES = (
+    "surface_container_low", "surface_container_high", "surface_container_highest",
+    "primary_container", "on_primary_container",
+    "secondary", "on_secondary", "secondary_container", "on_secondary_container",
+    "tertiary", "on_tertiary", "tertiary_container", "on_tertiary_container",
+    "on_error", "error_container", "on_error_container", "shadow", "scrim",
+)
+_FALLBACKS = {
+    "surface_container_low": "surface",
+    "surface_container_high": "surface_container",
+    "surface_container_highest": "surface_container_high",
+    "primary_container": "primary",
+    "on_primary_container": "on_primary",
+    "secondary": "primary",
+    "on_secondary": "on_primary",
+    "secondary_container": "surface_container_high",
+    "on_secondary_container": "on_surface",
+    "tertiary": "primary",
+    "on_tertiary": "on_primary",
+    "tertiary_container": "surface_container_high",
+    "on_tertiary_container": "on_surface",
+    "on_error": "on_primary",
+    "error_container": "error",
+    "on_error_container": "on_primary",
+    "shadow": "surface",
+    "scrim": "surface",
+}
+_DEFAULT_PALETTE = {
+    "surface": "#202127",
+    "on_surface": "#e6e1e9",
+    "on_surface_variant": "#c8c3cc",
+    "surface_container": "#2b2930",
+    "primary": "#d0bcff",
+    "on_primary": "#381e72",
+    "outline_variant": "#49454f",
+    "hover": "#403b49",
+    "on_hover": "#f1eaff",
+    "error": "#f2b8b5",
+    "dark": True,
+}
+
+
+def _normalize_palette(data: dict) -> dict:
+    palette = {}
+    for role in _REQUIRED_ROLES:
+        value = data.get(role)
+        if not isinstance(value, str) or not _COLOR_RE.fullmatch(value):
+            raise ValueError(f"Invalid or missing Noctalia color role: {role}")
+        palette[role] = value
+
+    for role in _OPTIONAL_ROLES:
+        value = data.get(role)
+        if not isinstance(value, str) or not _COLOR_RE.fullmatch(value):
+            fallback_role = _FALLBACKS[role]
+            value = palette.get(fallback_role, _DEFAULT_PALETTE.get(fallback_role))
+        palette[role] = value
+
+    palette["dark"] = bool(data.get("dark", True))
+    return palette
+
 
 def save_noctalia_palette(payload: str) -> Path:
     try:
         data = json.loads(payload)
     except json.JSONDecodeError as error:
         raise ValueError(f"Invalid Noctalia palette JSON: {error}") from error
-
     if not isinstance(data, dict):
         raise ValueError("Noctalia palette must be a JSON object.")
-
-    required = (
-        "surface", "surface_container", "on_surface", "on_surface_variant",
-        "primary", "on_primary", "outline_variant", "hover", "on_hover", "error",
-    )
-    palette = {}
-    for role in required:
-        value = data.get(role)
-        if not isinstance(value, str) or not _COLOR_RE.fullmatch(value):
-            raise ValueError(f"Invalid or missing Noctalia color role: {role}")
-        palette[role] = value
-
-    optional_defaults = {
-        "surface_container_low": palette["surface"],
-        "surface_container_high": palette["surface_container"],
-        "surface_container_highest": palette["surface_container"],
-        "primary_container": palette["primary"],
-        "on_primary_container": palette["on_primary"],
-        "secondary": palette["primary"],
-        "on_secondary": palette["on_primary"],
-        "tertiary": palette["primary"],
-        "on_tertiary": palette["on_primary"],
-        "on_error": palette["on_primary"],
-        "error_container": palette["error"],
-        "on_error_container": palette["on_primary"],
-        "shadow": palette["surface"],
-    }
-    for role, fallback in optional_defaults.items():
-        value = data.get(role, fallback)
-        palette[role] = value if isinstance(value, str) and _COLOR_RE.fullmatch(value) else fallback
-
-    palette["dark"] = bool(data.get("dark", True))
+    palette = _normalize_palette(data)
     _PALETTE_PATH.parent.mkdir(parents=True, exist_ok=True)
     temporary = _PALETTE_PATH.with_suffix(".tmp")
     temporary.write_text(json.dumps(palette, indent=2) + "\n", encoding="utf-8")
@@ -62,163 +97,206 @@ def save_noctalia_palette(payload: str) -> Path:
 
 def load_noctalia_palette() -> dict | None:
     try:
-        palette = json.loads(_PALETTE_PATH.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        data = json.loads(_PALETTE_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return None
+        return _normalize_palette(data)
+    except (OSError, json.JSONDecodeError, ValueError):
         return None
-
-    roles = (
-        "surface", "surface_container", "on_surface", "on_surface_variant",
-        "primary", "on_primary", "outline_variant", "hover", "on_hover", "error",
-    )
-    if any(not isinstance(palette.get(role), str) or not _COLOR_RE.fullmatch(palette[role]) for role in roles):
-        return None
-    optional_defaults = {
-        "surface_container_low": palette["surface"],
-        "surface_container_high": palette["surface_container"],
-        "surface_container_highest": palette["surface_container"],
-        "primary_container": palette["primary"],
-        "on_primary_container": palette["on_primary"],
-        "secondary": palette["primary"],
-        "on_secondary": palette["on_primary"],
-        "tertiary": palette["primary"],
-        "on_tertiary": palette["on_primary"],
-        "on_error": palette["on_primary"],
-        "error_container": palette["error"],
-        "on_error_container": palette["on_primary"],
-        "shadow": palette["surface"],
-    }
-    for role, fallback in optional_defaults.items():
-        value = palette.get(role, fallback)
-        palette[role] = value if isinstance(value, str) and _COLOR_RE.fullmatch(value) else fallback
-    return palette
 
 
 def apply_noctalia_theme(Gtk, Gdk) -> bool:
     palette = load_noctalia_palette()
+    # Never let a missing bridge file expose GTK's white Adwaita list, menu,
+    # tree, or input surfaces. This emergency palette is replaced as soon as
+    # the Noctalia plugin sends its actual roles.
     if palette is None:
-        return False
+        palette = dict(_DEFAULT_PALETTE)
+        palette = _normalize_palette(palette)
 
     colors = dict(palette)
-    colors.setdefault("surface_container_low", palette["surface"])
-    colors.setdefault("surface_container_high", palette["surface_container"])
-    colors.setdefault("surface_container_highest", palette["surface_container"])
-    colors.setdefault("primary_container", palette["primary"])
-    colors.setdefault("on_primary_container", palette["on_primary"])
-    colors.setdefault("on_error", palette["on_primary"])
-    colors.setdefault("error_container", palette["error"])
-    colors.setdefault("on_error_container", palette["on_primary"])
-    colors.setdefault("shadow", palette["surface"])
     css = """
-    window, dialog {
+    /* Global surfaces and text */
+    window, dialog, messagedialog, assistant {
         background-color: %(surface)s;
         color: %(on_surface)s;
     }
-    * {
+    * { color: %(on_surface)s; }
+    .hd-root, .hd-content, .hd-page, stack, stack > * {
+        background-color: %(surface)s;
         color: %(on_surface)s;
     }
-    headerbar {
+    .hd-sidebar {
+        background-color: %(surface_container_low)s;
+        color: %(on_surface)s;
+        border-right: 1px solid %(outline_variant)s;
+    }
+    .hd-sidebar list, .hd-sidebar #hd-navigation {
+        background-color: %(surface_container_low)s;
+        color: %(on_surface)s;
+        border: 0;
+    }
+    .hd-sidebar list > row, .hd-sidebar #hd-navigation > row,
+    .hd-sidebar .hd-nav {
+        background-color: %(surface_container_low)s;
+        color: %(on_surface)s;
+        border: 0;
+        border-radius: 9px;
+        padding: 8px 10px;
+        margin: 2px 0;
+    }
+    .hd-sidebar list > row:hover, .hd-sidebar #hd-navigation > row:hover,
+    .hd-sidebar .hd-nav:hover {
+        background-color: %(hover)s;
+        color: %(on_hover)s;
+    }
+    .hd-sidebar list > row:selected, .hd-sidebar #hd-navigation > row:selected,
+    .hd-sidebar .hd-nav:selected {
+        background-color: %(primary_container)s;
+        color: %(on_primary_container)s;
+    }
+    .hd-sidebar row:selected label, .hd-sidebar row:selected image,
+    .hd-sidebar .hd-nav:selected label, .hd-sidebar .hd-nav:selected image {
+        color: %(on_primary_container)s;
+    }
+    .hd-content { background-color: %(surface)s; }
+    .hd-muted, .dim-label { color: %(on_surface_variant)s; }
+    .hd-page-title { color: %(on_surface)s; font-size: 22px; font-weight: 700; }
+    .hd-section { color: %(on_surface)s; font-size: 14px; font-weight: 700; }
+    .hd-card {
         background-color: %(surface_container)s;
         color: %(on_surface)s;
-        border-color: %(outline_variant)s;
-        box-shadow: none;
+        border: 1px solid %(outline_variant)s;
+        border-radius: 14px;
+        padding: 16px;
     }
+    .hd-root.hd-compact .hd-card { padding: 10px; }
+    .hd-root.hd-compact .hd-nav { padding: 5px 8px; }
+
+    /* Buttons, including flat icon buttons and action buttons */
     button {
         background-image: none;
         background-color: %(surface_container_high)s;
         color: %(on_surface)s;
         border: 1px solid %(outline_variant)s;
-        border-radius: 10px;
+        border-radius: 9px;
         box-shadow: none;
-        padding: 6px 10px;
+        text-shadow: none;
+        padding: 7px 11px;
+        min-height: 18px;
     }
-    button:hover, button:focus, button:checked {
+    button:hover, button:focus, button:checked, button:active,
+    button.flat:hover, modelbutton:hover {
         background-image: none;
         background-color: %(hover)s;
         color: %(on_hover)s;
+        border-color: %(outline_variant)s;
     }
-    button.suggested-action {
-        background-image: none;
+    button:disabled { color: %(on_surface_variant)s; }
+    button.suggested-action, button.suggested-action:hover {
         background-color: %(primary)s;
         color: %(on_primary)s;
         border-color: %(primary)s;
     }
-    button.destructive-action {
-        background-image: none;
+    button.destructive-action, button.destructive-action:hover {
         background-color: %(error_container)s;
         color: %(on_error_container)s;
         border-color: %(error)s;
     }
-    entry, spinbutton, combobox, textview, treeview, list, row,
-    notebook, notebook > header, frame, scrolledwindow, viewport {
-        background-image: none;
+    button.flat { background-color: transparent; border-color: transparent; }
+
+    /* Lists, rows, menus, popovers and context menus */
+    list, list.view, list > row, row, .view {
         background-color: %(surface_container)s;
+        color: %(on_surface)s;
+    }
+    list > row:hover, row:hover, .view:hover {
+        background-color: %(hover)s;
+        color: %(on_hover)s;
+    }
+    list > row:selected, row:selected, .view:selected {
+        background-color: %(primary_container)s;
+        color: %(on_primary_container)s;
+    }
+    menu, menu menuitem, menuitem, popover, popover.background,
+    .context-menu, modelbutton, messagedialog box {
+        background-color: %(surface_container_high)s;
         color: %(on_surface)s;
         border-color: %(outline_variant)s;
     }
-    entry, spinbutton, combobox {
+    menu menuitem:hover, menuitem:hover, modelbutton:hover {
+        background-color: %(hover)s;
+        color: %(on_hover)s;
+    }
+    popover contents { background-color: %(surface_container_high)s; color: %(on_surface)s; }
+
+    /* Inputs and editable content */
+    entry, entry text, searchentry, spinbutton, combobox,
+    combobox button, combobox window, textview, textview text,
+    treeview, treeview.view, .view, calendar {
+        background-image: none;
         background-color: %(surface_container_high)s;
+        color: %(on_surface)s;
+        border-color: %(outline_variant)s;
+        caret-color: %(primary)s;
+    }
+    entry, searchentry, spinbutton, combobox {
         border: 1px solid %(outline_variant)s;
         border-radius: 8px;
         padding: 7px 9px;
     }
-    list row:hover, treeview.view:hover {
-        background-color: %(hover)s;
-        color: %(on_hover)s;
+    entry:focus, searchentry:focus, spinbutton:focus, textview:focus {
+        border-color: %(primary)s;
     }
-    list row:selected, treeview.view:selected, notebook tab:checked {
-        background-color: %(primary_container)s;
-        color: %(on_primary_container)s;
-    }
-    label, checkbutton, radiobutton {
-        color: %(on_surface)s;
-    }
-    .hd-muted, .dim-label {
-        color: %(on_surface_variant)s;
-    }
-    .hd-card {
-        background-color: %(surface_container)s;
-        color: %(on_surface)s;
-        border: 1px solid %(outline_variant)s;
-        border-radius: 12px;
-        padding: 16px;
-    }
-    .hd-sidebar {
-        background-color: %(surface_container_low)s;
-        border-right: 1px solid %(outline_variant)s;
-    }
-    .hd-sidebar list, .hd-sidebar row, .hd-sidebar entry {
-        background-color: %(surface_container_low)s;
-        color: %(on_surface)s;
-    }
-    .hd-sidebar row {
-        border-radius: 9px;
-        padding: 8px 10px;
-    }
-    .hd-sidebar row:selected {
-        background-color: %(hover)s;
-        color: %(on_hover)s;
-    }
-    .hd-sidebar row:selected label, .hd-sidebar row:selected image {
-        color: %(on_hover)s;
-    }
-    .hd-content {
-        background-color: %(surface)s;
-        color: %(on_surface)s;
-    }
-    separator {
-        background-color: %(outline_variant)s;
-    }
-    tooltip {
-        background-color: %(surface_container_high)s;
-        color: %(on_surface)s;
-        border: 1px solid %(outline_variant)s;
-    }
-    selection {
+    entry selection, textview selection, treeview.view:selected {
         background-color: %(primary)s;
         color: %(on_primary)s;
     }
-    scrollbar slider {
-        background-color: %(outline_variant)s;
+    entry image, searchentry image, button image { color: inherit; }
+    label { color: %(on_surface)s; }
+    checkbutton, radiobutton { color: %(on_surface)s; }
+    check, radio { background-color: %(surface_container_high)s; border-color: %(outline_variant)s; }
+    check:checked, radio:checked { background-color: %(primary)s; color: %(on_primary)s; }
+
+    /* Switches, sliders and progress */
+    switch { background-color: %(outline_variant)s; border: 1px solid %(outline_variant)s; }
+    switch:checked { background-color: %(primary)s; border-color: %(primary)s; }
+    switch slider { background-color: %(surface_container_highest)s; border: 1px solid %(outline_variant)s; }
+    scale trough, progressbar trough { background-color: %(surface_container_high)s; border-radius: 8px; }
+    scale highlight, progressbar progress { background-color: %(primary)s; border-radius: 8px; }
+    scale slider { background-color: %(primary)s; border: 1px solid %(outline_variant)s; }
+    levelbar trough { background-color: %(surface_container_high)s; }
+    levelbar block.filled { background-color: %(primary)s; }
+
+    /* Tables, tabs, separators, scrollbars, tooltips and status surfaces */
+    treeview header button, treeview header button:hover {
+        background-color: %(surface_container_high)s;
+        color: %(on_surface)s;
+        border-color: %(outline_variant)s;
+        border-radius: 0;
+    }
+    notebook, notebook > header, notebook > header > tabs, notebook tab {
+        background-color: %(surface_container)s;
+        color: %(on_surface_variant)s;
+        border-color: %(outline_variant)s;
+    }
+    notebook tab:checked {
+        background-color: %(primary_container)s;
+        color: %(on_primary_container)s;
+    }
+    frame, frame > border, scrolledwindow, viewport, infobar {
+        background-color: %(surface)s;
+        color: %(on_surface)s;
+        border-color: %(outline_variant)s;
+    }
+    separator { background-color: %(outline_variant)s; min-width: 1px; min-height: 1px; }
+    scrollbar trough { background-color: %(surface)s; }
+    scrollbar slider { background-color: %(outline_variant)s; border-radius: 8px; min-width: 8px; min-height: 8px; }
+    scrollbar slider:hover { background-color: %(on_surface_variant)s; }
+    tooltip, tooltip.background {
+        background-color: %(surface_container_highest)s;
+        color: %(on_surface)s;
+        border: 1px solid %(outline_variant)s;
         border-radius: 8px;
     }
     """ % colors
@@ -230,8 +308,9 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         if screen is None:
             return False
         Gtk.StyleContext.add_provider_for_screen(
-            screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1
         )
         return True
-    except Exception:
+    except Exception as error:
+        print(f"HyprDesk: could not apply Noctalia palette: {error}", file=__import__("sys").stderr)
         return False

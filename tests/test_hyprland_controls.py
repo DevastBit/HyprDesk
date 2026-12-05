@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -92,7 +93,7 @@ class HyprlandControlsTests(unittest.TestCase):
             "mice": [{"name": "USB Mouse", "default": True}],
             "touch": [{"name": "Touchpad"}],
         }
-        with patch.object(controls, "_hyprctl", return_value=__import__("json").dumps(payload)):
+        with patch.object(controls, "_hyprctl", return_value=json.dumps(payload)):
             devices = controls.list_input_devices()
         self.assertEqual([item["type"] for item in devices], ["Keyboard", "Mouse", "Touch device"])
         self.assertTrue(devices[0]["default"])

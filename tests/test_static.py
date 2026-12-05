@@ -312,7 +312,7 @@ assert 'self.stack.add_named(editor_page, "module-config")' in settings_gui_sour
 
 cli_source = Path("hyprdesk").read_text()
 assert 'settings.add_argument("--page"' in cli_source
-for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilities", "utilities")):
+for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilities", "utilities"), ("switcher", "switcher")):
     route = f'return gui_main(ROOT, initial_page="{page}")'
     assert route in cli_source, (command, page)
 assert "def main(root: Path, initial_page: str = \"overview\")" in settings_gui_source
@@ -335,8 +335,21 @@ assert "def collect_diagnostics()" in diagnostics_source
 assert "Configuration errors" in diagnostics_source
 assert "Copy report" in embedded_pages_source
 assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
-assert 'choices=("overview", "hyprland", "displays", "input", "device-profiles", "modules", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics", "system-monitor")' in cli_source
+assert 'choices=("overview", "hyprland", "displays", "input", "device-profiles", "modules", "switcher", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics", "system-monitor")' in cli_source
 print("Diagnostics page and report export checks passed.")
+
+# The native Noctalia switcher is managed from a first-class embedded page.
+settings_gui_source = Path("core/settings_gui.py").read_text()
+cli_source = Path("hyprdesk").read_text()
+assert '("switcher", "App Switcher"' in settings_gui_source
+assert 'self.build_switcher()' in settings_gui_source
+assert 'def build_switcher(self):' in settings_gui_source
+assert 'manager.module_schema("window-zoom")' in settings_gui_source
+assert 'manager.update_module_settings("window-zoom", updated)' in settings_gui_source
+assert 'self.switcher_toggle.connect("notify::active", self.toggle_module, "window-zoom")' in settings_gui_source
+assert 'initial_page="switcher"' in cli_source
+print("Dedicated App Switcher control-center page checks passed.")
+
 
 hyprland_config_source = Path("core/hyprland_config.py").read_text()
 assert "def save_config(content: str)" in hyprland_config_source

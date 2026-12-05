@@ -1759,3 +1759,124 @@ def create_window_rules_page(Gtk, Gdk, GLib):
                 self.status.set_text(str(error))
 
     return WindowRulesPage()
+
+
+
+def create_startup_apps_page(Gtk, Gdk, GLib):
+    from startup_apps import list_startup_apps, add_startup_app, set_startup_enabled, remove_startup_app
+
+    class StartupAppsPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            heading = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            title = Gtk.Label(label="Startup Applications")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            heading.pack_start(title, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            heading.pack_end(refresh, False, False, 0)
+            self.pack_start(heading, False, False, 0)
+            note = Gtk.Label(label="Manage applications launched when your user session starts. System entries are overridden safely in your user autostart directory; no system files are modified.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            self.pack_start(note, False, False, 0)
+
+            add_frame = Gtk.Frame(label="Add startup application")
+            add_grid = Gtk.Grid(column_spacing=8, row_spacing=6)
+            add_grid.set_border_width(10)
+            self.name_entry = Gtk.Entry()
+            self.name_entry.set_placeholder_text("Application name")
+            self.command_entry = Gtk.Entry()
+            self.command_entry.set_placeholder_text("Command, e.g. nm-applet")
+            add_grid.attach(self.name_entry, 0, 0, 1, 1)
+            add_grid.attach(self.command_entry, 1, 0, 2, 1)
+            add_button = Gtk.Button(label="Add")
+            add_button.get_style_context().add_class("suggested-action")
+            add_button.connect("clicked", self.add)
+            add_grid.attach(add_button, 3, 0, 1, 1)
+            add_frame.add(add_grid)
+            self.pack_start(add_frame, False, False, 0)
+
+            self.rows = Gtk.ListBox()
+            self.rows.set_selection_mode(Gtk.SelectionMode.NONE)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.rows)
+            self.pack_start(scroll, True, True, 0)
+            self.status = Gtk.Label(label="")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            self.pack_start(self.status, False, False, 0)
+            self.refresh()
+
+        def refresh(self):
+            try:
+                for child in self.rows.get_children():
+                    self.rows.remove(child)
+                apps = list_startup_apps()
+                for app in apps:
+                    row = Gtk.ListBoxRow()
+                    line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                    line.set_border_width(8)
+                    details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                    name = Gtk.Label(label=str(app["name"]))
+                    name.set_xalign(0)
+                    name.get_style_context().add_class("hd-section")
+                    command = Gtk.Label(label=str(app["exec"]))
+                    command.set_xalign(0)
+                    command.set_line_wrap(True)
+                    command.get_style_context().add_class("hd-muted")
+                    scope = Gtk.Label(label=str(app["scope"]))
+                    scope.get_style_context().add_class("hd-muted")
+                    details.pack_start(name, False, False, 0)
+                    details.pack_start(command, False, False, 0)
+                    details.pack_start(scope, False, False, 0)
+                    toggle = Gtk.Switch()
+                    toggle.set_active(bool(app["enabled"]))
+                    toggle.connect("notify::active", self.toggle, str(app["filename"]))
+                    line.pack_start(details, True, True, 0)
+                    line.pack_end(toggle, False, False, 0)
+                    if app["scope"] == "user":
+                        remove = Gtk.Button(label="Remove")
+                        remove.connect("clicked", self.remove, str(app["filename"]))
+                        line.pack_end(remove, False, False, 0)
+                    row.add(line)
+                    self.rows.add(row)
+                self.rows.show_all()
+                self.status.set_text(f"{len(apps)} startup entr(y/ies) found. Changes apply on your next login.")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def add(self, *_):
+            try:
+                filename = add_startup_app(self.name_entry.get_text(), self.command_entry.get_text())
+                self.name_entry.set_text("")
+                self.command_entry.set_text("")
+                self.status.set_text(f"Added {filename}. It will launch at your next login.")
+                self.refresh()
+            except (ModuleError, ValueError) as error:
+                self.status.set_text(str(error))
+
+        def toggle(self, switch, _property, filename):
+            try:
+                set_startup_enabled(filename, switch.get_active())
+                self.status.set_text("Startup preference saved.")
+                self.refresh()
+            except ModuleError as error:
+                self.status.set_text(str(error))
+                switch.handler_block_by_func(self.toggle)
+                switch.set_active(not switch.get_active())
+                switch.handler_unblock_by_func(self.toggle)
+
+        def remove(self, _button, filename):
+            try:
+                remove_startup_app(filename)
+                self.status.set_text("User startup entry removed.")
+                self.refresh()
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return StartupAppsPage()

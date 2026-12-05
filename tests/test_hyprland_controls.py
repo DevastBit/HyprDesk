@@ -86,6 +86,18 @@ class HyprlandControlsTests(unittest.TestCase):
         self.assertNotIn("old block", written)
         self.assertIn("gaps_out = 24", written)
 
+    def test_input_device_inventory_normalizes_connected_devices(self):
+        payload = {
+            "keyboards": [{"name": "USB Keyboard", "main": True, "active_keymap": "English (US)"}],
+            "mice": [{"name": "USB Mouse", "default": True}],
+            "touch": [{"name": "Touchpad"}],
+        }
+        with patch.object(controls, "_hyprctl", return_value=__import__("json").dumps(payload)):
+            devices = controls.list_input_devices()
+        self.assertEqual([item["type"] for item in devices], ["Keyboard", "Mouse", "Touch device"])
+        self.assertTrue(devices[0]["default"])
+        self.assertEqual(devices[0]["active_keymap"], "English (US)")
+
     def test_refuses_malformed_or_duplicate_markers(self):
         malformed = controls.BEGIN_MARKER + "\npartial"
         values = {option: spec[3] for option, spec in controls.OPTIONS.items()}

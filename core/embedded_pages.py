@@ -2784,6 +2784,28 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.process_detail.set_selectable(True)
             page.pack_start(self.process_detail, False, False, 0)
 
+        def _build_thermals(self, Gtk):
+            page = self._tab("Thermals")
+            note = Gtk.Label(label="Live temperatures, hotspot / junction, VRAM temperature, fan speed and GPU power where exposed by the driver.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            page.pack_start(note, False, False, 0)
+            self.thermal_store = Gtk.ListStore(str, str, str, str)
+            self.thermal_tree = Gtk.TreeView(model=self.thermal_store)
+            for title_text, index, width in (("Device / Chip",0,180),("Sensor",1,180),("Temperature",2,120),("Fan / Power",3,140)):
+                renderer = Gtk.CellRendererText()
+                column = Gtk.TreeViewColumn(title_text,renderer,text=index)
+                column.set_resizable(True)
+                column.set_min_width(width)
+                self.thermal_tree.append_column(column)
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(self.thermal_tree)
+            page.pack_start(scroll, True, True, 0)
+            self.thermal_summary = Gtk.Label(label="Waiting for thermal telemetry…")
+            self.thermal_summary.set_xalign(0)
+            self.thermal_summary.set_line_wrap(True)
+            page.pack_start(self.thermal_summary, False, False, 0)
+
         def _build_hardware(self, Gtk):
             page = self._tab("Hardware")
             self.hardware_text = Gtk.Label(label="Hardware telemetry will appear here.")
@@ -2918,6 +2940,53 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             note.set_text(detail)
             level.set_value(max(0, min(100, percent)))
 
+        def _draw_chart(self, widget, cr, key):
+            values = self._history.get(key, [])
+            width, height = widget.get_allocated_width(), widget.get_allocated_height()
+            if width < 4 or height < 4 or not values:
+                return False
+            context = widget.get_style_context()
+            color = context.get_color(Gtk.StateFlags.NORMAL)
+            cr.set_source_rgba(color.red, color.green, color.blue, 0.18)
+            cr.set_line_width(1)
+            cr.move_to(0, height-2)
+            cr.line_to(width, height-2)
+            cr.stroke()
+            maximum = max(1.0, max(values))
+            cr.set_source_rgba(color.red, color.green, color.blue, 0.95)
+            cr.set_line_width(2)
+            for index, value in enumerate(values):
+                x = 2 + (width-4) * index / max(1, len(values)-1)
+                y = height-4 - (height-8) * max(0,value) / maximum
+                if index == 0: cr.move_to(x,y)
+                else: cr.line_to(x,y)
+            cr.stroke()
+            return False
+
+        def _show_metric_detail(self, key):
+            snapshot = getattr(self, "snapshot", {})
+            cpu = snapshot.get("cpu", {})
+            memory = snapshot.get("memory", {})
+            gpu = snapshot.get("gpu", [])
+            network = snapshot.get("network", [])
+            if key == "cpu":
+                detail = f'CPU {cpu.get("model","Unknown")} · Total {cpu.get("usage_percent","—")}%\n' + "\n".join(
+                    f'{core["core"]}: {core.get("usage_percent","—")}%'
+                    for core in cpu.get("cores", []))
+            elif key == "memory":
+                detail = f'RAM used {self._format_bytes(memory.get("used",0))} / {self._format_bytes(memory.get("total",0))}\nAvailable {self._format_bytes(memory.get("available",0))} · Cached {self._format_bytes(memory.get("cached",0))} · Swap {self._format_bytes(memory.get("swap_used",0))}'
+            elif key == "gpu":
+                detail = "\n".join(f'{item["device"]}: {item.get("busy_percent","—")}% · VRAM {item.get("vram_used_mb","—")}/{item.get("vram_total_mb","—")} MiB · {item.get("power_w","—")} W · {item.get("sclk_mhz","—")} MHz core'
+                    for item in gpu) or "GPU utilization is not exposed by the current driver."
+            elif key == "temperature":
+                detail = "\n".join(f'{item["device"]}: edge {item.get("temperature_c","—")}°C · hotspot {item.get("hotspot_c","—")}°C · memory {item.get("memory_temperature_c","—")}°C'
+                    for item in gpu) or "GPU temperature sensors are not exposed."
+            else:
+                detail = "\n".join(f'{item["interface"]}: RX {self._format_bytes(item.get("rx_rate",0))}/s · TX {self._format_bytes(item.get("tx_rate",0))}/s'
+                    for item in network) or "No network interfaces reported."
+            self.chart_details.set_text(detail)
+            self.notebook.set_current_page(0)
+
         def _spark(self, values):
             chars = "▁▂▃▄▅▆▇█"
             return "".join(chars[min(7, int(max(0, min(100, v))/12.51))] for v in values) or "—"
@@ -2934,13 +3003,21 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 group["write"] += item["write_bytes"]
             self.app_store.clear()
             query = self.app_search.get_text().casefold().strip()
-            for (name, icon, desktop), group in sorted(groups.items(), key=lambda x:x[1]["memory"], reverse=True):
-                if query and query not in name.casefold() and query not in desktop.casefold():
+            visible = {}
+            for key, group in sorted(groups.items(), key=lambda x:x[1]["memory"], reverse=True):
+                name, icon, desktop = key
+                if query and query not in name.casefold() and query not in desktop.casefold() and not any(query in p["cmdline"].casefold() for p in group["items"]):
                     continue
-                self.app_store.append((group["items"][0]["pid"], icon, name, group["cpu"],
-                    group["memory"]/1024**2, f'{len(group["items"])} process(es)', "",
+                parent = self.app_store.append(None, (group["items"][0]["pid"], icon, name, group["cpu"],
+                    group["memory"]/1024**2, f'{len(group["items"])} process(es)', "—",
                     group["read"]//1048576, group["write"]//1048576, len(group["items"]), 0))
+                visible[name] = group
+                for process in sorted(group["items"], key=lambda p:p.get("cpu_percent",0), reverse=True):
+                    self.app_store.append(parent, (process["pid"], process["icon"], f'{process["command"]} · PID {process["pid"]}',
+                        process.get("cpu_percent",0), process["memory_bytes"]/1024**2, process["state"], "—",
+                        process["read_bytes"]//1048576, process["write_bytes"]//1048576, process["fd_count"], process["ppid"]))
             self._app_groups = groups
+            self._visible_app_groups = visible
 
         def _update_hardware(self, snapshot):
             core_summary = ", ".join("{} {}%".format(x["core"], x.get("usage_percent", "—")) for x in snapshot["cpu"]["cores"])

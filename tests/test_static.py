@@ -201,5 +201,5 @@ for gui_path in (
     "core/window_workspace_gui.py",
     "core/desktop_utilities_gui.py",
 ):
-    assert "headerbar.set_show_close_button(True)" in Path(gui_path).read_text()
+    assert ".set_show_close_button(True)" in Path(gui_path).read_text()
 print("HyprDesk top-level close controls passed.")

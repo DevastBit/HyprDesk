@@ -2543,3 +2543,101 @@ def create_display_settings_page(Gtk, Gdk, GLib):
                     pass
 
     return DisplaySettingsPage()
+
+
+def create_system_monitor_page(Gtk, Gdk, GLib):
+    from system_monitor import collect_snapshot, terminate_process
+
+    class SystemMonitorPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            title = Gtk.Label(label="System Monitor")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            self.pack_start(title, False, False, 0)
+            note = Gtk.Label(label="On-demand resource overview and user-process manager. Only processes owned by your account are listed; End Process sends SIGTERM and never uses sudo or force-kill.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            self.pack_start(note, False, False, 0)
+
+            self.summary = Gtk.Label(label="Loading system resources…")
+            self.summary.set_xalign(0)
+            self.summary.set_line_wrap(True)
+            self.pack_start(self.summary, False, False, 0)
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            section = Gtk.Label(label="Your processes")
+            section.set_xalign(0)
+            section.get_style_context().add_class("hd-section")
+            header.pack_start(section, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            header.pack_end(refresh, False, False, 0)
+            self.pack_start(header, False, False, 0)
+
+            self.store = Gtk.ListStore(int, str, float, float)
+            self.tree = Gtk.TreeView(model=self.store)
+            self.tree.set_headers_visible(True)
+            for title_text, index, width in (
+                ("PID", 0, 80), ("Process", 1, 260), ("CPU %", 2, 90), ("Memory %", 3, 100)
+            ):
+                renderer = Gtk.CellRendererText()
+                column = Gtk.TreeViewColumn(title_text, renderer, text=index)
+                column.set_resizable(True)
+                column.set_min_width(width)
+                self.tree.append_column(column)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.tree)
+            self.pack_start(scroll, True, True, 0)
+
+            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.status = Gtk.Label(label="")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            footer.pack_start(self.status, True, True, 0)
+            end_button = Gtk.Button(label="End selected process")
+            end_button.get_style_context().add_class("destructive-action")
+            end_button.connect("clicked", self.end_selected)
+            footer.pack_end(end_button, False, False, 0)
+            self.pack_start(footer, False, False, 0)
+            self.refresh()
+
+        def refresh(self):
+            try:
+                snapshot = collect_snapshot()
+                memory = snapshot["memory"]
+                disk = snapshot["disk"]
+                load = ", ".join(f"{value:.2f}" for value in snapshot["load_average"]) or "unavailable"
+                self.summary.set_text(
+                    f'Memory: {memory["used"] / 1024**3:.1f} / {memory["total"] / 1024**3:.1f} GiB used'
+                    f'    Swap: {memory["swap_used"] / 1024**3:.1f} / {memory["swap_total"] / 1024**3:.1f} GiB'
+                    f'    Home disk: {disk["used"] / 1024**3:.1f} / {disk["total"] / 1024**3:.1f} GiB'
+                    f'    Load average: {load}'
+                )
+                if snapshot["gpu"]:
+                    gpu = "    GPU: " + ", ".join(
+                        f'{item["device"]} {item["busy_percent"]}%' for item in snapshot["gpu"]
+                    )
+                    self.summary.set_text(self.summary.get_text() + gpu)
+                self.store.clear()
+                for item in snapshot["processes"]:
+                    self.store.append((item["pid"], item["command"], item["cpu"], item["memory"]))
+                self.status.set_text(f'{len(snapshot["processes"])} user-owned process(es).')
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def end_selected(self, *_):
+            model, selected = self.tree.get_selection().get_selected()
+            if selected is None:
+                self.status.set_text("Select a process first.")
+                return
+            pid = int(model.get_value(selected, 0))
+            try:
+                self.status.set_text(terminate_process(pid))
+                GLib.timeout_add(700, self.refresh)
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return SystemMonitorPage()

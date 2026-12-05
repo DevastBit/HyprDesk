@@ -361,13 +361,39 @@ def main(root: Path) -> int:
                 self.show_error("Could not launch " + command, error)
 
         def toggle_module(self, widget, _property, module_id):
+            if getattr(self, "_reverting_module_switch", False):
+                return
+            enabled = widget.get_active()
             try:
-                if widget.get_active():
+                preferences = load_global_settings()
+                if preferences["behavior"]["confirm_module_changes"]:
+                    action = "enable" if enabled else "disable"
+                    dialog = Gtk.MessageDialog(
+                        transient_for=self,
+                        flags=Gtk.DialogFlags.MODAL,
+                        message_type=Gtk.MessageType.QUESTION,
+                        buttons=Gtk.ButtonsType.YES_NO,
+                        text=f"{'Enable' if enabled else 'Disable'} {module_id}?",
+                    )
+                    dialog.format_secondary_text(
+                        "This will apply the module's changes to your Hyprland/Noctalia configuration."
+                    )
+                    response = dialog.run()
+                    dialog.destroy()
+                    if response != Gtk.ResponseType.YES:
+                        self._reverting_module_switch = True
+                        widget.set_active(not enabled)
+                        self._reverting_module_switch = False
+                        return
+                if enabled:
                     manager.enable(module_id)
                 else:
                     manager.disable(module_id)
             except ModuleError as error:
                 self.show_error("Module operation failed", error)
+                self._reverting_module_switch = True
+                widget.set_active(not enabled)
+                self._reverting_module_switch = False
                 self.populate_modules()
 
         def configure_module(self, _button, module_id):
@@ -471,21 +497,6 @@ def main(root: Path) -> int:
             restore = Gtk.CheckButton(label="Restore managed changes when removing modules")
             restore.set_active(settings["behavior"]["restore_previous_state_on_uninstall"])
             area.pack_start(restore, False, False, 0)
-            window_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            window_label = Gtk.Label(label="Window mode when opening HyprDesk")
-            window_label.set_xalign(0)
-            window_row.pack_start(window_label, True, True, 0)
-            window_mode = Gtk.ComboBoxText()
-            window_mode.append("floating", "Floating (default)")
-            window_mode.append("tiled", "Tiled")
-            window_mode.set_active_id(settings["window"]["startup_mode"])
-            window_row.pack_end(window_mode, False, False, 0)
-            area.pack_start(window_row, False, False, 0)
-            window_hint = Gtk.Label(label="Floating opens HyprDesk as a movable, resizable window. Tiled lets Hyprland place it in the current layout.")
-            window_hint.set_xalign(0)
-            window_hint.set_line_wrap(True)
-            window_hint.get_style_context().add_class("hd-muted")
-            area.pack_start(window_hint, False, False, 0)
             note = Gtk.Label(label="All HyprDesk windows and dialogs always open floating and can be moved or resized independently.")
             note.set_xalign(0)
             note.set_line_wrap(True)

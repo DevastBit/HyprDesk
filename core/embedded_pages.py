@@ -2344,6 +2344,7 @@ def create_device_settings_page(Gtk, Gdk, GLib):
 
 
 def create_display_settings_page(Gtk, Gdk, GLib):
+    import re
     from pathlib import Path
     from display_settings import list_display_rules, save_display_rule, delete_display_rule
     from window_workspace import list_monitors

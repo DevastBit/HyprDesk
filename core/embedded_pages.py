@@ -2040,3 +2040,180 @@ def create_user_services_page(Gtk, Gdk, GLib):
                 self.status.set_text(str(error))
 
     return UserServicesPage()
+
+def create_workspace_rules_page(Gtk, Gdk, GLib):
+    from workspace_rules import list_rules, save_rule, delete_rule
+
+    class WorkspaceRulesPage(Gtk.Box):
+        BOOLS = (
+            ("default", "Default workspace on its monitor", False),
+            ("persistent", "Keep workspace alive when empty", True),
+            ("no_border", "Disable window borders", False),
+            ("no_shadow", "Disable window shadows", False),
+            ("no_rounding", "Disable rounded corners", False),
+            ("decorate", "Draw window decorations", True),
+        )
+        STRINGS = (
+            ("monitor", "Monitor", "e.g. DP-1"),
+            ("layout", "Layout", "dwindle, master or scrolling"),
+            ("animation", "Animation", "e.g. slidevert"),
+            ("default_name", "Default workspace name", "Optional display name"),
+            ("gaps_in", "Inner gaps", "e.g. 4 or 4 6"),
+            ("gaps_out", "Outer gaps", "e.g. 8 or 8 12"),
+            ("float_gaps", "Floating gaps", "e.g. 4"),
+            ("border_size", "Border size", "0–20"),
+        )
+
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            self.rules = []
+            self.stack = Gtk.Stack()
+            self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+            self.pack_start(self.stack, True, True, 0)
+
+            listing = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            title = Gtk.Label(label="Workspace Rules")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            header.pack_start(title, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            header.pack_end(refresh, False, False, 0)
+            add = Gtk.Button(label="Add rule")
+            add.get_style_context().add_class("suggested-action")
+            add.connect("clicked", lambda *_: self.edit_rule(None))
+            header.pack_end(add, False, False, 0)
+            listing.pack_start(header, False, False, 0)
+            note = Gtk.Label(label="Assign workspaces to monitors and customize their layout, gaps and decorations. Rules are saved to a managed Lua block with a backup and automatic rollback if Hyprland rejects the configuration.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            listing.pack_start(note, False, False, 0)
+            self.rows = Gtk.ListBox()
+            self.rows.set_selection_mode(Gtk.SelectionMode.NONE)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.rows)
+            listing.pack_start(scroll, True, True, 0)
+            self.status = Gtk.Label(label="")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            listing.pack_start(self.status, False, False, 0)
+            self.stack.add_named(listing, "list")
+            self.refresh()
+
+        def refresh(self):
+            for child in self.rows.get_children():
+                self.rows.remove(child)
+            try:
+                self.rules = list_rules()
+                for rule in self.rules:
+                    row = Gtk.ListBoxRow()
+                    line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                    line.set_border_width(10)
+                    details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                    heading = Gtk.Label(label=rule["name"])
+                    heading.set_xalign(0)
+                    heading.get_style_context().add_class("hd-section")
+                    selector = Gtk.Label(label=rule["workspace"])
+                    selector.set_xalign(0)
+                    selector.get_style_context().add_class("hd-muted")
+                    summary = Gtk.Label(label=", ".join(rule["values"].keys()))
+                    summary.set_xalign(0)
+                    summary.set_line_wrap(True)
+                    summary.get_style_context().add_class("hd-muted")
+                    details.pack_start(heading, False, False, 0)
+                    details.pack_start(selector, False, False, 0)
+                    details.pack_start(summary, False, False, 0)
+                    line.pack_start(details, True, True, 0)
+                    edit = Gtk.Button(label="Edit")
+                    edit.connect("clicked", lambda _b, item=rule: self.edit_rule(item))
+                    remove = Gtk.Button(label="Delete")
+                    remove.connect("clicked", self.remove_rule, rule["id"])
+                    line.pack_end(remove, False, False, 0)
+                    line.pack_end(edit, False, False, 0)
+                    row.add(line)
+                    self.rows.add(row)
+                self.rows.show_all()
+                self.status.set_text(f"{len(self.rules)} managed workspace rule(s).")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def edit_rule(self, rule):
+            current = dict(rule or {})
+            values = current.get("values", {})
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            page.set_border_width(10)
+            title = Gtk.Label(label="Edit workspace rule" if rule else "New workspace rule")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            page.pack_start(title, False, False, 0)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+            body.set_border_width(4)
+            scroll.add(body)
+            page.pack_start(scroll, True, True, 0)
+
+            def entry(label_text, value="", placeholder=""):
+                label = Gtk.Label(label=label_text)
+                label.set_xalign(0)
+                body.pack_start(label, False, False, 0)
+                widget = Gtk.Entry()
+                widget.set_text(str(value))
+                widget.set_placeholder_text(placeholder)
+                body.pack_start(widget, False, False, 0)
+                return widget
+
+            name = entry("Rule name", current.get("name", ""), "e.g. coding")
+            selector = entry("Workspace selector", current.get("workspace", ""), "2, name:coding, special:scratchpad")
+            fields = {}
+            for key, label_text, placeholder in self.STRINGS:
+                fields[key] = entry(label_text, values.get(key, ""), placeholder)
+            toggles = {}
+            for key, label_text, default in self.BOOLS:
+                toggle = Gtk.CheckButton(label=label_text)
+                toggle.set_active(bool(values.get(key, default)))
+                body.pack_start(toggle, False, False, 0)
+                toggles[key] = toggle
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            back = Gtk.Button(label="Back")
+            back.connect("clicked", lambda *_: self.stack.set_visible_child_name("list"))
+            save = Gtk.Button(label="Save rule")
+            save.get_style_context().add_class("suggested-action")
+            def commit(*_):
+                updated = {key: widget.get_text().strip() for key, widget in fields.items() if widget.get_text().strip()}
+                for key, widget in toggles.items():
+                    updated[key] = widget.get_active()
+                payload = {"id": current.get("id"), "name": name.get_text().strip(),
+                           "workspace": selector.get_text().strip(), "values": updated}
+                try:
+                    backup = save_rule(payload)
+                    self.status.set_text(f"Workspace rule saved and applied. Backup: {backup}")
+                    self.refresh()
+                    self.stack.set_visible_child_name("list")
+                except (ModuleError, ValueError) as error:
+                    self.status.set_text(str(error))
+            save.connect("clicked", commit)
+            actions.pack_start(back, False, False, 0)
+            actions.pack_end(save, False, False, 0)
+            page.pack_start(actions, False, False, 0)
+            existing = self.stack.get_child_by_name("editor")
+            if existing is not None:
+                self.stack.remove(existing)
+            self.stack.add_named(page, "editor")
+            self.stack.set_visible_child_name("editor")
+            self.show_all()
+
+        def remove_rule(self, _button, rule_id):
+            try:
+                backup = delete_rule(rule_id)
+                self.status.set_text(f"Workspace rule deleted. Backup: {backup}")
+                self.refresh()
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return WorkspaceRulesPage()

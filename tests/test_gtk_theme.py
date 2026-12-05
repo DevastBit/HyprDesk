@@ -89,5 +89,35 @@ class NoctaliaThemeTests(unittest.TestCase):
         self.assertTrue(gtk_theme.apply_noctalia_theme(Gtk, Gdk))
 
 
+    @unittest.skipIf(Gtk is None, "GTK 3 introspection is not installed")
+    def test_sidebar_navigation_has_contrasting_palette_background_and_text(self):
+        Gtk.init([])
+        gtk_theme.save_noctalia_palette(json.dumps(self.palette))
+        self.assertTrue(gtk_theme.apply_noctalia_theme(Gtk, Gdk))
+
+        window = Gtk.Window()
+        sidebar = Gtk.Box()
+        sidebar.get_style_context().add_class("hd-sidebar")
+        navigation = Gtk.ListBox()
+        navigation.set_name("hd-navigation")
+        row = Gtk.ListBoxRow()
+        row.get_style_context().add_class("hd-nav")
+        label = Gtk.Label(label="Modules")
+        row.add(label)
+        navigation.add(row)
+        sidebar.pack_start(navigation, True, True, 0)
+        window.add(sidebar)
+        window.show_all()
+        while Gtk.events_pending():
+            Gtk.main_iteration_do(False)
+
+        background = row.get_style_context().get_background_color(Gtk.StateFlags.NORMAL)
+        foreground = label.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+        self.assertAlmostEqual(background.red, int("25232a"[0:2], 16) / 255, delta=0.03)
+        self.assertAlmostEqual(background.green, int("25232a"[2:4], 16) / 255, delta=0.03)
+        self.assertAlmostEqual(foreground.red, int("e6e1e9"[0:2], 16) / 255, delta=0.03)
+        window.destroy()
+
+
 if __name__ == "__main__":
     unittest.main()

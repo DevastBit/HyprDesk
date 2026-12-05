@@ -3301,7 +3301,7 @@ def create_power_page(Gtk, Gdk, GLib):
             self._updating = False
 
             battery_title = Gtk.Label()
-            battery_title.set_markup("<b>Battery & Power</b>")
+            battery_title.set_markup("<b>Battery &amp; Power</b>")
             battery_title.set_xalign(0)
             self.pack_start(battery_title, False, False, 0)
             self.battery_label = Gtk.Label(label="Battery information not loaded")
@@ -3583,6 +3583,14 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 self.mode = selected
                 self.load_selected()
 
+        def refresh(self):
+            self.themes = list_themes()
+            self.theme_ids = [item["id"] for item in self.themes]
+            if self.theme_id not in self.theme_ids and self.theme_ids:
+                self.theme_id = self.theme_ids[0]
+                self.theme_combo.set_active_id(self.theme_id)
+            self.load_selected()
+
         def load_selected(self):
             if not self.theme_id:
                 self.status.set_text("No theme packages were found.")
@@ -3619,12 +3627,15 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 saved = save_theme_palette(self.theme_id, self.mode, self._current_palette())
                 self.status.set_text(f"Saved with backup: {saved}")
                 self.load_selected()
+                return True
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Save failed: {error}")
+                return False
 
         def apply_selected(self, _button):
             try:
-                self.save_palette(_button)
+                if not self.save_palette(_button):
+                    return
                 result = apply_theme(self.theme_id, self.mode)
                 self.status.set_text("Applied to GTK 3 and GTK 4. Restart GTK apps to reload styles.")
             except (ThemeStudioError, OSError) as error:

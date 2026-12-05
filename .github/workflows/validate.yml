@@ -25,6 +25,7 @@ jobs:
       - name: Run Python unit tests
         run: |
           python3 -m unittest discover -s tests -p 'test_module_manager.py' -v
+          python3 -m unittest discover -s tests -p 'test_window_policy.py' -v
           python3 tests/test_visual_keybinds.py
       - name: Run static tests
         run: python3 tests/test_static.py

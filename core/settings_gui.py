@@ -62,7 +62,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 # Match the requested proportions of the physical monitor,
                 # not the panel-reduced workarea.
                 width = max(1, int(geometry.height * 0.70))
-                height = max(1, int(width * 1.10))
+                height = max(1, round(width * 1.10))
             else:
                 width, height = 1120, 740
             self.set_default_size(width, height)

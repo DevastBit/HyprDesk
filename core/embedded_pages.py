@@ -2217,3 +2217,127 @@ def create_workspace_rules_page(Gtk, Gdk, GLib):
                 self.status.set_text(str(error))
 
     return WorkspaceRulesPage()
+
+
+def create_device_settings_page(Gtk, Gdk, GLib):
+    from hyprland_controls import list_input_devices
+    from device_settings import list_device_settings, save_device_settings, delete_device_settings
+
+    class DeviceSettingsPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            self.profiles = {}
+            title = Gtk.Label(label="Per-device Input Profiles")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            self.pack_start(title, False, False, 0)
+            note = Gtk.Label(label="Create separate overrides for each connected keyboard, mouse or touch device. Hyprland applies these settings by the exact device name reported by its device inventory.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            self.pack_start(note, False, False, 0)
+
+            form = Gtk.Grid(column_spacing=12, row_spacing=10)
+            form.set_border_width(10)
+            self.device = Gtk.ComboBoxText()
+            form.attach(Gtk.Label(label="Device"), 0, 0, 1, 1)
+            form.attach(self.device, 1, 0, 2, 1)
+            self.sensitivity = Gtk.SpinButton(
+                adjustment=Gtk.Adjustment(value=0, lower=-1, upper=1, step_increment=0.05, page_increment=0.2),
+                climb_rate=0.05, digits=2,
+            )
+            form.attach(Gtk.Label(label="Pointer sensitivity"), 0, 1, 1, 1)
+            form.attach(self.sensitivity, 1, 1, 1, 1)
+            self.accel = Gtk.ComboBoxText()
+            for key, label in (("default", "System default"), ("adaptive", "Adaptive"), ("flat", "Flat"), ("custom", "Custom")):
+                self.accel.append(key, label)
+            form.attach(Gtk.Label(label="Acceleration profile"), 0, 2, 1, 1)
+            form.attach(self.accel, 1, 2, 1, 1)
+            self.enabled = Gtk.CheckButton(label="Device enabled")
+            self.keybinds = Gtk.CheckButton(label="Allow keybinds from this device")
+            self.natural = Gtk.CheckButton(label="Natural scrolling")
+            self.left = Gtk.CheckButton(label="Left-handed mouse")
+            for index, widget in enumerate((self.enabled, self.keybinds, self.natural, self.left)):
+                form.attach(widget, (index % 2) * 2, 3 + index // 2, 2, 1)
+            self.pack_start(form, False, False, 0)
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            save = Gtk.Button(label="Save, back up & apply")
+            save.get_style_context().add_class("suggested-action")
+            save.connect("clicked", self.save)
+            remove = Gtk.Button(label="Remove profile")
+            remove.connect("clicked", self.remove)
+            refresh = Gtk.Button(label="Refresh devices")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            actions.pack_start(save, False, False, 0)
+            actions.pack_start(remove, False, False, 0)
+            actions.pack_end(refresh, False, False, 0)
+            self.pack_start(actions, False, False, 0)
+            self.status = Gtk.Label(label="")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            self.pack_start(self.status, False, False, 0)
+            self.device.connect("changed", self.load_profile)
+            self.refresh()
+
+        def refresh(self):
+            try:
+                devices = list_input_devices()
+                self.profiles = list_device_settings()
+                current = self.device.get_active_text()
+                self.device.remove_all()
+                for item in devices:
+                    self.device.append_text(item["name"])
+                names = [item["name"] for item in devices]
+                if names:
+                    self.device.set_active(names.index(current) if current in names else 0)
+                else:
+                    self.status.set_text("No connected input devices were reported by Hyprland.")
+                self.load_profile()
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def load_profile(self, *_):
+            name = self.device.get_active_text()
+            values = self.profiles.get(name, {})
+            self.sensitivity.set_value(float(values.get("sensitivity", 0)))
+            self.accel.set_active_id(values.get("accel_profile", "") or "default")
+            self.enabled.set_active(bool(values.get("enabled", True)))
+            self.keybinds.set_active(bool(values.get("keybinds", True)))
+            self.natural.set_active(bool(values.get("natural_scroll", False)))
+            self.left.set_active(bool(values.get("left_handed", False)))
+
+        def save(self, *_):
+            name = self.device.get_active_text()
+            if not name:
+                self.status.set_text("Select a connected device first.")
+                return
+            values = {
+                "sensitivity": self.sensitivity.get_value(),
+                "accel_profile": "" if self.accel.get_active_id() == "default" else self.accel.get_active_id(),
+                "enabled": self.enabled.get_active(),
+                "keybinds": self.keybinds.get_active(),
+                "natural_scroll": self.natural.get_active(),
+                "left_handed": self.left.get_active(),
+            }
+            try:
+                backup = save_device_settings(name, values)
+                self.profiles = list_device_settings()
+                self.status.set_text("Device profile saved and applied. Backup: " + backup)
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def remove(self, *_):
+            name = self.device.get_active_text()
+            if not name:
+                return
+            try:
+                backup = delete_device_settings(name)
+                self.profiles = list_device_settings()
+                self.load_profile()
+                self.status.set_text("Device profile removed. Backup: " + backup)
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return DeviceSettingsPage()

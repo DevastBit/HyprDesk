@@ -581,3 +581,12 @@ assert "Gtk.ColorButton" in theme_page and "Gtk.TextView" in theme_page
 assert 'self.build_tool_page("theme-studio"' in settings_gui
 assert '"theme-studio", "Theme Studio"' in settings_gui
 print("Theme Studio palette editor and GTK theme integration checks passed.")
+
+
+settings_gui_source = Path("core/settings_gui.py").read_text()
+embedded_pages_source = Path("core/embedded_pages.py").read_text()
+assert 'elif command == "theme-studio":' in settings_gui_source
+assert "create_theme_studio_page(Gtk, Gdk, GLib)" in settings_gui_source
+assert "def refresh(self):" in embedded_pages_source[embedded_pages_source.index("def create_theme_studio_page"):]
+assert "Battery &amp; Power" in embedded_pages_source
+print("Theme Studio GTK page wiring and markup checks passed.")

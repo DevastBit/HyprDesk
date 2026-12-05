@@ -151,27 +151,46 @@ def _cpu() -> dict[str, Any]:
 def _gpu(root: Path = SYS/"class/drm") -> list[dict[str, Any]]:
     result=[]
     for busy in root.glob("card*/device/gpu_busy_percent"):
-        device=busy.parent; item={"device":device.parent.name}
+        device=busy.parent; item={"device":device.parent.name,"thermal_sensors":[]}
         def number(p):
             try: return int(_read(p))
             except ValueError: return None
         value=number(busy)
         if value is not None: item["busy_percent"]=max(0,min(100,value))
         for hwmon in (device/"hwmon").glob("hwmon*"):
-            for filename,key,divisor in (("temp1_input","temperature_c",1000),("fan1_input","fan_rpm",1),
-                                         ("power1_average","power_w",1_000_000)):
+            chip=_read(hwmon/"name",hwmon.name)
+            for path in hwmon.glob("temp*_input"):
+                value=number(path)
+                if value is None: continue
+                label=_read(path.with_name(path.name.replace("_input","_label")),path.stem)
+                sensor={"chip":chip,"label":label,"temperature_c":round(value/1000,1)}
+                item["thermal_sensors"].append(sensor)
+                normalized=label.casefold().replace(" ","")
+                if "hotspot" in normalized or "junction" in normalized:
+                    item["hotspot_c"]=sensor["temperature_c"]
+                elif "mem" in normalized:
+                    item["memory_temperature_c"]=sensor["temperature_c"]
+                elif "edge" in normalized or "gpu" in normalized or "temp1" in path.name:
+                    item.setdefault("temperature_c",sensor["temperature_c"])
+            for path in hwmon.glob("fan*_input"):
+                value=number(path)
+                if value is not None:
+                    label=_read(path.with_name(path.name.replace("_input","_label")),path.stem)
+                    item.setdefault("fans",[]).append({"label":label,"rpm":value})
+            for filename,key,divisor in (("power1_average","power_w",1_000_000),
+                                         ("power1_input","power_w",1_000_000)):
                 value=number(hwmon/filename)
-                if value is not None: item[key]=round(value/divisor,1)
-            break
+                if value is not None:
+                    item[key]=round(value/divisor,1)
+                    break
         for filename,key in (("mem_info_vram_used","vram_used_mb"),("mem_info_vram_total","vram_total_mb")):
             value=number(device/filename)
             if value is not None: item[key]=round(value/1024**2)
         for filename,key in (("pp_dpm_sclk","sclk_mhz"),("pp_dpm_mclk","mclk_mhz")):
-            match=re.search(r"\*\s*([0-9]+)Mhz",_read(device/filename))
+            match=re.search(r"\\*\\s*([0-9]+)Mhz",_read(device/filename))
             if match: item[key]=int(match.group(1))
-        if len(item)>1: result.append(item)
+        if len(item)>2: result.append(item)
     return result
-
 
 def _network():
     rows=[]
@@ -206,9 +225,8 @@ def _sensors():
                 try: value=int(_read(path))/divisor
                 except ValueError: continue
                 label=_read(path.with_name(path.name.replace(suffix,"_label")),path.stem)
-                rows.append({"chip":chip,"label":label,key:round(value,1)})
+                rows.append({"chip":chip,"label":label,"sensor":path.name,key:round(value,1)})
     return rows
-
 
 def collect_snapshot() -> dict[str, Any]:
     try: load=tuple(os.getloadavg())

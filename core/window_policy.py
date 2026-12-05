@@ -70,6 +70,8 @@ def install_floating_policy(Gtk, GLib) -> None:
             if identity in watched:
                 continue
             watched.add(identity)
+            # Frameless app surfaces; close/cancel controls live inside the UI.
+            window.set_decorated(False)
             window.connect("map-event", apply_policy)
             if window.get_mapped():
                 apply_policy(window, None)

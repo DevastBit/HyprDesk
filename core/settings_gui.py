@@ -7,7 +7,6 @@ from pathlib import Path
 
 from module_manager import ModuleManager, ModuleError, load_global_settings, save_global_settings
 from window_policy import install_floating_policy
-from gtk_theme import load_noctalia_palette
 
 
 def main(root: Path) -> int:
@@ -24,34 +23,6 @@ def main(root: Path) -> int:
     install_floating_policy(Gtk, GLib)
     manager = ModuleManager(root)
 
-    palette = load_noctalia_palette() or {
-        "surface": "#202124",
-        "surface_container": "#303134",
-        "on_surface": "#f1f3f4",
-        "on_surface_variant": "#c4c7c5",
-        "primary": "#a8c7fa",
-        "on_primary": "#202124",
-        "outline_variant": "#5f6368",
-        "hover": "#3c4043",
-        "on_hover": "#f1f3f4",
-    }
-    css = f"""
-    .hd-root {{ background-color: {palette["surface"]}; color: {palette["on_surface"]}; }}
-    .hd-sidebar {{ background-color: {palette["surface_container"]}; border-right: 1px solid {palette["outline_variant"]}; }}
-    .hd-nav {{ border-radius: 9px; padding: 8px 10px; color: {palette["on_surface"]}; }}
-    .hd-nav:selected {{ background-color: {palette["hover"]}; color: {palette["on_hover"]}; }}
-    .hd-card {{ background-color: {palette["surface_container"]}; border: 1px solid {palette["outline_variant"]}; border-radius: 12px; padding: 16px; }}
-    .hd-muted {{ color: {palette["on_surface_variant"]}; }}
-    .hd-page-title {{ color: {palette["on_surface"]}; font-size: 22px; font-weight: 700; }}
-    .hd-section {{ color: {palette["on_surface"]}; font-size: 14px; font-weight: 700; }}
-    .hd-root.hd-compact .hd-card {{ padding: 10px; }}
-    .hd-root.hd-compact .hd-nav {{ padding: 5px 8px; }}
-    """
-    provider = Gtk.CssProvider()
-    provider.load_from_data(css.encode("utf-8"))
-    Gtk.StyleContext.add_provider_for_screen(
-        Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-    )
 
     pages = [
         ("overview", "Overview", "view-grid-symbolic", "Your desktop at a glance"),

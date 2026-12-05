@@ -2749,6 +2749,11 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             elapsed = max(0.001, now - self._last_time)
             clock = os.sysconf("SC_CLK_TCK")
             cores = max(1, snapshot["cpu"].get("logical_cores", 1))
+            if previous:
+                total_delta = snapshot["cpu"]["total_ticks"] - previous["cpu"]["total_ticks"]
+                idle_delta = snapshot["cpu"]["idle_ticks"] - previous["cpu"]["idle_ticks"]
+                busy_delta = max(0, total_delta - idle_delta)
+                snapshot["cpu"]["usage_percent"] = round(100 * busy_delta / total_delta, 1) if total_delta > 0 else 0.0
             prior = {x["pid"]: x for x in previous["processes"]} if previous else {}
             for item in snapshot["processes"]:
                 old = prior.get(item["pid"])

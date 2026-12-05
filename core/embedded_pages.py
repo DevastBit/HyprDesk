@@ -1296,3 +1296,117 @@ def create_hyprland_controls_page(Gtk, Gdk, GLib):
                 self.status.set_text(str(error))
 
     return HyprlandControlsPage()
+
+def create_hyprland_input_page(Gtk, Gdk, GLib):
+    from hyprland_controls import get_settings, save_settings
+
+    class HyprlandInputPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            self.controls = {}
+
+            title = Gtk.Label(label="Keyboard, mouse and touchpad")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            self.pack_start(title, False, False, 0)
+            note = Gtk.Label(
+                label="Manage pointer sensitivity, focus behavior, key repeat and touchpad behavior. Your keyboard layout (including us,ir) and XKB switching options are deliberately left untouched."
+            )
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            self.pack_start(note, False, False, 0)
+
+            grid = Gtk.Grid(column_spacing=18, row_spacing=12)
+            specs = (
+                ("input.sensitivity", "Pointer sensitivity", -1, 1, 0.05, 2),
+                ("input.follow_mouse", "Focus follows pointer", 0, 3, 1, 0),
+                ("input.repeat_rate", "Key repeat rate", 0, 200, 1, 0),
+                ("input.repeat_delay", "Key repeat delay (ms)", 0, 2000, 10, 0),
+            )
+            for index, (key, label_text, lower, upper, step, digits) in enumerate(specs):
+                label = Gtk.Label(label=label_text)
+                label.set_xalign(0)
+                adjustment = Gtk.Adjustment(
+                    value=0, lower=lower, upper=upper,
+                    step_increment=step, page_increment=step * 5,
+                )
+                control = Gtk.SpinButton(adjustment=adjustment, climb_rate=step, digits=digits)
+                control.set_numeric(True)
+                self.controls[key] = control
+                row = index // 2
+                column = (index % 2) * 2
+                grid.attach(label, column, row, 1, 1)
+                grid.attach(control, column + 1, row, 1, 1)
+
+            accel_label = Gtk.Label(label="Pointer acceleration profile")
+            accel_label.set_xalign(0)
+            accel = Gtk.ComboBoxText()
+            accel.append("", "System default")
+            accel.append("adaptive", "Adaptive")
+            accel.append("flat", "Flat")
+            self.controls["input.accel_profile"] = accel
+            grid.attach(accel_label, 0, 2, 1, 1)
+            grid.attach(accel, 1, 2, 1, 1)
+
+            self.controls["input.natural_scroll"] = Gtk.CheckButton(label="Natural scrolling (mouse)")
+            self.controls["input.touchpad.natural_scroll"] = Gtk.CheckButton(label="Natural scrolling (touchpad)")
+            self.controls["input.touchpad.disable_while_typing"] = Gtk.CheckButton(label="Disable touchpad while typing")
+            self.controls["input.touchpad.tap_to_click"] = Gtk.CheckButton(label="Tap to click")
+            grid.attach(self.controls["input.natural_scroll"], 0, 3, 2, 1)
+            grid.attach(self.controls["input.touchpad.natural_scroll"], 2, 3, 2, 1)
+            grid.attach(self.controls["input.touchpad.disable_while_typing"], 0, 4, 2, 1)
+            grid.attach(self.controls["input.touchpad.tap_to_click"], 2, 4, 2, 1)
+
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(grid)
+            self.pack_start(scroll, True, True, 0)
+
+            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.status = Gtk.Label(label="Loading current input settings…")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            footer.pack_start(self.status, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            apply_button = Gtk.Button(label="Save, backup & apply")
+            apply_button.get_style_context().add_class("suggested-action")
+            apply_button.connect("clicked", lambda *_: self.apply())
+            footer.pack_end(apply_button, False, False, 0)
+            footer.pack_end(refresh, False, False, 0)
+            self.pack_start(footer, False, False, 0)
+            self.refresh()
+
+        def refresh(self):
+            try:
+                values = get_settings()
+                for key, control in self.controls.items():
+                    value = values[key]
+                    if isinstance(control, Gtk.CheckButton):
+                        control.set_active(bool(value))
+                    elif isinstance(control, Gtk.ComboBoxText):
+                        control.set_active_id(value)
+                    else:
+                        control.set_value(float(value))
+                self.status.set_text("Current values loaded from Hyprland.")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def apply(self):
+            values = {}
+            for key, control in self.controls.items():
+                if isinstance(control, Gtk.CheckButton):
+                    values[key] = control.get_active()
+                elif isinstance(control, Gtk.ComboBoxText):
+                    values[key] = control.get_active_id() or ""
+                else:
+                    values[key] = control.get_value()
+            try:
+                backup = save_settings(values)
+                self.status.set_text(f"Input settings saved and applied. Backup: {backup}")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return HyprlandInputPage()

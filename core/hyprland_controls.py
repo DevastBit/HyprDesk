@@ -19,6 +19,15 @@ OPTIONS = {
     "decoration.inactive_opacity": ("float", 0.0, 1.0, 1.0),
     "decoration.blur.enabled": ("bool", 0, 1, True),
     "animations.enabled": ("bool", 0, 1, True),
+    "input.sensitivity": ("float", -1.0, 1.0, 0.0),
+    "input.accel_profile": ("string", "", "", ""),
+    "input.follow_mouse": ("int", 0, 3, 1),
+    "input.repeat_rate": ("int", 0, 200, 25),
+    "input.repeat_delay": ("int", 0, 2000, 600),
+    "input.natural_scroll": ("bool", 0, 1, False),
+    "input.touchpad.natural_scroll": ("bool", 0, 1, False),
+    "input.touchpad.disable_while_typing": ("bool", 0, 1, True),
+    "input.touchpad.tap_to_click": ("bool", 0, 1, True),
 }
 BEGIN_MARKER = "-- >>> HYPRDESK MANAGED APPEARANCE SETTINGS >>>"
 END_MARKER = "-- <<< HYPRDESK MANAGED APPEARANCE SETTINGS <<<"
@@ -34,6 +43,10 @@ def _hyprctl(*args: str) -> str:
 
 def _coerce(option: str, value: Any) -> Any:
     kind, lower, upper, _default = OPTIONS[option]
+    if kind == "string":
+        if option == "input.accel_profile" and value in ("", "adaptive", "flat"):
+            return value
+        raise ModuleError(f"{option} has an unsupported value.")
     if kind == "bool":
         if isinstance(value, bool):
             return value
@@ -64,6 +77,8 @@ def _read_option(option: str) -> Any:
     if kind == "bool":
         raw = payload.get("int", payload.get("bool", payload.get("value", default)))
         return bool(raw)
+    if kind == "string":
+        return _coerce(option, payload.get("str", payload.get("value", default)))
     raw = payload.get(kind, payload.get("value", default))
     if isinstance(raw, str):
         try:

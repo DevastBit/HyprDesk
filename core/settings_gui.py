@@ -461,14 +461,23 @@ def main(root: Path) -> int:
                         None,
                     )
                 if client and client.get("address"):
-                    dispatcher = "setfloating" if mode == "floating" else "settiled"
+                    action = "enable" if mode == "floating" else "disable"
+                    dispatcher = (
+                        "hl.dsp.window.float({ "
+                        f'window = "address:{client["address"]}", '
+                        f'action = "{action}" '
+                        "})"
+                    )
                     applied = subprocess.run(
-                        ["hyprctl", "dispatch", dispatcher,
-                         f"address:{client['address']}"],
-                        check=True, capture_output=True, text=True, timeout=2,
+                        ["hyprctl", "dispatch", dispatcher],
+                        check=False, capture_output=True, text=True, timeout=2,
                     )
                     if applied.returncode == 0:
                         return False
+                    detail = (applied.stderr or applied.stdout or "").strip()
+                    raise subprocess.SubprocessError(
+                        detail or f"Hyprland rejected window mode dispatcher (exit {applied.returncode})"
+                    )
             except (ModuleError, OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
                 if self._startup_mode_attempts >= 20:
                     print(f"HyprDesk: could not apply startup window mode: {error}", file=sys.stderr)

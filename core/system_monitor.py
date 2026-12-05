@@ -57,14 +57,43 @@ def _memory() -> dict[str, int]:
     }
 
 
-def _gpu() -> list[dict[str, Any]]:
+def _gpu(root: Path = Path("/sys/class/drm")) -> list[dict[str, Any]]:
     result = []
-    for busy in Path("/sys/class/drm").glob("card*/device/gpu_busy_percent"):
+    for busy in root.glob("card*/device/gpu_busy_percent"):
+        device = busy.parent
+        item: dict[str, Any] = {"device": device.parent.name}
         try:
             value = int(busy.read_text(encoding="ascii").strip())
-            result.append({"device": busy.parts[-3], "busy_percent": max(0, min(100, value))})
+            item["busy_percent"] = max(0, min(100, value))
         except (OSError, ValueError):
-            continue
+            pass
+
+        def read_number(path: Path) -> int | None:
+            try:
+                return int(path.read_text(encoding="ascii").strip())
+            except (OSError, ValueError):
+                return None
+
+        for hwmon in (device / "hwmon").glob("hwmon*"):
+            temperature = read_number(hwmon / "temp1_input")
+            fan = read_number(hwmon / "fan1_input")
+            power = read_number(hwmon / "power1_average")
+            if temperature is not None:
+                item["temperature_c"] = round(temperature / 1000, 1)
+            if fan is not None:
+                item["fan_rpm"] = fan
+            if power is not None:
+                item["power_w"] = round(power / 1_000_000, 1)
+            break
+
+        used = read_number(device / "mem_info_vram_used")
+        total = read_number(device / "mem_info_vram_total")
+        if used is not None:
+            item["vram_used_mb"] = round(used / 1024**2)
+        if total is not None:
+            item["vram_total_mb"] = round(total / 1024**2)
+        if len(item) > 1:
+            result.append(item)
     return result
 
 

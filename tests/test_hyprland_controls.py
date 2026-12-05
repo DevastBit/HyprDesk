@@ -13,11 +13,17 @@ class HyprlandControlsTests(unittest.TestCase):
         self.assertEqual(controls._coerce("general.gaps_in", 12), 12)
         self.assertEqual(controls._coerce("decoration.active_opacity", 0.75), 0.75)
         self.assertIs(controls._coerce("animations.enabled", False), False)
+        self.assertEqual(controls._coerce("input.accel_profile", "flat"), "flat")
+        self.assertEqual(controls._coerce("input.sensitivity", -0.4), -0.4)
+        self.assertEqual(controls._coerce("input.follow_mouse", 2), 2)
         for option, value in (
             ("general.gaps_in", 101),
             ("general.border_size", -1),
             ("decoration.active_opacity", 1.1),
             ("animations.enabled", "yes"),
+            ("input.accel_profile", "invalid"),
+            ("input.sensitivity", 1.5),
+            ("input.repeat_delay", 2001),
             ("not.real.option", 1),
         ):
             with self.subTest(option=option, value=value):
@@ -32,10 +38,12 @@ class HyprlandControlsTests(unittest.TestCase):
             "general.gaps_in": 8,
             "decoration.blur.enabled": False,
             "animations.enabled": True,
+            "input.touchpad.natural_scroll": True,
         })
         self.assertIn("general = {\n    gaps_in = 8,", block)
         self.assertIn("decoration = {\n    blur = {\n        enabled = false,", block)
         self.assertIn("animations = {\n    enabled = true,", block)
+        self.assertIn("input = {\n    touchpad = {\n        natural_scroll = true,", block)
         self.assertTrue(block.endswith(controls.END_MARKER + "\n"))
 
     def test_save_appends_managed_block_without_touching_user_content(self):

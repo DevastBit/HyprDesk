@@ -364,7 +364,7 @@ assert "input.touchpad.disable_while_typing" in controls_source
 assert "gestures.workspace_swipe_distance" in controls_source
 assert "Workspace gestures" in embedded_pages_source
 assert "page_keywords" in settings_source
-assert "touchpad sensitivity acceleration repeat scroll gestures swipe" in embedded_pages_source
+assert "touchpad sensitivity acceleration repeat scroll gestures swipe" in settings_source
 assert "Window interaction and snapping" in embedded_pages_source
 assert "general.snap.enabled" in controls_source
 assert "Your keyboard layout (including us,ir)" in embedded_pages_source

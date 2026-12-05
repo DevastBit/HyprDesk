@@ -62,7 +62,7 @@ A module must make enable/disable idempotent, preserve user-owned files, back up
 
 ## Window and workspace manager
 
-The optional `window-workspace-manager` module provides a GTK 3 interface and CLI backed by `hyprctl`. It reads clients, workspaces and monitors only when the user opens or refreshes the tool. All operations target validated window addresses and explicit workspace selectors. The module does not modify Hyprland or Noctalia configuration and does not start a resident process.
+The optional `window-workspace-manager` module provides a GTK 3 interface and CLI backed by `hyprctl`. It reads clients, workspaces and monitors only when the user opens or refreshes the tool. All operations target validated window addresses and explicit workspace selectors. The Displays tab reads detailed monitor metadata and can focus a selected output. The Diagnostics page builds a read-only report on demand, including compositor version, configuration errors, displays, windows and workspaces; it does not run a background monitor. The module does not modify Hyprland or Noctalia configuration and does not start a resident process.
 
 ## Noctalia-owned quick controls
 

@@ -69,7 +69,7 @@ def _validate(rule: dict[str, Any]) -> dict[str, Any]:
         if not 0 <= value <= 100:
             raise ModuleError("Rounding must be an integer from 0 to 100.")
     if match_field in {"class", "title", "initial_class", "initial_title"}:
-        if re.search(r"\\\\[1-9]|\\\\k<|\\(\?([=!]|<[=!])|\\(\?>", match_value):
+        if re.search(r"\\[1-9]|\\k<|\(\?([=!]|<[=!])|\(\?>", match_value):
             raise ModuleError("Hyprland uses RE2 regular expressions; lookarounds and backreferences are not supported.")
         try:
             re.compile(match_value)

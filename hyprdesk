@@ -216,7 +216,6 @@ def main() -> int:
                     "move": lambda: move_window(args.address, args.workspace),
                     "restore-all": restore_all_minimized,
                 }
-                actions[args.window_action]()
                 result = actions[args.window_action]()
                 if args.window_action == "restore-all":
                     print(f"Restored {result} minimized window(s).")

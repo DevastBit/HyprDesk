@@ -33,6 +33,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
         ("rules", "Window Rules", "applications-system-symbolic", "Per-application window behavior and matching rules"),
+        ("workspace-rules", "Workspace Rules", "view-grid-symbolic", "Per-workspace monitor, layout and decoration rules"),
         ("startup", "Startup Applications", "application-x-executable-symbolic", "Manage applications launched at login"),
         ("services", "User Services", "preferences-system-services-symbolic", "Manage systemd services in your user session"),
         ("utilities", "Desktop Tools", "applications-utilities-symbolic", "Clipboard and screenshot utilities"),
@@ -103,6 +104,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "keybinds": "keyboard shortcuts hotkeys bindings visual editor",
                 "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
                 "rules": "window rules application class title regex floating workspace monitor opacity blur shadow rounding",
+                "workspace-rules": "workspace rules monitor assignment persistent gaps border shadow rounding layout animation default name",
                 "startup": "startup autostart login launch application command enable disable",
                 "services": "systemd user service start stop restart enable disable journal logs",
                 "utilities": "clipboard screenshot capture",
@@ -178,6 +180,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.build_tool_page("rules", "Window Rules",
                 "Create per-application window behavior without editing Lua by hand.",
                 "rules", "Manage Window Rules", "Match windows by class, title or tag and apply layout, opacity, workspace and visual effects.")
+            self.build_tool_page("workspace-rules", "Workspace Rules",
+                "Assign workspaces to monitors and customize per-workspace behavior.",
+                "workspace-rules", "Manage Workspace Rules", "Set monitor, default/persistent behavior, layout, gaps, borders, shadows and rounding.")
             self.build_tool_page("startup", "Startup Applications",
                 "Choose which applications start with your user session.",
                 "startup", "Manage Startup Apps", "Manage user and system autostart entries without editing system files.")
@@ -245,6 +250,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
+                ("Workspace Rules", "Assign monitors and layouts", "workspace-rules", "view-grid-symbolic"),
                 ("Startup Applications", "Manage apps launched at login", "startup", "application-x-executable-symbolic"),
                 ("User Services", "Control systemd user services", "services", "preferences-system-services-symbolic"),
             ]
@@ -346,6 +352,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "rules":
                 from embedded_pages import create_window_rules_page
                 embedded = create_window_rules_page(Gtk, Gdk, GLib)
+            elif command == "workspace-rules":
+                from embedded_pages import create_workspace_rules_page
+                embedded = create_workspace_rules_page(Gtk, Gdk, GLib)
             elif command == "startup":
                 from embedded_pages import create_startup_apps_page
                 embedded = create_startup_apps_page(Gtk, Gdk, GLib)
@@ -356,7 +365,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
-            if page_id in ("keybinds", "windows", "rules", "services"):
+            if page_id in ("keybinds", "windows", "rules", "workspace-rules", "services"):
                 GLib.idle_add(embedded.refresh)
             elif page_id == "utilities":
                 GLib.idle_add(embedded.read_clipboard)

@@ -313,6 +313,8 @@ def load_global_settings() -> dict[str, dict[str, Any]]:
     for section, values in result.items():
         if isinstance(loaded.get(section), dict):
             values.update({key: value for key, value in loaded[section].items() if key in values})
+    # Older settings files may still request tiled mode; the app policy is always floating.
+    result["window"]["startup_mode"] = "floating"
     return result
 
 

@@ -2715,26 +2715,47 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
 
         def _build_apps(self, Gtk):
             page = self._tab("Applications")
-            note = Gtk.Label(label="Applications are grouped using installed .desktop launchers. Icons come from the system icon theme.")
+            note = Gtk.Label(label="Installed applications and their process groups. Expand an application row to inspect its processes.")
             note.set_xalign(0)
             note.get_style_context().add_class("hd-muted")
             page.pack_start(note, False, False, 0)
-            self.app_store = Gtk.TreeStore(int, str, str, float, float, str, str, int, int, int, int)\n            self.app_tree = Gtk.TreeView(model=self.app_store)\n            for label, index, width in [
-                ("Application", 2, 210), ("CPU %", 3, 85), ("Memory", 4, 100),
-                ("Processes", 5, 90), ("Disk read", 7, 95), ("Disk write", 8, 100),
-            ], icon_column=True)
-            self.app_tree.get_selection().connect("changed", self.app_selected)
-            self.app_tree.connect("row-activated", self.open_app_processes)
             self.app_search = Gtk.SearchEntry()
-            self.app_search.set_placeholder_text("Filter installed applications")
+            self.app_search.set_placeholder_text("Filter applications and process names")
             self.app_search.connect("search-changed", lambda *_: self._update_app_rows())
             page.pack_start(self.app_search, False, False, 0)
+            self.app_store = Gtk.TreeStore(int, str, str, float, float, str, str, int, int, int, int)
+            self.app_tree = Gtk.TreeView(model=self.app_store)
+            for title_text, index, width in (
+                ("Application / Process", 2, 220), ("CPU %", 3, 80), ("Memory MiB", 4, 100),
+                ("GPU", 6, 65), ("Processes", 5, 85), ("Read MiB", 7, 90), ("Write MiB", 8, 95),
+            ):
+                if index == 2:
+                    column = Gtk.TreeViewColumn(title_text)
+                    icon_renderer = Gtk.CellRendererPixbuf()
+                    column.pack_start(icon_renderer, False)
+                    column.add_attribute(icon_renderer, "icon-name", 1)
+                    renderer = Gtk.CellRendererText()
+                    column.pack_start(renderer, True)
+                    column.add_attribute(renderer, "text", index)
+                else:
+                    renderer = Gtk.CellRendererText()
+                    column = Gtk.TreeViewColumn(title_text, renderer, text=index)
+                column.set_resizable(True)
+                column.set_min_width(width)
+                self.app_tree.append_column(column)
+            self.app_tree.get_selection().connect("changed", self.app_selected)
+            self.app_tree.connect("row-activated", self.open_app_processes)
+            self.apps_expander = Gtk.Expander(label="All applications · expandable process tree")
+            self.apps_expander.set_expanded(False)
             scroll = Gtk.ScrolledWindow()
+            scroll.set_min_content_height(300)
             scroll.add(self.app_tree)
-            page.pack_start(scroll, True, True, 0)
+            self.apps_expander.add(scroll)
+            page.pack_start(self.apps_expander, True, True, 0)
             self.app_detail = Gtk.Label(label="Select an application to inspect its process group.")
             self.app_detail.set_xalign(0)
             self.app_detail.set_line_wrap(True)
+            self.app_detail.set_selectable(True)
             page.pack_start(self.app_detail, False, False, 0)
 
         def _build_processes(self, Gtk):

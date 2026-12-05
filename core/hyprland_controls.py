@@ -150,3 +150,34 @@ def save_settings(updates: dict[str, Any]) -> str:
         updated = current.rstrip() + "\n\n" + block
     backup = save_config(updated)
     return backup.name
+
+
+
+def list_input_devices() -> list[dict[str, Any]]:
+    try:
+        payload = json.loads(_hyprctl("-j", "devices"))
+    except (json.JSONDecodeError, TypeError) as error:
+        raise ModuleError("Hyprland returned invalid input-device data.") from error
+    if not isinstance(payload, dict):
+        raise ModuleError("Hyprland returned an invalid input-device inventory.")
+    result = []
+    for key, label in (
+        ("keyboards", "Keyboard"),
+        ("mice", "Mouse"),
+        ("tablets", "Tablet"),
+        ("touch", "Touch device"),
+    ):
+        devices = payload.get(key, [])
+        if not isinstance(devices, list):
+            continue
+        for device in devices:
+            if not isinstance(device, dict):
+                continue
+            name = str(device.get("name") or device.get("address") or "Unnamed device")
+            result.append({
+                "type": label,
+                "name": name,
+                "default": bool(device.get("main", device.get("default", False))),
+                "active_keymap": str(device.get("active_keymap") or ""),
+            })
+    return result

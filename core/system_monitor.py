@@ -127,18 +127,21 @@ def _cpu() -> dict[str, Any]:
         p=line.split()
         try: values=[int(x) for x in p[1:]]
         except ValueError: continue
+        idle=values[3]+(values[4] if len(values)>4 else 0)
+        total=sum(values)
         if p[0]=="cpu":
-            idle=values[3]+(values[4] if len(values)>4 else 0); total=sum(values)
             result["usage_percent"]=round(100*(total-idle)/total,1) if total else 0
-        else: result["cores"].append({"core":p[0],"ticks":sum(values)})
+            result["total_ticks"], result["idle_ticks"] = total, idle
+        else:
+            result["cores"].append({"core":p[0],"total_ticks":total,"idle_ticks":idle})
     for line in _read(PROC/"cpuinfo").splitlines():
         if line.lower().startswith(("model name","hardware")) and ":" in line:
-            result["model"]=line.split(":",1)[1].strip(); break
+            result["model"]=line.split(":",1)[1].strip()
+            break
     for p in SYS.glob("devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq"):
         try: result["frequencies_mhz"].append(round(int(_read(p))/1000))
         except ValueError: pass
     return result
-
 
 def _gpu(root: Path = SYS/"class/drm") -> list[dict[str, Any]]:
     result=[]

@@ -30,8 +30,8 @@ The manager requires Python 3.11+. The graphical settings window uses GTK 3 thro
 - Search field for filtering sidebar sections.
 - Content pages with a clear title, description and grouped cards.
 - Module status, enable/disable and schema-driven module settings in the main window.
-- GTK colors synchronized with the active Noctalia palette.
-- Opens as a floating Hyprland window by default. Change **Preferences → Window mode when opening HyprDesk** to **Tiled** to use the active tiling layout instead. The choice is saved in `$XDG_CONFIG_HOME/hyprdesk/settings.toml`.
+- Colors are sourced from Noctalia's runtime palette API and applied to every HyprDesk tool; HyprDesk does not change GTK desktop-theme or dark-mode preferences.
+- Every HyprDesk window and dialog opens as a floating, movable and resizable Hyprland window. Tiled mode is intentionally not configurable.
 
 The Noctalia Control Center shortcut named **HyprDesk** launches this standalone window. It no longer opens the old Noctalia dashboard panel. Detailed keybind, window/workspace and desktop utility editors are still separate tool windows in this first UI iteration; extracting them into reusable page widgets is the next integration step.
 
@@ -61,7 +61,7 @@ Run the manager tests with:
 python3 -m unittest discover -s tests -v
 ```
 
-Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-module settings are stored under `$XDG_CONFIG_HOME/hyprdesk/modules/`. Runtime module state is stored under `$XDG_STATE_HOME/hyprdesk/`. Module settings are declared in each module manifest and rendered as native controls in the GTK settings window; values are validated and saved atomically. If a module is active, applying settings reruns its idempotent enable action and rolls back the saved values if applying fails.
+Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-module settings are stored under `$XDG_CONFIG_HOME/hyprdesk/modules/`. Runtime module state is stored under `$XDG_STATE_HOME/hyprdesk/`. Module settings are declared in each module manifest and rendered as native controls in the settings window; values are validated and saved atomically. If a module is active, applying settings reruns its idempotent enable action and rolls back the saved values if applying fails.
 
 ## Noctalia integration
 

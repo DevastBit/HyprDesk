@@ -40,6 +40,30 @@ class WindowWorkspaceTests(unittest.TestCase):
         self.assertEqual(rows[0]["name"], "3: Web")
         self.assertEqual(rows[0]["windows"], 2)
 
+    def test_monitor_inventory_normalizes_display_metadata(self):
+        payload = [{
+            "name": "DP-1", "description": "External display",
+            "make": "Dell", "model": "U2723QE", "width": 3840,
+            "height": 2160, "refreshRate": 59.997, "scale": 1.25,
+            "x": 0, "y": 0, "focused": True,
+            "availableModes": ["3840x2160@60.00Hz", "2560x1440@60.00Hz"],
+        }]
+        with patch.object(manager, "_json_array", return_value=payload):
+            rows = manager.list_monitors()
+        self.assertEqual(rows[0]["name"], "DP-1")
+        self.assertEqual(rows[0]["width"], 3840)
+        self.assertEqual(rows[0]["height"], 2160)
+        self.assertEqual(rows[0]["make"], "Dell")
+        self.assertTrue(rows[0]["focused"])
+        self.assertEqual(len(rows[0]["available_modes"]), 2)
+
+    def test_focus_monitor_validates_name(self):
+        with patch.object(manager, "_hyprctl") as run:
+            manager.focus_monitor("DP-1")
+        run.assert_called_once_with("dispatch", "focusmonitor", "DP-1")
+        with self.assertRaises(ModuleError):
+            manager.focus_monitor("DP-1;exit")
+
     def test_dispatch_uses_validated_window_address(self):
         with patch.object(manager, "_hyprctl") as run:
             manager.focus_window("0x123abc")

@@ -1,135 +1,225 @@
 from __future__ import annotations
 
 import os
+import re
 import signal
 import shutil
-import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
 from module_manager import ModuleError
 
+PROC = Path("/proc")
+SYS = Path("/sys")
+DESKTOP_DIRS = (Path.home()/".local/share/applications", Path("/usr/share/applications"),
+                Path("/usr/local/share/applications"), Path.home()/".local/share/flatpak/exports/share/applications",
+                Path("/var/lib/flatpak/exports/share/applications"))
+
+
+def _read(path: Path, default: str = "") -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").strip()
+    except OSError:
+        return default
+
+
+def _desktop_apps() -> dict[str, dict[str, str]]:
+    apps = {}
+    for directory in DESKTOP_DIRS:
+        try:
+            for file in directory.rglob("*.desktop"):
+                data, active = {}, False
+                for line in _read(file).splitlines():
+                    line = line.strip()
+                    if line.startswith("["):
+                        active = line == "[Desktop Entry]"
+                    elif active and "=" in line and not line.startswith("#"):
+                        key, value = line.split("=", 1)
+                        data[key] = value
+                if data.get("NoDisplay", "false").lower() == "true" or not data.get("Icon"):
+                    continue
+                item = {"name": data.get("Name", file.stem), "icon": data["Icon"],
+                        "desktop_file": str(file)}
+                keys = {file.stem.casefold(), item["name"].casefold()}
+                keys.update(x.casefold() for x in re.findall(r"[A-Za-z0-9_.+-]+", data.get("Exec", "")))
+                for key in keys:
+                    apps.setdefault(key, item)
+        except OSError:
+            pass
+    return apps
+
 
 def _processes() -> list[dict[str, Any]]:
+    apps, rows, uid = _desktop_apps(), [], os.getuid()
     try:
-        result = subprocess.run(
-            ["ps", "-eo", "pid=,uid=,pcpu=,pmem=,comm=", "--sort=-pcpu"],
-            check=False, capture_output=True, text=True, timeout=5,
-        )
-    except (OSError, subprocess.TimeoutExpired) as error:
+        entries = list(PROC.iterdir())
+    except OSError as error:
         raise ModuleError(f"Could not read process list: {error}") from error
-    if result.returncode:
-        raise ModuleError(result.stderr.strip() or "Could not read process list.")
-    current_uid = os.getuid()
-    rows = []
-    for line in result.stdout.splitlines():
-        parts = line.strip().split(None, 4)
-        if len(parts) != 5:
+    page_size = os.sysconf("SC_PAGE_SIZE")
+    for entry in entries:
+        if not entry.name.isdigit():
             continue
+        pid = int(entry.name)
+        status = _read(entry / "status")
+        uid_line = next((x for x in status.splitlines() if x.startswith("Uid:")), "")
         try:
-            pid, uid = int(parts[0]), int(parts[1])
-            cpu, memory = float(parts[2]), float(parts[3])
-        except ValueError:
+            if int(uid_line.split()[1]) != uid:
+                continue
+        except (ValueError, IndexError):
             continue
-        if uid != current_uid:
+        stat = _read(entry / "stat")
+        try:
+            tail = stat[stat.rfind(")") + 2:].split()
+            ticks, start, rss, state = int(tail[11])+int(tail[12]), int(tail[19]), int(tail[21]), tail[0]
+        except (ValueError, IndexError):
             continue
-        rows.append({"pid": pid, "cpu": cpu, "memory": memory, "command": parts[4]})
+        comm = _read(entry / "comm", "process")
+        cmdline = _read(entry / "cmdline").replace("\x00", " ").strip() or comm
+        try:
+            exe = str((entry / "exe").resolve())
+        except OSError:
+            exe = ""
+        executable = Path(exe).name if exe else comm
+        app = next((apps[k] for k in (comm.casefold(), executable.casefold(),
+                                      Path(exe).stem.casefold()) if k in apps), None)
+        io = {}
+        for line in _read(entry / "io").splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                try: io[k] = int(v.strip())
+                except ValueError: pass
+        try: fds = len(list((entry / "fd").iterdir()))
+        except OSError: fds = 0
+        rows.append({"pid":pid, "uid":uid, "command":comm,
+            "name":app["name"] if app else comm, "icon":app["icon"] if app else "application-x-executable",
+            "desktop_file":app["desktop_file"] if app else "", "cpu_ticks":ticks, "start_ticks":start,
+            "memory_bytes":max(0,rss)*page_size, "state":state, "executable":exe, "cmdline":cmdline,
+            "read_bytes":io.get("read_bytes",0), "write_bytes":io.get("write_bytes",0), "fd_count":fds})
+    rows.sort(key=lambda x:x["cpu_ticks"], reverse=True)
     return rows
 
 
 def _memory() -> dict[str, int]:
-    values = {}
-    try:
-        for line in Path("/proc/meminfo").read_text(encoding="ascii").splitlines():
-            key, raw = line.split(":", 1)
-            if key in {"MemTotal", "MemAvailable", "SwapTotal", "SwapFree"}:
-                values[key] = int(raw.strip().split()[0]) * 1024
-    except (OSError, ValueError, IndexError) as error:
-        raise ModuleError(f"Could not read memory information: {error}") from error
-    total = values.get("MemTotal", 0)
-    available = values.get("MemAvailable", 0)
-    swap_total = values.get("SwapTotal", 0)
-    swap_free = values.get("SwapFree", 0)
-    return {
-        "total": total, "used": max(0, total - available),
-        "available": available, "swap_total": swap_total,
-        "swap_used": max(0, swap_total - swap_free),
-    }
+    v = {}
+    for line in _read(PROC/"meminfo").splitlines():
+        if ":" not in line: continue
+        k, raw = line.split(":",1)
+        try: v[k] = int(raw.strip().split()[0])*1024
+        except (ValueError,IndexError): pass
+    total, avail = v.get("MemTotal",0), v.get("MemAvailable",0)
+    swap, swap_free = v.get("SwapTotal",0), v.get("SwapFree",0)
+    return {"total":total,"used":max(0,total-avail),"available":avail,"free":v.get("MemFree",0),
+            "buffers":v.get("Buffers",0),"cached":v.get("Cached",0)+v.get("SReclaimable",0),
+            "swap_total":swap,"swap_used":max(0,swap-swap_free),"swap_free":swap_free,
+            "dirty":v.get("Dirty",0),"writeback":v.get("Writeback",0)}
 
 
-def _gpu(root: Path = Path("/sys/class/drm")) -> list[dict[str, Any]]:
-    result = []
-    for busy in root.glob("card*/device/gpu_busy_percent"):
-        device = busy.parent
-        item: dict[str, Any] = {"device": device.parent.name}
-        try:
-            value = int(busy.read_text(encoding="ascii").strip())
-            item["busy_percent"] = max(0, min(100, value))
-        except (OSError, ValueError):
-            pass
-
-        def read_number(path: Path) -> int | None:
-            try:
-                return int(path.read_text(encoding="ascii").strip())
-            except (OSError, ValueError):
-                return None
-
-        for hwmon in (device / "hwmon").glob("hwmon*"):
-            temperature = read_number(hwmon / "temp1_input")
-            fan = read_number(hwmon / "fan1_input")
-            power = read_number(hwmon / "power1_average")
-            if temperature is not None:
-                item["temperature_c"] = round(temperature / 1000, 1)
-            if fan is not None:
-                item["fan_rpm"] = fan
-            if power is not None:
-                item["power_w"] = round(power / 1_000_000, 1)
-            break
-
-        used = read_number(device / "mem_info_vram_used")
-        total = read_number(device / "mem_info_vram_total")
-        if used is not None:
-            item["vram_used_mb"] = round(used / 1024**2)
-        if total is not None:
-            item["vram_total_mb"] = round(total / 1024**2)
-        if len(item) > 1:
-            result.append(item)
+def _cpu() -> dict[str, Any]:
+    result = {"usage_percent":None,"cores":[],"logical_cores":os.cpu_count() or 0,"model":"","frequencies_mhz":[]}
+    for line in _read(PROC/"stat").splitlines():
+        if not line.startswith("cpu"): break
+        p=line.split()
+        try: values=[int(x) for x in p[1:]]
+        except ValueError: continue
+        if p[0]=="cpu":
+            idle=values[3]+(values[4] if len(values)>4 else 0); total=sum(values)
+            result["usage_percent"]=round(100*(total-idle)/total,1) if total else 0
+        else: result["cores"].append({"core":p[0],"ticks":sum(values)})
+    for line in _read(PROC/"cpuinfo").splitlines():
+        if line.lower().startswith(("model name","hardware")) and ":" in line:
+            result["model"]=line.split(":",1)[1].strip(); break
+    for p in SYS.glob("devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq"):
+        try: result["frequencies_mhz"].append(round(int(_read(p))/1000))
+        except ValueError: pass
     return result
 
 
+def _gpu(root: Path = SYS/"class/drm") -> list[dict[str, Any]]:
+    result=[]
+    for busy in root.glob("card*/device/gpu_busy_percent"):
+        device=busy.parent; item={"device":device.parent.name}
+        def number(p):
+            try: return int(_read(p))
+            except ValueError: return None
+        value=number(busy)
+        if value is not None: item["busy_percent"]=max(0,min(100,value))
+        for hwmon in (device/"hwmon").glob("hwmon*"):
+            for filename,key,divisor in (("temp1_input","temperature_c",1000),("fan1_input","fan_rpm",1),
+                                         ("power1_average","power_w",1_000_000)):
+                value=number(hwmon/filename)
+                if value is not None: item[key]=round(value/divisor,1)
+            break
+        for filename,key in (("mem_info_vram_used","vram_used_mb"),("mem_info_vram_total","vram_total_mb")):
+            value=number(device/filename)
+            if value is not None: item[key]=round(value/1024**2)
+        for filename,key in (("pp_dpm_sclk","sclk_mhz"),("pp_dpm_mclk","mclk_mhz")):
+            match=re.search(r"\*\s*([0-9]+)Mhz",_read(device/filename))
+            if match: item[key]=int(match.group(1))
+        if len(item)>1: result.append(item)
+    return result
+
+
+def _network():
+    rows=[]
+    for line in _read(PROC/"net/dev").splitlines()[2:]:
+        if ":" not in line: continue
+        name,raw=line.split(":",1); p=raw.split()
+        try: rows.append({"interface":name.strip(),"rx_bytes":int(p[0]),"rx_packets":int(p[1]),
+                          "tx_bytes":int(p[8]),"tx_packets":int(p[9])})
+        except (ValueError,IndexError): pass
+    return rows
+
+
+def _disk_io():
+    rows=[]
+    for line in _read(PROC/"diskstats").splitlines():
+        p=line.split()
+        if len(p)<14 or p[2].startswith(("loop","ram","zram")): continue
+        try: rows.append({"device":p[2],"reads":int(p[3]),"read_sectors":int(p[5]),"read_ms":int(p[6]),
+                          "writes":int(p[7]),"write_sectors":int(p[9]),"write_ms":int(p[10]),
+                          "in_flight":int(p[11]),"io_ms":int(p[12])})
+        except ValueError: pass
+    return rows
+
+
+def _sensors():
+    rows=[]
+    for hwmon in (SYS/"class/hwmon").glob("hwmon*"):
+        chip=_read(hwmon/"name",hwmon.name)
+        for pattern,suffix,key,divisor in (("temp*_input","_input","temperature_c",1000),
+                                           ("fan*_input","_input","fan_rpm",1)):
+            for path in hwmon.glob(pattern):
+                try: value=int(_read(path))/divisor
+                except ValueError: continue
+                label=_read(path.with_name(path.name.replace(suffix,"_label")),path.stem)
+                rows.append({"chip":chip,"label":label,key:round(value,1)})
+    return rows
+
+
 def collect_snapshot() -> dict[str, Any]:
-    try:
-        load = tuple(os.getloadavg())
-    except OSError:
-        load = ()
-    try:
-        disk = shutil.disk_usage(Path.home())
-    except OSError as error:
-        raise ModuleError(f"Could not read home filesystem usage: {error}") from error
-    return {
-        "memory": _memory(),
-        "load_average": load,
-        "disk": {"total": disk.total, "used": disk.used, "free": disk.free},
-        "gpu": _gpu(),
-        "processes": _processes(),
-    }
+    try: load=tuple(os.getloadavg())
+    except OSError: load=()
+    try: disk=shutil.disk_usage(Path.home())
+    except OSError as error: raise ModuleError(f"Could not read home filesystem usage: {error}") from error
+    try: uptime=float(_read(PROC/"uptime").split()[0])
+    except (ValueError,IndexError): uptime=0.0
+    return {"timestamp":time.time(),"hostname":os.uname().nodename,"kernel":os.uname().release,
+            "uptime_seconds":uptime,"memory":_memory(),"cpu":_cpu(),"load_average":load,
+            "disk":{"total":disk.total,"used":disk.used,"free":disk.free},"disk_io":_disk_io(),
+            "network":_network(),"sensors":_sensors(),"gpu":_gpu(),"processes":_processes()}
 
 
 def terminate_process(pid: int) -> str:
-    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 1 or pid == os.getpid():
+    if isinstance(pid,bool) or not isinstance(pid,int) or pid<=1 or pid==os.getpid():
         raise ModuleError("Select a valid user process.")
-    processes = {item["pid"]: item for item in _processes()}
-    if pid not in processes:
-        raise ModuleError("The process is no longer running under your user account.")
+    processes={item["pid"]:item for item in _processes()}
+    if pid not in processes: raise ModuleError("The process is no longer running under your user account.")
     try:
-        owner = os.stat(f"/proc/{pid}").st_uid
-        if owner != os.getuid():
+        if os.stat(f"/proc/{pid}").st_uid!=os.getuid():
             raise ModuleError("HyprDesk can only end processes owned by your user.")
-        os.kill(pid, signal.SIGTERM)
-    except ProcessLookupError as error:
-        raise ModuleError("The process has already exited.") from error
-    except PermissionError as error:
-        raise ModuleError("Permission denied; no elevated privileges are attempted.") from error
-    except OSError as error:
-        raise ModuleError(f"Could not end process: {error}") from error
+        os.kill(pid,signal.SIGTERM)
+    except ProcessLookupError as error: raise ModuleError("The process has already exited.") from error
+    except PermissionError as error: raise ModuleError("Permission denied; no elevated privileges are attempted.") from error
+    except OSError as error: raise ModuleError(f"Could not end process: {error}") from error
     return f"Termination signal sent to {processes[pid]['command']} (PID {pid})."

@@ -37,6 +37,7 @@ The manager requires Python 3.11+. The graphical tools use GTK 3 widgets, but ev
 - Startup Applications manager for adding/removing user autostart entries and enabling/disabling user or system entries through user-level overrides; system autostart files are never edited.
 - systemd User Services manager for listing user-session units, start/stop/restart, enable/disable and viewing recent journal logs. It invokes only `systemctl --user` and `journalctl --user`; system services are out of scope.
 - Input controls for pointer sensitivity/acceleration, focus behavior, key repeat, touchpad options and workspace swipe gestures; the user's keyboard layouts and XKB switching options are preserved.
+- Per-device profiles for connected keyboards and pointing devices, including sensitivity, acceleration, natural scrolling, enable/disable and keybind handling. Profiles are validated against Hyprland's live device inventory and kept in a managed Lua block.
 - Colors are sourced from Noctalia's runtime palette API and applied to every HyprDesk tool; HyprDesk does not change GTK desktop-theme or dark-mode preferences.
 - Every HyprDesk window and dialog opens as a floating, movable and resizable Hyprland window. Tiled mode is intentionally not configurable.
 

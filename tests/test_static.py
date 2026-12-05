@@ -406,3 +406,21 @@ assert 'self.build_tool_page("rules", "Window Rules"' in settings_source
 assert '("startup", "Startup Applications"' in settings_source
 assert "SYSTEM_DIRS" in startup_source and "USER_DIR" in startup_source
 print("Startup Applications manager checks passed.")
+
+
+services_backend = Path("core/user_services.py").read_text()
+services_gui = Path("core/embedded_pages.py").read_text()
+settings_source = Path("core/settings_gui.py").read_text()
+cli_source = Path("hyprdesk").read_text()
+assert "def list_services()" in services_backend
+assert "def service_action(unit: str, action: str)" in services_backend
+assert '"start", "stop", "restart", "reload", "enable", "disable"' in services_backend
+assert '["systemctl", "--user", *args]' in services_backend
+assert '["journalctl", "--user"' in services_backend
+assert "def create_user_services_page" in services_gui
+assert "View logs" in services_gui
+assert 'self.build_tool_page("services"' in settings_source
+assert '("services", "User Services"' in settings_source
+assert 'sub.add_parser("services"' in cli_source
+assert 'gui_main(ROOT, initial_page="services")' in cli_source
+print("Systemd user services manager checks passed.")

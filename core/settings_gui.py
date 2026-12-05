@@ -32,6 +32,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("modules", "Modules", "view-list-symbolic", "Install, enable and configure HyprDesk modules"),
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
+        ("rules", "Window Rules", "applications-system-symbolic", "Per-application window behavior and matching rules"),
         ("utilities", "Desktop Tools", "applications-utilities-symbolic", "Clipboard and screenshot utilities"),
         ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
@@ -99,6 +100,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "modules": "plugins tools install enable disable configure",
                 "keybinds": "keyboard shortcuts hotkeys bindings visual editor",
                 "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
+                "rules": "window rules application class title regex floating workspace monitor opacity blur shadow rounding",
                 "utilities": "clipboard screenshot capture",
                 "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
                 "preferences": "application behavior compact confirm",
@@ -229,6 +231,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Input & Gestures", "Keyboard, mouse and touchpad", "input", "input-mouse-symbolic"),
                 ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
+                ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
             ]
             for index, (title, detail, target, icon) in enumerate(quick):
                 button = Gtk.Button()
@@ -325,11 +328,14 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "input":
                 from embedded_pages import create_hyprland_input_page
                 embedded = create_hyprland_input_page(Gtk, Gdk, GLib)
+            elif command == "rules":
+                from embedded_pages import create_window_rules_page
+                embedded = create_window_rules_page(Gtk, Gdk, GLib)
             else:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
-            if page_id in ("keybinds", "windows"):
+            if page_id in ("keybinds", "windows", "rules"):
                 GLib.idle_add(embedded.refresh)
             elif page_id == "utilities":
                 GLib.idle_add(embedded.read_clipboard)

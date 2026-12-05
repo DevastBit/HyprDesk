@@ -16,6 +16,8 @@ class HyprlandControlsTests(unittest.TestCase):
         self.assertEqual(controls._coerce("input.accel_profile", "flat"), "flat")
         self.assertEqual(controls._coerce("input.sensitivity", -0.4), -0.4)
         self.assertEqual(controls._coerce("input.follow_mouse", 2), 2)
+        self.assertEqual(controls._coerce("gestures.workspace_swipe_cancel_ratio", 0.65), 0.65)
+        self.assertEqual(controls._coerce("gestures.workspace_swipe_distance", 450), 450)
         for option, value in (
             ("general.gaps_in", 101),
             ("general.border_size", -1),
@@ -24,6 +26,8 @@ class HyprlandControlsTests(unittest.TestCase):
             ("input.accel_profile", "invalid"),
             ("input.sensitivity", 1.5),
             ("input.repeat_delay", 2001),
+            ("gestures.workspace_swipe_cancel_ratio", 1.2),
+            ("gestures.workspace_swipe_distance", 2001),
             ("not.real.option", 1),
         ):
             with self.subTest(option=option, value=value):
@@ -40,6 +44,7 @@ class HyprlandControlsTests(unittest.TestCase):
             "animations.enabled": True,
             "input.touchpad.natural_scroll": True,
             "input.accel_profile": "flat",
+            "gestures.workspace_swipe_forever": True,
         })
         self.assertIn("general = {\n    gaps_in = 8,", block)
         self.assertIn("decoration = {\n    blur = {\n        enabled = false,", block)

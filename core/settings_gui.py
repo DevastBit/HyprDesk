@@ -58,17 +58,15 @@ def main(root: Path, initial_page: str = "overview") -> int:
             screen = Gdk.Screen.get_default()
             if screen is not None:
                 monitor = screen.get_primary_monitor()
-                area = screen.get_monitor_workarea(monitor)
-                # Keep a generous control-center panel while respecting small
-                # displays and desktop panels reserved by the compositor.
-                width = min(1440, max(820, int(area.width * 0.82)))
-                height = min(960, max(600, int(area.height * 0.84)))
-                width = min(width, area.width)
-                height = min(height, area.height)
+                geometry = screen.get_monitor_geometry(monitor)
+                # Match the requested proportions of the physical monitor,
+                # not the panel-reduced workarea.
+                width = max(1, int(geometry.width * 0.90))
+                height = max(1, int(geometry.height * 0.70))
             else:
                 width, height = 1120, 740
             self.set_default_size(width, height)
-            self.set_size_request(min(760, width), min(520, height))
+            # Do not let a hard GTK minimum override the requested monitor ratio.
             self.connect("destroy", Gtk.main_quit)
 
             root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)

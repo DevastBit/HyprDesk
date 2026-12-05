@@ -51,11 +51,25 @@ def main(root: Path, initial_page: str = "overview") -> int:
     class SettingsWindow(Gtk.Window):
         def __init__(self):
             super().__init__(title="HyprDesk")
-            self.set_default_size(1120, 740)
-            self.set_position(Gtk.WindowPosition.CENTER)
-            self.connect("destroy", Gtk.main_quit)
-            self.set_decorated(False)
             self.set_name("hyprdesk-settings")
+            self.set_decorated(False)
+            self.set_resizable(True)
+            self.set_position(Gtk.WindowPosition.CENTER)
+            screen = Gdk.Screen.get_default()
+            if screen is not None:
+                monitor = screen.get_primary_monitor()
+                area = screen.get_monitor_workarea(monitor)
+                # Keep a generous control-center panel while respecting small
+                # displays and desktop panels reserved by the compositor.
+                width = min(1440, max(820, int(area.width * 0.82)))
+                height = min(960, max(600, int(area.height * 0.84)))
+                width = min(width, area.width)
+                height = min(height, area.height)
+            else:
+                width, height = 1120, 740
+            self.set_default_size(width, height)
+            self.set_size_request(min(760, width), min(520, height))
+            self.connect("destroy", Gtk.main_quit)
 
             root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
             self.root_box = root_box
@@ -68,7 +82,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.add(root_box)
 
             sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-            sidebar.set_size_request(246, -1)
+            sidebar.set_size_request(252, -1)
             sidebar.set_border_width(18)
             sidebar.get_style_context().add_class("hd-sidebar")
             root_box.pack_start(sidebar, False, False, 0)
@@ -99,7 +113,14 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
             self.nav.set_activate_on_single_click(True)
             self.nav.connect("row-selected", self.on_navigation)
-            sidebar.pack_start(self.nav, True, True, 0)
+            nav_scroll = Gtk.ScrolledWindow()
+            nav_scroll.set_name("hd-navigation-scroll")
+            nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            nav_scroll.set_shadow_type(Gtk.ShadowType.NONE)
+            nav_scroll.set_hexpand(True)
+            nav_scroll.set_vexpand(True)
+            nav_scroll.add(self.nav)
+            sidebar.pack_start(nav_scroll, True, True, 0)
             self.nav_rows = {}
             self.nav_search = {}
             page_keywords = {
@@ -175,7 +196,17 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.stack = Gtk.Stack()
             self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
             self.stack.set_transition_duration(140)
-            content.pack_start(self.stack, True, True, 0)
+            self.stack.set_hexpand(True)
+            self.stack.set_vexpand(True)
+
+            self.page_scroll = Gtk.ScrolledWindow()
+            self.page_scroll.set_name("hd-page-scroll")
+            self.page_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            self.page_scroll.set_shadow_type(Gtk.ShadowType.NONE)
+            self.page_scroll.set_hexpand(True)
+            self.page_scroll.set_vexpand(True)
+            self.page_scroll.add(self.stack)
+            content.pack_start(self.page_scroll, True, True, 0)
 
             self.build_overview()
             self.build_hyprland_config()

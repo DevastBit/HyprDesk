@@ -206,11 +206,34 @@ def list_workspaces() -> list[dict[str, Any]]:
 
 
 def list_monitors() -> list[dict[str, Any]]:
-    return [
-        {"name": str(item.get("name") or ""), "description": str(item.get("description") or "")}
-        for item in _json_array("monitors")
-        if item.get("name")
-    ]
+    result = []
+    for item in _json_array("monitors"):
+        if not item.get("name"):
+            continue
+        result.append({
+            "name": str(item["name"]),
+            "description": str(item.get("description") or ""),
+            "make": str(item.get("make") or ""),
+            "model": str(item.get("model") or ""),
+            "serial": str(item.get("serial") or ""),
+            "width": int(item.get("width", 0) or 0),
+            "height": int(item.get("height", 0) or 0),
+            "refresh_rate": float(item.get("refreshRate", 0) or 0),
+            "scale": float(item.get("scale", 1.0) or 1.0),
+            "transform": int(item.get("transform", 0) or 0),
+            "x": int(item.get("x", 0) or 0),
+            "y": int(item.get("y", 0) or 0),
+            "focused": bool(item.get("focused", False)),
+            "disabled": bool(item.get("disabled", False)),
+            "available_modes": [str(mode) for mode in item.get("availableModes", []) if mode],
+        })
+    return result
+
+
+def focus_monitor(name: str) -> None:
+    if not MONITOR_PATTERN.fullmatch(name):
+        raise ModuleError("Invalid monitor name.")
+    _dispatch("focusmonitor", name)
 
 
 def focus_window(address: str) -> None:

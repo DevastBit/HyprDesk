@@ -530,11 +530,12 @@ print("System monitor and user process safety checks passed.")
 settings_gui_source = Path("core/settings_gui.py").read_text()
 gtk_theme_source = Path("core/gtk_theme.py").read_text()
 assert "self.set_position(Gtk.WindowPosition.CENTER)" in settings_gui_source
-assert "screen.get_monitor_workarea(monitor)" in settings_gui_source
-assert "width = min(1440, max(820, int(area.width * 0.82)))" in settings_gui_source
+assert "screen.get_monitor_geometry(monitor)" in settings_gui_source
+assert "width = max(1, int(geometry.width * 0.90))" in settings_gui_source
+assert "height = max(1, int(geometry.height * 0.70))" in settings_gui_source
 assert 'nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)' in settings_gui_source
 assert 'self.page_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)' in settings_gui_source
 assert 'self.page_scroll.add(self.stack)' in settings_gui_source
 assert "window#hyprdesk-settings" in gtk_theme_source
-assert "border-radius: 20px" in gtk_theme_source
+assert "border-radius: 0" in gtk_theme_source
 print("Centered responsive window and independent scroll areas checks passed.")

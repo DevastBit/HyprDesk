@@ -69,11 +69,8 @@ def main(root: Path) -> int:
             self.set_default_size(1120, 740)
             self.set_position(Gtk.WindowPosition.CENTER)
             self.connect("destroy", Gtk.main_quit)
-            headerbar = Gtk.HeaderBar()
-            headerbar.set_show_close_button(True)
-            headerbar.set_title("HyprDesk")
-            headerbar.set_subtitle("System Settings for Hyprland")
-            self.set_titlebar(headerbar)
+            self.set_decorated(False)
+            self.set_name("hyprdesk-settings")
 
             root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
             self.root_box = root_box
@@ -107,11 +104,13 @@ def main(root: Path) -> int:
             sidebar.pack_start(brand, False, False, 8)
 
             self.search = Gtk.SearchEntry()
+            self.search.set_name("hd-search")
             self.search.set_placeholder_text("Search settings")
             self.search.connect("search-changed", self.filter_navigation)
             sidebar.pack_start(self.search, False, False, 4)
 
             self.nav = Gtk.ListBox()
+            self.nav.set_name("hd-navigation")
             self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
             self.nav.set_activate_on_single_click(True)
             self.nav.connect("row-selected", self.on_navigation)
@@ -140,6 +139,7 @@ def main(root: Path) -> int:
             sidebar.pack_end(sidebar_note, False, False, 4)
 
             content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            content.get_style_context().add_class("hd-content")
             content.set_border_width(26)
             root_box.pack_start(content, True, True, 0)
 
@@ -151,7 +151,13 @@ def main(root: Path) -> int:
             refresh = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
             refresh.set_tooltip_text("Refresh module status")
             refresh.connect("clicked", lambda *_: self.populate_modules())
+            refresh.set_tooltip_text("Refresh module status")
             header.pack_end(refresh, False, False, 0)
+            close_button = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.BUTTON)
+            close_button.set_tooltip_text("Close HyprDesk")
+            close_button.get_style_context().add_class("destructive-action")
+            close_button.connect("clicked", lambda *_: self.destroy())
+            header.pack_end(close_button, False, False, 0)
             content.pack_start(header, False, False, 0)
             self.page_description = Gtk.Label()
             self.page_description.set_xalign(0)

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from module_manager import ModuleError
 
-CONFIG_PATH = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")).expanduser() / "hypr" / "hyprland.conf"
+CONFIG_PATH = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")).expanduser() / "hypr" / "hyprland.lua"
 BACKUP_DIR = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")).expanduser() / "hyprdesk" / "hyprland-backups"
 
 
@@ -23,7 +23,7 @@ def read_config() -> str:
 def list_backups() -> list[Path]:
     if not BACKUP_DIR.is_dir():
         return []
-    return sorted(BACKUP_DIR.glob("hyprland.conf.*.bak"), reverse=True)
+    return sorted(BACKUP_DIR.glob("hyprland.lua.*.bak"), reverse=True)
 
 
 def _atomic_write(path: Path, content: str) -> None:
@@ -72,7 +72,7 @@ def save_config(content: str) -> Path:
     except OSError as error:
         raise ModuleError(f"Cannot read current configuration: {error}") from error
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    backup = BACKUP_DIR / f"hyprland.conf.{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.bak"
+    backup = BACKUP_DIR / f"hyprland.lua.{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.bak"
     try:
         shutil.copy2(CONFIG_PATH, backup)
         _atomic_write(CONFIG_PATH, content)
@@ -98,7 +98,7 @@ def save_config(content: str) -> Path:
 
 def restore_backup(path: str) -> Path:
     candidate = Path(path).resolve()
-    if candidate.parent != BACKUP_DIR.resolve() or not candidate.name.startswith("hyprland.conf.") or not candidate.name.endswith(".bak"):
+    if candidate.parent != BACKUP_DIR.resolve() or not candidate.name.startswith("hyprland.lua.") or not candidate.name.endswith(".bak"):
         raise ModuleError("Invalid backup selection.")
     if not candidate.is_file():
         raise ModuleError("Selected backup no longer exists.")

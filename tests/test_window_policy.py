@@ -53,8 +53,10 @@ class FloatingPolicyTests(unittest.TestCase):
             {"pid": os.getpid(), "address": "0xdef", "floating": False},
             {"pid": os.getpid() + 1, "address": "0x123", "floating": False},
         ]
+        monitors = [{"id": 0, "width": 1920, "height": 1080, "scale": 1.0, "x": 0, "y": 0}]
         run.side_effect = [
             CompletedProcess([], 0, stdout=json.dumps(clients), stderr=""),
+            CompletedProcess([], 0, stdout=json.dumps(monitors), stderr=""),
             CompletedProcess([], 0, stdout="", stderr=""),
             CompletedProcess([], 0, stdout="", stderr=""),
         ]
@@ -66,7 +68,7 @@ class FloatingPolicyTests(unittest.TestCase):
         apply_once = FakeGLib.callbacks[-1][1]
         self.assertFalse(apply_once())
 
-        dispatches = [call.args[0] for call in run.call_args_list[1:]]
+        dispatches = [call.args[0] for call in run.call_args_list[2:]]
         self.assertEqual(len(dispatches), 2)
         self.assertIn('window = "address:0xabc"', dispatches[0][2])
         self.assertIn('window = "address:0xdef"', dispatches[1][2])
@@ -75,11 +77,41 @@ class FloatingPolicyTests(unittest.TestCase):
     @patch("window_policy.subprocess.run")
     def test_already_floating_windows_are_not_dispatched(self, run):
         clients = [{"pid": os.getpid(), "address": "0xabc", "floating": True}]
-        run.return_value = CompletedProcess([], 0, stdout=json.dumps(clients), stderr="")
+        monitors = [{"id": 0, "width": 1920, "height": 1080, "scale": 1.0, "x": 0, "y": 0}]
+        run.side_effect = [
+            CompletedProcess([], 0, stdout=json.dumps(clients), stderr=""),
+            CompletedProcess([], 0, stdout=json.dumps(monitors), stderr=""),
+        ]
         install_floating_policy(FakeGtk, FakeGLib)
         FakeGLib.callbacks[0][1]()
         self.assertFalse(FakeGLib.callbacks[-1][1]())
-        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_count, 2)
+
+    @patch("window_policy.subprocess.run")
+    def test_main_window_gets_exact_monitor_relative_size_and_center(self, run):
+        clients = [{
+            "pid": os.getpid(), "address": "0xabc", "floating": True,
+            "title": "HyprDesk", "monitor": 0,
+        }]
+        monitors = [{
+            "id": 0, "width": 1920, "height": 1080, "scale": 1.0,
+            "x": 0, "y": 0,
+        }]
+        run.side_effect = [
+            CompletedProcess([], 0, stdout=json.dumps(clients), stderr=""),
+            CompletedProcess([], 0, stdout=json.dumps(monitors), stderr=""),
+            CompletedProcess([], 0, stdout="", stderr=""),
+            CompletedProcess([], 0, stdout="", stderr=""),
+        ]
+        install_floating_policy(FakeGtk, FakeGLib)
+        FakeGLib.callbacks[0][1]()
+        self.assertFalse(FakeGLib.callbacks[-1][1]())
+        resize = run.call_args_list[2].args[0][2]
+        move = run.call_args_list[3].args[0][2]
+        self.assertIn("x = 1728, y = 756", resize)
+        self.assertIn("x = 96, y = 162", move)
+        self.assertIn("relative = false", resize)
+        self.assertIn("relative = false", move)
 
 
 if __name__ == "__main__":

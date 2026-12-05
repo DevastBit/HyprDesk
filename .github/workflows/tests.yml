@@ -18,6 +18,9 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_module_manager.py' -v
           python -m unittest discover -s tests -p 'test_window_policy.py' -v
+          python -m unittest discover -s tests -p 'test_window_workspace.py' -v
+          python -m unittest discover -s tests -p 'test_diagnostics.py' -v
+          python -m unittest discover -s tests -p 'test_hyprland_config.py' -v
           python tests/test_visual_keybinds.py
           python tests/test_static.py
 

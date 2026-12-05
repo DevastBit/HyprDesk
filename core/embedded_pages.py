@@ -1541,3 +1541,221 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
                 self.status.set_text(str(error))
 
     return HyprlandInputPage()
+
+
+def create_window_rules_page(Gtk, Gdk, GLib):
+    from window_rules import list_rules, save_rule, delete_rule
+
+    class WindowRulesPage(Gtk.Box):
+        MATCHES = (
+            ("class", "Application class"),
+            ("title", "Window title"),
+            ("initial_class", "Initial application class"),
+            ("initial_title", "Initial window title"),
+            ("tag", "Window tag"),
+        )
+        EFFECTS = (
+            ("float", "Floating"),
+            ("fullscreen", "Fullscreen"),
+            ("pin", "Pin to all workspaces"),
+            ("center", "Center floating window"),
+            ("workspace", "Open on workspace"),
+            ("monitor", "Open on monitor"),
+            ("size", "Floating window size"),
+            ("opacity", "Window opacity"),
+            ("rounding", "Corner rounding"),
+            ("no_blur", "Disable blur"),
+            ("no_shadow", "Disable shadow"),
+            ("no_anim", "Disable animations"),
+            ("no_focus", "Prevent focus"),
+        )
+
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            self.rules = []
+            self.stack = Gtk.Stack()
+            self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+            self.pack_start(self.stack, True, True, 0)
+            self.list_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            title = Gtk.Label(label="Window Rules")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-section")
+            header.pack_start(title, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            header.pack_end(refresh, False, False, 0)
+            add = Gtk.Button(label="Add rule")
+            add.get_style_context().add_class("suggested-action")
+            add.connect("clicked", lambda *_: self.edit_rule(None))
+            header.pack_end(add, False, False, 0)
+            self.list_page.pack_start(header, False, False, 0)
+            note = Gtk.Label(label="Create per-application behavior rules. HyprDesk writes only its own marked block in hyprland.lua, keeps a backup, reloads Hyprland and rolls back if validation fails.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            self.list_page.pack_start(note, False, False, 0)
+            self.rows = Gtk.ListBox()
+            self.rows.set_selection_mode(Gtk.SelectionMode.NONE)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.rows)
+            self.list_page.pack_start(scroll, True, True, 0)
+            self.status = Gtk.Label(label="")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            self.list_page.pack_start(self.status, False, False, 0)
+            self.stack.add_named(self.list_page, "list")
+            self.refresh()
+
+        def refresh(self):
+            try:
+                self.rules = list_rules()
+                for child in self.rows.get_children():
+                    self.rows.remove(child)
+                if not self.rules:
+                    empty = Gtk.Label(label="No HyprDesk window rules yet.")
+                    empty.set_xalign(0)
+                    empty.set_margin_top(12)
+                    self.rows.add(empty)
+                for rule in self.rules:
+                    row = Gtk.ListBoxRow()
+                    line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                    line.set_border_width(8)
+                    details = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                    name = Gtk.Label(label=rule["name"])
+                    name.set_xalign(0)
+                    name.get_style_context().add_class("hd-section")
+                    summary = Gtk.Label(label=f'{rule["match_field"]}: {rule["match_value"]}  →  {rule["effect"]}: {rule["value"]}')
+                    summary.set_xalign(0)
+                    summary.set_line_wrap(True)
+                    summary.get_style_context().add_class("hd-muted")
+                    details.pack_start(name, False, False, 0)
+                    details.pack_start(summary, False, False, 0)
+                    edit = Gtk.Button(label="Edit")
+                    edit.connect("clicked", lambda _button, selected=rule: self.edit_rule(selected))
+                    remove = Gtk.Button(label="Delete")
+                    remove.connect("clicked", self.remove_rule, rule["id"])
+                    line.pack_start(details, True, True, 0)
+                    line.pack_end(remove, False, False, 0)
+                    line.pack_end(edit, False, False, 0)
+                    row.add(line)
+                    self.rows.add(row)
+                self.rows.show_all()
+                self.status.set_text(f"{len(self.rules)} managed rule(s). Rules are evaluated by Hyprland in their saved order.")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def edit_rule(self, rule):
+            current = dict(rule or {})
+            page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            page.set_border_width(10)
+            heading = Gtk.Label(label="Edit window rule" if rule else "New window rule")
+            heading.set_xalign(0)
+            heading.get_style_context().add_class("hd-section")
+            page.pack_start(heading, False, False, 0)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            body.set_border_width(4)
+            scroll.add(body)
+            page.pack_start(scroll, True, True, 0)
+
+            def add_entry(label_text, value, placeholder=""):
+                label = Gtk.Label(label=label_text)
+                label.set_xalign(0)
+                body.pack_start(label, False, False, 0)
+                entry = Gtk.Entry()
+                entry.set_text(str(value if value is not None else ""))
+                entry.set_placeholder_text(placeholder)
+                body.pack_start(entry, False, False, 0)
+                return entry
+
+            name = add_entry("Rule name", current.get("name", ""), "e.g. firefox-float")
+            match_label = Gtk.Label(label="Match by")
+            match_label.set_xalign(0)
+            body.pack_start(match_label, False, False, 0)
+            match = Gtk.ComboBoxText()
+            for key, label in self.MATCHES:
+                match.append(key, label)
+            match.set_active_id(current.get("match_field", "class"))
+            body.pack_start(match, False, False, 0)
+            match_value = add_entry("Match value (regular expression)", current.get("match_value", ""), "e.g. ^firefox$")
+            effect_label = Gtk.Label(label="Apply effect")
+            effect_label.set_xalign(0)
+            body.pack_start(effect_label, False, False, 0)
+            effect = Gtk.ComboBoxText()
+            for key, label in self.EFFECTS:
+                effect.append(key, label)
+            effect.set_active_id(current.get("effect", "float"))
+            body.pack_start(effect, False, False, 0)
+            value_label = Gtk.Label(label="Effect value")
+            value_label.set_xalign(0)
+            body.pack_start(value_label, False, False, 0)
+            value_entry = add_entry("Value", current.get("value", True), "Workspace name, monitor, 900 600, opacity 0.8…")
+            value_toggle = Gtk.CheckButton(label="Enabled")
+            value_toggle.set_active(bool(current.get("value", True)))
+            body.pack_start(value_toggle, False, False, 0)
+
+            def update_value_widget(*_):
+                kind = effect.get_active_id()
+                is_bool = kind in {"float", "fullscreen", "pin", "center", "no_blur", "no_shadow", "no_anim", "no_focus"}
+                value_label.set_visible(not is_bool)
+                value_entry.set_visible(not is_bool)
+                value_toggle.set_visible(is_bool)
+                if kind == "size":
+                    value_entry.set_placeholder_text("900 600")
+                elif kind == "opacity":
+                    value_entry.set_placeholder_text("0.1 – 1.0")
+                elif kind == "workspace":
+                    value_entry.set_placeholder_text("2 or name:work")
+                elif kind == "monitor":
+                    value_entry.set_placeholder_text("DP-1")
+            effect.connect("changed", update_value_widget)
+            update_value_widget()
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            back = Gtk.Button(label="Back")
+            back.connect("clicked", lambda *_: self.stack.set_visible_child_name("list"))
+            save = Gtk.Button(label="Save rule")
+            save.get_style_context().add_class("suggested-action")
+            def commit(*_):
+                kind = effect.get_active_id()
+                is_bool = kind in {"float", "fullscreen", "pin", "center", "no_blur", "no_shadow", "no_anim", "no_focus"}
+                payload = {
+                    "id": current.get("id"),
+                    "name": name.get_text().strip(),
+                    "match_field": match.get_active_id(),
+                    "match_value": match_value.get_text().strip(),
+                    "effect": kind,
+                    "value": value_toggle.get_active() if is_bool else value_entry.get_text().strip(),
+                }
+                try:
+                    backup = save_rule(payload)
+                    self.status.set_text(f"Rule saved and applied. Backup: {backup}")
+                    self.refresh()
+                    self.stack.set_visible_child_name("list")
+                except (ModuleError, ValueError) as error:
+                    self.status.set_text(str(error))
+            save.connect("clicked", commit)
+            actions.pack_start(back, False, False, 0)
+            actions.pack_end(save, False, False, 0)
+            page.pack_start(actions, False, False, 0)
+            existing = self.stack.get_child_by_name("editor")
+            if existing is not None:
+                self.stack.remove(existing)
+            self.stack.add_named(page, "editor")
+            self.stack.set_visible_child_name("editor")
+            self.show_all()
+            update_value_widget()
+
+        def remove_rule(self, _button, rule_id):
+            try:
+                backup = delete_rule(rule_id)
+                self.status.set_text(f"Rule deleted. Backup: {backup}")
+                self.refresh()
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return WindowRulesPage()

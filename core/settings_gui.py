@@ -33,6 +33,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("device-profiles", "Device Profiles", "input-keyboard-symbolic", "Per-keyboard and per-mouse input overrides"),
         ("modules", "Modules", "view-list-symbolic", "Install, enable and configure HyprDesk modules"),
         ("switcher", "App Switcher", "preferences-system-windows", "Alt+Tab switcher activation, behavior and shortcuts"),
+        ("audio-network", "Audio & Network", "audio-volume-high-symbolic", "Manage audio output, Wi-Fi and Bluetooth"),
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
         ("rules", "Window Rules", "applications-system-symbolic", "Per-application window behavior and matching rules"),
@@ -108,6 +109,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "device-profiles": "per device profiles keyboard mouse sensitivity acceleration natural scroll enabled keybinds left handed",
                 "modules": "plugins tools install enable disable configure",
                 "switcher": "alt tab app switcher window switcher thumbnails timeout maximize restore shortcut enable disable",
+                "audio-network": "audio volume sound mute output pipewire wpctl network wifi ethernet nmcli bluetooth bluez",
                 "keybinds": "keyboard shortcuts hotkeys bindings visual editor",
                 "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
                 "rules": "window rules application class title regex floating workspace monitor opacity blur shadow rounding",
@@ -186,6 +188,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "device-profiles", "Manage Device Profiles", "Per-device sensitivity, acceleration, natural scrolling, enabled state and keybind handling.")
             self.build_modules()
             self.build_switcher()
+            self.build_tool_page("audio-network", "Audio & Network",
+                "Control the default audio output, Wi-Fi radio and Bluetooth adapter from this window.",
+                "audio-network", "Manage Audio & Network", "Uses installed PipeWire, NetworkManager and BlueZ command-line interfaces." )
             self.build_tool_page("keybinds", "Visual Keybind Manager",
                 "Inspect, add, edit and safely override Hyprland shortcuts.",
                 "keybinds", "Open Keybind Manager", "The editor shows live Hyprland bindings and keeps managed changes reversible.")
@@ -265,6 +270,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Desktop Tools", "Clipboard and screenshots", "utilities", "applications-utilities-symbolic"),
                 ("Manage Modules", "Enable and configure tools", "modules", "view-list-symbolic"),
                 ("App Switcher", "Alt+Tab behavior and activation", "switcher", "preferences-system-windows"),
+                ("Audio & Network", "Volume, Wi-Fi and Bluetooth", "audio-network", "audio-volume-high-symbolic"),
                 ("Input & Gestures", "Keyboard, mouse and touchpad", "input", "input-mouse-symbolic"),
                 ("Device Profiles", "Per-device input settings", "device-profiles", "input-keyboard-symbolic"),
                 ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
@@ -489,6 +495,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "system-monitor":
                 from embedded_pages import create_system_monitor_page
                 embedded = create_system_monitor_page(Gtk, Gdk, GLib)
+            elif command == "audio-network":
+                from embedded_pages import create_audio_network_page
+                embedded = create_audio_network_page(Gtk, Gdk, GLib)
             elif command == "rules":
                 from embedded_pages import create_window_rules_page
                 embedded = create_window_rules_page(Gtk, Gdk, GLib)
@@ -505,7 +514,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
-            if page_id in ("keybinds", "windows", "rules", "workspace-rules", "services", "displays"):
+            if page_id in ("keybinds", "windows", "rules", "workspace-rules", "services", "displays", "audio-network"):
                 GLib.idle_add(embedded.refresh)
             elif page_id == "utilities":
                 GLib.idle_add(embedded.read_clipboard)

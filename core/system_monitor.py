@@ -85,8 +85,13 @@ def _processes() -> list[dict[str, Any]]:
         except OSError:
             exe = ""
         executable = Path(exe).name if exe else comm
-        app = next((apps[k] for k in (comm.casefold(), executable.casefold(),
-                                      Path(exe).stem.casefold()) if k in apps), None)
+        candidates = (comm.casefold(), executable.casefold(), Path(exe).stem.casefold())
+        app = next((apps[k] for k in candidates if k in apps), None)
+        if app is None:
+            aliases = [(key, value) for key, value in apps.items()
+                       if len(key) >= 5 and any(key in candidate or candidate in key for candidate in candidates if len(candidate) >= 4)]
+            if aliases:
+                app = max(aliases, key=lambda pair: len(pair[0]))[1]
         io = {}
         for line in _read(entry / "io").splitlines():
             if ":" in line:

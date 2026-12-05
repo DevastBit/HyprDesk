@@ -14,6 +14,7 @@ class HyprlandControlsTests(unittest.TestCase):
         self.assertEqual(controls._coerce("decoration.active_opacity", 0.75), 0.75)
         self.assertIs(controls._coerce("animations.enabled", False), False)
         self.assertEqual(controls._coerce("input.accel_profile", "flat"), "flat")
+        self.assertEqual(controls._coerce("input.accel_profile", "custom"), "custom")
         self.assertEqual(controls._coerce("input.sensitivity", -0.4), -0.4)
         self.assertEqual(controls._coerce("input.follow_mouse", 2), 2)
         self.assertEqual(controls._coerce("gestures.workspace_swipe_cancel_ratio", 0.65), 0.65)

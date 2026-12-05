@@ -2686,7 +2686,12 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 ("Application", 2, 210), ("CPU %", 3, 85), ("Memory", 4, 100),
                 ("Processes", 5, 90), ("Disk read", 7, 95), ("Disk write", 8, 100),
             ], icon_column=True)
+            self.app_tree.get_selection().connect("changed", self.app_selected)
             self.app_tree.connect("row-activated", self.open_app_processes)
+            self.app_search = Gtk.SearchEntry()
+            self.app_search.set_placeholder_text("Filter installed applications")
+            self.app_search.connect("search-changed", lambda *_: self._update_app_rows())
+            page.pack_start(self.app_search, False, False, 0)
             scroll = Gtk.ScrolledWindow()
             scroll.add(self.app_tree)
             page.pack_start(scroll, True, True, 0)
@@ -2708,7 +2713,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             tools.pack_end(self.end_button, False, False, 0)
             page.pack_start(tools, False, False, 0)
             self.process_store, self.process_tree = self._make_tree(Gtk, [
-                ("PID", 0, 70), ("Process", 2, 190), ("CPU %", 3, 75),
+                ("PID", 0, 70), ("Process", 2, 190), ("PPID", 10, 70), ("CPU %", 3, 75),
                 ("RAM", 4, 90), ("State", 5, 65), ("Read", 7, 80), ("Write", 8, 80),
             ], icon_column=True)
             self.process_tree.get_selection().connect("changed", self.process_selected)
@@ -2860,9 +2865,12 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 group["read"] += item["read_bytes"]
                 group["write"] += item["write_bytes"]
             self.app_store.clear()
+            query = self.app_search.get_text().casefold().strip()
             for (name, icon, desktop), group in sorted(groups.items(), key=lambda x:x[1]["memory"], reverse=True):
+                if query and query not in name.casefold() and query not in desktop.casefold():
+                    continue
                 self.app_store.append((group["items"][0]["pid"], icon, name, group["cpu"],
-                    group["memory"]/1024**2, f'{len(group["items"])} process(es)', "", 
+                    group["memory"]/1024**2, f'{len(group["items"])} process(es)', "",
                     group["read"]//1048576, group["write"]//1048576, len(group["items"]), 0))
             self._app_groups = groups
 
@@ -2916,6 +2924,23 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     f'Disk I/O counters: read {self._format_bytes(item["read_bytes"])} · '
                     f'write {self._format_bytes(item["write_bytes"])}')
                 self.end_button.set_sensitive(pid > 1 and pid != os.getpid())
+
+        def app_selected(self, selection):
+            model, iterator = selection.get_selected()
+            if iterator is None:
+                self.app_detail.set_text("Select an application to inspect its process group.")
+                return
+            name = model.get_value(iterator, 2)
+            group = next((value for key, value in self._app_groups.items() if key[0] == name), None)
+            if not group:
+                return
+            pids = ", ".join(str(item["pid"]) for item in group["items"][:20])
+            desktop = group["items"][0]["desktop_file"] or "No matching .desktop launcher"
+            self.app_detail.set_text(
+                f'{name} · {len(group["items"])} process(es) · '
+                f'{group["cpu"]:.1f}% CPU · {self._format_bytes(group["memory"])} RAM\n'
+                f'PIDs: {pids}\nLauncher: {desktop}\n'
+                f'Disk I/O: read {self._format_bytes(group["read"])} · write {self._format_bytes(group["write"])}')
 
         def open_app_processes(self, _tree, path, _column):
             model = self.app_store

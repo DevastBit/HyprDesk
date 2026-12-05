@@ -20,8 +20,8 @@ OPTIONS = {
     "decoration.blur.enabled": ("bool", 0, 1, True),
     "animations.enabled": ("bool", 0, 1, True),
 }
-BEGIN_MARKER = "# >>> HYPRDESK MANAGED APPEARANCE SETTINGS >>>"
-END_MARKER = "# <<< HYPRDESK MANAGED APPEARANCE SETTINGS <<<"
+BEGIN_MARKER = "-- >>> HYPRDESK MANAGED APPEARANCE SETTINGS >>>"
+END_MARKER = "-- <<< HYPRDESK MANAGED APPEARANCE SETTINGS <<<"
 _MARKER_RE = re.compile(
     r"(?ms)^" + re.escape(BEGIN_MARKER) + r"\n.*?^" + re.escape(END_MARKER) + r"\n?"
 )
@@ -88,19 +88,19 @@ def _render_block(values: dict[str, Any]) -> str:
             target = target.setdefault(part, {})
         target[name] = value
 
-    lines = [BEGIN_MARKER]
+    lines = [BEGIN_MARKER, "hl.config({"]
     def emit(mapping: dict[str, Any], depth: int = 0) -> None:
         indent = "    " * depth
         for key, value in mapping.items():
             if isinstance(value, dict):
-                lines.append(f"{indent}{key} {{")
+                lines.append(f"{indent}{key} = {{")
                 emit(value, depth + 1)
-                lines.append(f"{indent}}}")
+                lines.append(f"{indent}}},")
             else:
                 rendered = ("true" if value else "false") if isinstance(value, bool) else str(value)
-                lines.append(f"{indent}{key} = {rendered}")
+                lines.append(f"{indent}{key} = {rendered},")
     emit(groups)
-    lines.append(END_MARKER)
+    lines.extend(["})", END_MARKER])
     return "\n".join(lines) + "\n"
 
 

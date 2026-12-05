@@ -357,5 +357,7 @@ assert "create_hyprland_controls_page" in embedded_pages_source
 assert "decoration.blur.enabled" in embedded_pages_source
 assert "animations.enabled" in embedded_pages_source
 assert "save_settings(values)" in embedded_pages_source
+assert "hyprland.lua" in Path("core/hyprland_config.py").read_text()
+assert "hyprland.conf" not in Path("core/hyprland_config.py").read_text()
 assert "create_hyprland_controls_page(Gtk, Gdk, GLib)" in settings_source
 print("Persistent Hyprland appearance controls checks passed.")

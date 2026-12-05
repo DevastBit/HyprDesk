@@ -5,6 +5,7 @@ import re
 import signal
 import shutil
 import time
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ def _read(path: Path, default: str = "") -> str:
         return default
 
 
+@lru_cache(maxsize=1)
 def _desktop_apps() -> dict[str, dict[str, str]]:
     apps = {}
     for directory in DESKTOP_DIRS:
@@ -116,7 +118,7 @@ def _memory() -> dict[str, int]:
 
 
 def _cpu() -> dict[str, Any]:
-    result = {"usage_percent":None,"cores":[],"logical_cores":os.cpu_count() or 0,"model":"","frequencies_mhz":[]}
+    result = {"usage_percent":None,"total_ticks":0,"idle_ticks":0,"cores":[],"logical_cores":os.cpu_count() or 0,"model":"","frequencies_mhz":[]}
     for line in _read(PROC/"stat").splitlines():
         if not line.startswith("cpu"): break
         p=line.split()

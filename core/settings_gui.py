@@ -161,7 +161,8 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "startup": "startup autostart login launch application command enable disable",
                 "services": "systemd user service start stop restart enable disable journal logs",
                 "utilities": "clipboard screenshot capture",
-                "theme-studio": "themes macos theme manager palette colors visual editor json code gtk gtk3 gtk4 install apply backup restore",\n                "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
+                "theme-studio": "themes macos theme manager palette colors visual editor json code gtk gtk3 gtk4 install apply backup restore",
+                "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
                 "preferences": "application behavior compact confirm",
                 "diagnostics": "system report health status errors",
                 "system-monitor": "system monitor cpu memory ram swap disk gpu processes task manager terminate end process",
@@ -264,7 +265,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.build_tool_page("utilities", "Desktop Utilities",
                 "Useful Wayland tools without a resident background service.",
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
-            self.build_tool_page("theme-studio", "Theme Studio",\n                "Manage system theme packages and edit their palettes visually or as code.",\n                "theme-studio", "Open Theme Studio", "macOS palette editor, safe user copies, backups and GTK 3/4 application.")\n            self.build_appearance()
+            self.build_tool_page("theme-studio", "Theme Studio",
+                "Manage system theme packages and edit their palettes visually or as code.",
+                "theme-studio", "Open Theme Studio", "macOS palette editor, safe user copies, backups and GTK 3/4 application.")\n            self.build_appearance()
             self.build_preferences()
             self.build_tool_page("system-monitor", "Activity Center",
                 "Explore live performance, applications and hardware telemetry.",

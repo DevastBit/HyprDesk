@@ -226,6 +226,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Windows & Workspaces", "Arrange your desktop", "windows", "view-fullscreen-symbolic"),
                 ("Desktop Tools", "Clipboard and screenshots", "utilities", "applications-utilities-symbolic"),
                 ("Manage Modules", "Enable and configure tools", "modules", "view-list-symbolic"),
+                ("Input & Gestures", "Keyboard, mouse and touchpad", "input", "input-mouse-symbolic"),
+                ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
+                ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
             ]
             for index, (title, detail, target, icon) in enumerate(quick):
                 button = Gtk.Button()

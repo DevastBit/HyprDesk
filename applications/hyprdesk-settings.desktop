@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=HyprDesk Settings
-Comment=Manage HyprDesk tools and desktop preferences
+Name=HyprDesk
+GenericName=System Settings
+Comment=Manage Hyprland tools, modules and desktop preferences
 Exec=hyprdesk settings
 Icon=preferences-system
 Terminal=false

@@ -566,3 +566,18 @@ assert 'window_controls.get_style_context().add_class("hd-window-controls")' in 
 assert 'self.iconify()' in settings_gui_source
 assert 'self.maximize()' in settings_gui_source
 print("Centered responsive window and independent scroll areas checks passed.")
+
+
+theme_studio = Path("core/theme_studio.py").read_text()
+theme_page = Path("core/embedded_pages.py").read_text()
+settings_gui = Path("core/settings_gui.py").read_text()
+assert "def list_themes" in theme_studio
+assert "def save_theme_palette" in theme_studio
+assert "def apply_theme" in theme_studio
+assert "_BACKUPS" in theme_studio and "shutil.copy2" in theme_studio
+assert "gtk-3.0" in theme_studio and "gtk-4.0" in theme_studio
+assert "def create_theme_studio_page" in theme_page
+assert "Gtk.ColorButton" in theme_page and "Gtk.TextView" in theme_page
+assert 'self.build_tool_page("theme-studio"' in settings_gui
+assert '"theme-studio", "Theme Studio"' in settings_gui
+print("Theme Studio palette editor and GTK theme integration checks passed.")

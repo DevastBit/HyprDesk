@@ -32,7 +32,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
         ("utilities", "Desktop Tools", "applications-utilities-symbolic", "Clipboard and screenshot utilities"),
-        ("appearance", "Appearance", "preferences-desktop-theme", "HyprDesk appearance and Noctalia integration"),
+        ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
         ("diagnostics", "Diagnostics", "utilities-system-monitor-symbolic", "Hyprland health, configuration errors and system report"),
     ]
@@ -331,6 +331,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 page.pack_start(self.card("Palette not synchronized yet",
                     "Open HyprDesk from its Noctalia panel. The panel synchronizes the live Noctalia API colors before launching this window.",
                     "view-refresh-symbolic"), False, False, 0)
+            from embedded_pages import create_hyprland_controls_page
+            controls = create_hyprland_controls_page(Gtk, Gdk, GLib)
+            page.pack_start(controls, True, True, 0)
             self.stack.add_named(page, "appearance")
 
         def build_preferences(self):

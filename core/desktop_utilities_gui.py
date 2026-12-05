@@ -15,7 +15,7 @@ def main() -> int:
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk, Gdk
+        from gi.repository import Gtk, Gdk, GLib
     except (ImportError, ValueError):
         print("Desktop Utilities requires GTK 3 introspection.", file=sys.stderr)
         return 2
@@ -23,6 +23,8 @@ def main() -> int:
     from gtk_theme import apply_noctalia_theme
 
     apply_noctalia_theme(Gtk, Gdk)
+    from window_policy import install_floating_policy
+    install_floating_policy(Gtk, GLib)
 
     class UtilitiesWindow(Gtk.Window):
         def __init__(self):

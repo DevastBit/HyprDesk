@@ -472,3 +472,20 @@ assert '("displays", "Displays"' in settings_source
 assert 'sub.add_parser("displays"' in cli_source
 assert 'gui_main(ROOT, initial_page="displays")' in cli_source
 print("Display settings preview and rollback checks passed.")
+
+
+monitor_backend = Path("core/system_monitor.py").read_text()
+monitor_gui = Path("core/embedded_pages.py").read_text()
+settings_source = Path("core/settings_gui.py").read_text()
+cli_source = Path("hyprdesk").read_text()
+assert "def collect_snapshot()" in monitor_backend
+assert "def terminate_process(pid: int)" in monitor_backend
+assert "signal.SIGTERM" in monitor_backend
+assert "owner != os.getuid()" in monitor_backend
+assert "def create_system_monitor_page" in monitor_gui
+assert "End selected process" in monitor_gui
+assert 'self.build_tool_page("system-monitor"' in settings_source
+assert '("system-monitor", "System Monitor"' in settings_source
+assert 'sub.add_parser("system-monitor"' in cli_source
+assert 'gui_main(ROOT, initial_page="system-monitor")' in cli_source
+print("System monitor and user process safety checks passed.")

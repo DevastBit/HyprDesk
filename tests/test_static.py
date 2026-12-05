@@ -520,7 +520,16 @@ cli_source = Path("hyprdesk").read_text()
 assert "def collect_snapshot()" in monitor_backend
 assert "def terminate_process(pid: int)" in monitor_backend
 assert "signal.SIGTERM" in monitor_backend
-assert "owner != os.getuid()" in monitor_backend
+assert "st_uid!=os.getuid()" in monitor_backend
+assert "def _desktop_apps()" in monitor_backend
+assert "def _network()" in monitor_backend
+assert "def _disk_io()" in monitor_backend
+assert "def _sensors()" in monitor_backend
+assert "cpu_ticks" in monitor_backend and "memory_bytes" in monitor_backend
+assert "Applications" in monitor_gui and "Hardware" in monitor_gui
+assert "GLib.timeout_add_seconds(2, self.refresh)" in monitor_gui
+assert "CellRendererPixbuf" in monitor_gui
+assert "self._spark(values)" in monitor_gui
 assert "def create_system_monitor_page" in monitor_gui
 assert "End selected process" in monitor_gui
 assert 'self.build_tool_page("system-monitor"' in settings_source

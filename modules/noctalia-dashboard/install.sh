@@ -60,10 +60,10 @@ if "control-center" not in {entry.get("id") for entry in data.get("shortcut", []
 PY
 
     mkdir -p "$(dirname -- "$MARKER")"
-    local sources source_created=0 plugin_list attempt
+    local sources source_created=0 plugin_list
     sources="$(source_list)" || die "Could not read Noctalia plugin sources: $sources"
 
-    if grep -Eq "^$SOURCE_ID[[:space:]]" <<< "$sources"; then
+    if grep -Eq "^${SOURCE_ID}[[:space:]]" <<< "$sources"; then
         if ! grep -Fq "$SOURCE_ID path $PLUGIN_SOURCE" <<< "$sources"; then
             die "The source name $SOURCE_ID is already used by a different path. Refusing to change it."
         fi
@@ -95,7 +95,7 @@ PY
     fi
 
     plugin_list=""
-    for attempt in $(seq 1 80); do
+    for _ in $(seq 1 80); do
         if plugin_list="$(noctalia msg plugins list 2>&1)" &&
             grep -Eq "^(${PLUGIN_ID//\//\\/})[[:space:]].*[[:space:]]enabled([[:space:]]|$)" <<< "$plugin_list"; then
             break

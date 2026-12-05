@@ -7,6 +7,13 @@ license = "MIT"
 icon = "settings"
 description = "Launches the standalone HyprDesk system settings application."
 
+[[panel]]
+id = "dashboard"
+entry = "panel.luau"
+width = 460
+height = 720
+placement = "floating"
+
 [[shortcut]]
 id = "control-center"
 entry = "shortcut.luau"

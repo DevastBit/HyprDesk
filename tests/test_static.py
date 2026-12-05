@@ -218,12 +218,17 @@ print("Frameless windows and in-app close controls passed.")
 theme_source = Path("core/gtk_theme.py").read_text()
 for role in (
     "surface_container_low", "surface_container_high", "surface_container_highest",
-    "primary_container", "on_primary_container", "error_container", "on_error_container",
+    "primary_container", "on_primary_container", "secondary_container", "on_secondary_container",
+    "tertiary_container", "on_tertiary_container", "error_container", "on_error_container", "scrim",
 ):
     assert role in theme_source
 assert ".hd-sidebar list" in theme_source
-assert ".hd-sidebar row:selected" in theme_source
-assert "entry, spinbutton, combobox" in theme_source
+assert ".hd-sidebar list > row:selected" in theme_source
+assert "menuitem:hover" in theme_source
+assert "switch slider" in theme_source
+assert "treeview header button" in theme_source
+assert "entry, searchentry, spinbutton, combobox" in theme_source
+assert "Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1" in theme_source
 for plugin_path in (
     "modules/noctalia-dashboard/plugins/hyprdesk/panel.luau",
     "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau",

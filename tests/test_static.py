@@ -178,3 +178,19 @@ for gui_path in (
 ):
     gui_source = Path(gui_path).read_text()
     assert "apply_noctalia_theme(Gtk, Gdk)" in gui_source
+
+
+window_policy = Path("core/window_policy.py").read_text()
+assert 'hl.dsp.window.float({' in window_policy
+assert 'action = "set"' in window_policy
+assert 'client.get("pid") == os.getpid()' in window_policy
+for gui_path in (
+    "core/settings_gui.py",
+    "core/keybind_gui.py",
+    "core/window_workspace_gui.py",
+    "core/desktop_utilities_gui.py",
+):
+    assert "install_floating_policy(Gtk, GLib)" in Path(gui_path).read_text()
+assert "Gtk.Settings.get_default" not in gtk_theme_source
+assert 'window["startup_mode"] = "floating"' in Path("core/module_manager.py").read_text()
+print("Noctalia palette and always-floating window policy checks passed.")

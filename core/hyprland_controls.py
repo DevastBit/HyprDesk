@@ -112,7 +112,7 @@ def _render_block(values: dict[str, Any]) -> str:
                 emit(value, depth + 1)
                 lines.append(f"{indent}}},")
             else:
-                rendered = ("true" if value else "false") if isinstance(value, bool) else str(value)
+                rendered = ("true" if value else "false") if isinstance(value, bool) else json.dumps(value) if isinstance(value, str) else str(value)
                 lines.append(f"{indent}{key} = {rendered},")
     emit(groups)
     lines.extend(["})", END_MARKER])

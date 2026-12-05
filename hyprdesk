@@ -27,7 +27,8 @@ def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(prog="hyprdesk", description="Manage the HyprDesk tool suite.")
     sub = cli.add_subparsers(dest="command", required=True)
     sub.add_parser("install", help="Install the manager and default modules.")
-    sub.add_parser("settings", help="Open the graphical settings window.")
+    settings = sub.add_parser("settings", help="Open the graphical settings window.")
+    settings.add_argument("--page", choices=("overview", "modules", "keybinds", "windows", "utilities", "appearance", "preferences"), default="overview")
     sub.add_parser("keybinds", help="Open the visual Hyprland keybind editor.")
     sub.add_parser("windows", help="Open the visual window and workspace manager.")
     sub.add_parser("utilities", help="Open clipboard and screenshot utilities.")
@@ -170,16 +171,16 @@ def main() -> int:
             return 0
         if args.command == "settings":
             from settings_gui import main as gui_main
-            return gui_main(ROOT)
+            return gui_main(ROOT, initial_page=args.page)
         if args.command == "keybinds":
-            from keybind_gui import main as gui_main
-            return gui_main()
+            from settings_gui import main as gui_main
+            return gui_main(ROOT, initial_page="keybinds")
         if args.command == "windows":
-            from window_workspace_gui import main as gui_main
-            return gui_main()
+            from settings_gui import main as gui_main
+            return gui_main(ROOT, initial_page="windows")
         if args.command == "utilities":
-            from desktop_utilities_gui import main as gui_main
-            return gui_main()
+            from settings_gui import main as gui_main
+            return gui_main(ROOT, initial_page="utilities")
         if args.command == "clipboard":
             from desktop_utilities import clipboard_clear, clipboard_copy, clipboard_read
             if args.clipboard_action == "show":

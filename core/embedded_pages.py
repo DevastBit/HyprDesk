@@ -2547,96 +2547,361 @@ def create_display_settings_page(Gtk, Gdk, GLib):
 
 def create_system_monitor_page(Gtk, Gdk, GLib):
     from system_monitor import collect_snapshot, terminate_process
+    import time
 
-    class SystemMonitorPage(Gtk.Box):
+    class ActivityPage(Gtk.Box):
         def __init__(self):
             super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            self.set_border_width(12)
-            title = Gtk.Label(label="System Monitor")
+            self.set_border_width(14)
+            self._busy = False
+            self._previous = None
+            self._last_time = time.monotonic()
+            self._process_rates = {}
+            self._history = {"cpu": [], "memory": [], "gpu": []}
+
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            heading = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            title = Gtk.Label(label="Activity Center")
             title.set_xalign(0)
             title.get_style_context().add_class("hd-section")
-            self.pack_start(title, False, False, 0)
-            note = Gtk.Label(label="On-demand resource overview and user-process manager. Only processes owned by your account are listed; End Process sends SIGTERM and never uses sudo or force-kill.")
-            note.set_xalign(0)
-            note.set_line_wrap(True)
-            note.get_style_context().add_class("hd-muted")
-            self.pack_start(note, False, False, 0)
-
-            self.summary = Gtk.Label(label="Loading system resources…")
-            self.summary.set_xalign(0)
-            self.summary.set_line_wrap(True)
-            self.pack_start(self.summary, False, False, 0)
-            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            section = Gtk.Label(label="Your processes")
-            section.set_xalign(0)
-            section.get_style_context().add_class("hd-section")
-            header.pack_start(section, True, True, 0)
+            subtitle = Gtk.Label(label="Live system intelligence · applications · hardware telemetry")
+            subtitle.set_xalign(0)
+            subtitle.get_style_context().add_class("hd-muted")
+            heading.pack_start(title, False, False, 0)
+            heading.pack_start(subtitle, False, False, 0)
+            top.pack_start(heading, True, True, 0)
             refresh = Gtk.Button(label="Refresh")
             refresh.connect("clicked", lambda *_: self.refresh())
-            header.pack_end(refresh, False, False, 0)
-            self.pack_start(header, False, False, 0)
+            top.pack_end(refresh, False, False, 0)
+            self.pack_start(top, False, False, 0)
 
-            self.store = Gtk.ListStore(int, str, float, float)
-            self.tree = Gtk.TreeView(model=self.store)
-            self.tree.set_headers_visible(True)
-            for title_text, index, width in (
-                ("PID", 0, 80), ("Process", 1, 260), ("CPU %", 2, 90), ("Memory %", 3, 100)
+            self.identity = Gtk.Label(label="Collecting system information…")
+            self.identity.set_xalign(0)
+            self.identity.get_style_context().add_class("hd-muted")
+            self.pack_start(self.identity, False, False, 0)
+
+            self.cards = {}
+            card_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            for key, label, icon in (
+                ("cpu", "CPU", "processor-symbolic"),
+                ("memory", "MEMORY", "drive-harddisk-symbolic"),
+                ("gpu", "GPU", "video-display-symbolic"),
+                ("disk", "HOME STORAGE", "drive-harddisk-symbolic"),
             ):
-                renderer = Gtk.CellRendererText()
-                column = Gtk.TreeViewColumn(title_text, renderer, text=index)
+                frame = Gtk.Frame()
+                frame.get_style_context().add_class("hd-card")
+                box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+                box.set_border_width(10)
+                head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+                image = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.MENU)
+                name = Gtk.Label(label=label)
+                name.set_xalign(0)
+                name.get_style_context().add_class("hd-muted")
+                head.pack_start(image, False, False, 0)
+                head.pack_start(name, False, False, 0)
+                value = Gtk.Label(label="—")
+                value.set_xalign(0)
+                value.get_style_context().add_class("hd-metric")
+                detail = Gtk.Label(label="Waiting for telemetry")
+                detail.set_xalign(0)
+                detail.set_line_wrap(True)
+                detail.get_style_context().add_class("hd-muted")
+                level = Gtk.LevelBar.new_for_interval(0, 100)
+                level.set_min_value(0)
+                level.set_max_value(100)
+                box.pack_start(head, False, False, 0)
+                box.pack_start(value, False, False, 0)
+                box.pack_start(level, False, False, 0)
+                box.pack_start(detail, False, False, 0)
+                frame.add(box)
+                card_row.pack_start(frame, True, True, 0)
+                self.cards[key] = (value, detail, level)
+            self.pack_start(card_row, False, False, 0)
+
+            self.notebook = Gtk.Notebook()
+            self.pack_start(self.notebook, True, True, 0)
+            self._build_overview(Gtk)
+            self._build_apps(Gtk)
+            self._build_processes(Gtk)
+            self._build_hardware(Gtk)
+
+            self.status = Gtk.Label(label="Live sampling every 2 seconds · user-owned processes only")
+            self.status.set_xalign(0)
+            self.status.get_style_context().add_class("hd-muted")
+            self.pack_start(self.status, False, False, 0)
+            self.refresh()
+            self.timer_id = GLib.timeout_add_seconds(2, self.refresh)
+
+        def _tab(self, title):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            box.set_border_width(8)
+            self.notebook.append_page(box, Gtk.Label(label=title))
+            return box
+
+        def _build_overview(self, Gtk):
+            page = self._tab("Overview")
+            self.overview_text = Gtk.Label(label="CPU, memory, graphics, storage, network and process activity")
+            self.overview_text.set_xalign(0)
+            self.overview_text.set_line_wrap(True)
+            page.pack_start(self.overview_text, False, False, 0)
+            self.activity_history = Gtk.Label(label="Recent activity\nCPU  ·  waiting for samples\nRAM  ·  waiting for samples\nGPU  ·  waiting for samples")
+            self.activity_history.set_xalign(0)
+            self.activity_history.set_yalign(0)
+            self.activity_history.set_selectable(True)
+            page.pack_start(self.activity_history, False, False, 0)
+            self.top_apps = Gtk.Label(label="Top resource consumers will appear here.")
+            self.top_apps.set_xalign(0)
+            self.top_apps.set_yalign(0)
+            page.pack_start(self.top_apps, True, True, 0)
+
+        def _make_tree(self, Gtk, columns, icon_column=False):
+            store = Gtk.ListStore(int, str, str, float, float, str, str, int, int, int, int)
+            tree = Gtk.TreeView(model=store)
+            tree.set_headers_visible(True)
+            for label, index, width in columns:
+                if icon_column and index == 1:
+                    renderer = Gtk.CellRendererPixbuf()
+                    column = Gtk.TreeViewColumn(label, renderer, icon_name=1)
+                else:
+                    renderer = Gtk.CellRendererText()
+                    column = Gtk.TreeViewColumn(label, renderer, text=index)
                 column.set_resizable(True)
                 column.set_min_width(width)
-                self.tree.append_column(column)
-            scroll = Gtk.ScrolledWindow()
-            scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-            scroll.add(self.tree)
-            self.pack_start(scroll, True, True, 0)
+                tree.append_column(column)
+            return store, tree
 
-            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            self.status = Gtk.Label(label="")
-            self.status.set_xalign(0)
-            self.status.set_line_wrap(True)
-            footer.pack_start(self.status, True, True, 0)
-            end_button = Gtk.Button(label="End selected process")
-            end_button.get_style_context().add_class("destructive-action")
-            end_button.connect("clicked", self.end_selected)
-            footer.pack_end(end_button, False, False, 0)
-            self.pack_start(footer, False, False, 0)
-            self.refresh()
+        def _build_apps(self, Gtk):
+            page = self._tab("Applications")
+            note = Gtk.Label(label="Applications are grouped using installed .desktop launchers. Icons come from the system icon theme.")
+            note.set_xalign(0)
+            note.get_style_context().add_class("hd-muted")
+            page.pack_start(note, False, False, 0)
+            self.app_store, self.app_tree = self._make_tree(Gtk, [
+                ("Application", 2, 210), ("CPU %", 3, 85), ("Memory", 4, 100),
+                ("Processes", 5, 90), ("Disk read", 7, 95), ("Disk write", 8, 100),
+            ], icon_column=True)
+            self.app_tree.connect("row-activated", self.open_app_processes)
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(self.app_tree)
+            page.pack_start(scroll, True, True, 0)
+            self.app_detail = Gtk.Label(label="Select an application to inspect its process group.")
+            self.app_detail.set_xalign(0)
+            self.app_detail.set_line_wrap(True)
+            page.pack_start(self.app_detail, False, False, 0)
+
+        def _build_processes(self, Gtk):
+            page = self._tab("Processes")
+            tools = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.process_search = Gtk.SearchEntry()
+            self.process_search.set_placeholder_text("Filter process name, PID or command")
+            self.process_search.connect("search-changed", lambda *_: self._filter_processes())
+            tools.pack_start(self.process_search, True, True, 0)
+            self.end_button = Gtk.Button(label="End selected process")
+            self.end_button.get_style_context().add_class("destructive-action")
+            self.end_button.connect("clicked", self.end_selected)
+            tools.pack_end(self.end_button, False, False, 0)
+            page.pack_start(tools, False, False, 0)
+            self.process_store, self.process_tree = self._make_tree(Gtk, [
+                ("PID", 0, 70), ("Process", 2, 190), ("CPU %", 3, 75),
+                ("RAM", 4, 90), ("State", 5, 65), ("Read", 7, 80), ("Write", 8, 80),
+            ], icon_column=True)
+            self.process_tree.get_selection().connect("changed", self.process_selected)
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(self.process_tree)
+            page.pack_start(scroll, True, True, 0)
+            self.process_detail = Gtk.Label(label="Select a process for executable, arguments, file descriptors and I/O details.")
+            self.process_detail.set_xalign(0)
+            self.process_detail.set_line_wrap(True)
+            self.process_detail.set_selectable(True)
+            page.pack_start(self.process_detail, False, False, 0)
+
+        def _build_hardware(self, Gtk):
+            page = self._tab("Hardware")
+            self.hardware_text = Gtk.Label(label="Hardware telemetry will appear here.")
+            self.hardware_text.set_xalign(0)
+            self.hardware_text.set_yalign(0)
+            self.hardware_text.set_selectable(True)
+            self.hardware_text.set_line_wrap(True)
+            page.pack_start(self.hardware_text, True, True, 0)
+
+        def _format_bytes(self, value):
+            value = float(value)
+            for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+                if value < 1024 or unit == "TiB":
+                    return f"{value:.1f} {unit}"
+                value /= 1024
+            return f"{value:.1f} TiB"
+
+        def _filter_processes(self):
+            query = self.process_search.get_text().casefold().strip() if hasattr(self, "process_search") else ""
+            self.process_store.clear()
+            for item in getattr(self, "process_rows", []):
+                haystack = f'{item["pid"]} {item["name"]} {item["command"]} {item["cmdline"]}'.casefold()
+                if query and query not in haystack:
+                    continue
+                self.process_store.append((item["pid"], item["icon"], item["name"], item.get("cpu_percent", 0.0),
+                    item["memory_bytes"]/1024**2, item["state"], item["cmdline"],
+                    item["read_bytes"]//1048576, item["write_bytes"]//1048576, item["fd_count"], item["start_ticks"]))
+
+        def _rates(self, snapshot):
+            now = time.monotonic()
+            previous = self._previous
+            elapsed = max(0.001, now - self._last_time)
+            clock = os.sysconf("SC_CLK_TCK")
+            cores = max(1, snapshot["cpu"].get("logical_cores", 1))
+            prior = {x["pid"]: x for x in previous["processes"]} if previous else {}
+            for item in snapshot["processes"]:
+                old = prior.get(item["pid"])
+                delta = item["cpu_ticks"] - old["cpu_ticks"] if old else 0
+                item["cpu_percent"] = max(0.0, min(100.0, delta / clock / elapsed / cores * 100))
+            net_old = {x["interface"]: x for x in previous["network"]} if previous else {}
+            for item in snapshot["network"]:
+                old = net_old.get(item["interface"], {})
+                item["rx_rate"] = max(0, item["rx_bytes"] - old.get("rx_bytes", item["rx_bytes"])) / elapsed
+                item["tx_rate"] = max(0, item["tx_bytes"] - old.get("tx_bytes", item["tx_bytes"])) / elapsed
+            disk_old = {x["device"]: x for x in previous["disk_io"]} if previous else {}
+            for item in snapshot["disk_io"]:
+                old = disk_old.get(item["device"], {})
+                item["read_rate"] = max(0, item["read_sectors"] - old.get("read_sectors", item["read_sectors"])) * 512 / elapsed
+                item["write_rate"] = max(0, item["write_sectors"] - old.get("write_sectors", item["write_sectors"])) * 512 / elapsed
+            self._previous, self._last_time = snapshot, now
 
         def refresh(self):
             try:
                 snapshot = collect_snapshot()
+                self._rates(snapshot)
+                self.snapshot = snapshot
+                self.process_rows = snapshot["processes"]
+                cpu = snapshot["cpu"]
                 memory = snapshot["memory"]
+                gpu = snapshot["gpu"]
+                cpu_value = cpu.get("usage_percent")
+                self._set_card("cpu", f'{cpu_value:.1f}%' if cpu_value is not None else "—",
+                    f'{cpu.get("logical_cores", 0)} logical cores · {cpu.get("model") or "CPU"}',
+                    cpu_value or 0)
+                mem_pct = memory["used"] / memory["total"] * 100 if memory["total"] else 0
+                self._set_card("memory", f'{mem_pct:.1f}%',
+                    f'{self._format_bytes(memory["used"])} / {self._format_bytes(memory["total"])} · '
+                    f'{self._format_bytes(memory["available"])} available', mem_pct)
+                gpu_load = gpu[0].get("busy_percent") if gpu else None
+                gpu_text = f'{gpu_load}%' if gpu_load is not None else "Not exposed"
+                gpu_detail = " · ".join(
+                    [f'{g.get("temperature_c")}°C' for g in gpu if "temperature_c" in g] +
+                    [f'VRAM {g.get("vram_used_mb")}/{g.get("vram_total_mb")} MiB' for g in gpu if "vram_used_mb" in g])
+                self._set_card("gpu", gpu_text, gpu_detail or "GPU telemetry availability depends on driver", gpu_load or 0)
                 disk = snapshot["disk"]
-                load = ", ".join(f"{value:.2f}" for value in snapshot["load_average"]) or "unavailable"
-                self.summary.set_text(
-                    f'Memory: {memory["used"] / 1024**3:.1f} / {memory["total"] / 1024**3:.1f} GiB used'
-                    f'    Swap: {memory["swap_used"] / 1024**3:.1f} / {memory["swap_total"] / 1024**3:.1f} GiB'
-                    f'    Home disk: {disk["used"] / 1024**3:.1f} / {disk["total"] / 1024**3:.1f} GiB'
-                    f'    Load average: {load}'
-                )
-                if snapshot["gpu"]:
-                    gpu = "    GPU: " + "  |  ".join(
-                        " · ".join(
-                            [item["device"]]
-                            + ([f'{item["busy_percent"]}% load'] if "busy_percent" in item else [])
-                            + ([f'{item["temperature_c"]}°C'] if "temperature_c" in item else [])
-                            + ([f'{item["fan_rpm"]} RPM'] if "fan_rpm" in item else [])
-                            + ([f'{item["power_w"]} W'] if "power_w" in item else [])
-                            + ([f'VRAM {item["vram_used_mb"]}/{item["vram_total_mb"]} MB'] if "vram_used_mb" in item and "vram_total_mb" in item else [])
-                        ) for item in snapshot["gpu"]
-                    )
-                    self.summary.set_text(self.summary.get_text() + gpu)
-                self.store.clear()
-                for item in snapshot["processes"]:
-                    self.store.append((item["pid"], item["command"], item["cpu"], item["memory"]))
-                self.status.set_text(f'{len(snapshot["processes"])} user-owned process(es).')
-            except ModuleError as error:
-                self.status.set_text(str(error))
+                disk_pct = disk["used"] / disk["total"] * 100 if disk["total"] else 0
+                self._set_card("disk", f'{disk_pct:.1f}%',
+                    f'{self._format_bytes(disk["used"])} / {self._format_bytes(disk["total"])}', disk_pct)
+                self.identity.set_text(f'{snapshot["hostname"]}  ·  Kernel {snapshot["kernel"]}  ·  '
+                    f'Uptime {int(snapshot["uptime_seconds"]//3600)}h {int(snapshot["uptime_seconds"]%3600//60)}m  ·  '
+                    f'Load {", ".join(f"{x:.2f}" for x in snapshot["load_average"])}')
+                self._history["cpu"].append(cpu_value or 0)
+                self._history["memory"].append(mem_pct)
+                self._history["gpu"].append(gpu_load or 0)
+                for values in self._history.values():
+                    del values[:-30]
+                self.activity_history.set_text(
+                    "Recent activity · last 30 samples (about 1 minute)\n" +
+                    "\n".join(f'{name.upper():6}  {self._spark(values)}' for name, values in self._history.items()))
+                top = sorted(self.process_rows, key=lambda x:x["memory_bytes"], reverse=True)[:8]
+                self.top_apps.set_text("Top memory consumers\n" + "\n".join(
+                    f'  {x["name"]}  ·  PID {x["pid"]}  ·  {self._format_bytes(x["memory_bytes"])}  ·  {x["cpu_percent"]:.1f}% CPU'
+                    for x in top))
+                self._update_app_rows()
+                self._filter_processes()
+                self._update_hardware(snapshot)
+                self.status.set_text(f'{len(self.process_rows)} user processes · refreshed at {time.strftime("%H:%M:%S")} · 2s sampling')
+            except (ModuleError, OSError, KeyError, ValueError) as error:
+                self.status.set_text(f"Telemetry error: {error}")
+            return True
+
+        def _set_card(self, key, value, detail, percent):
+            label, note, level = self.cards[key]
+            label.set_text(value)
+            note.set_text(detail)
+            level.set_value(max(0, min(100, percent)))
+
+        def _spark(self, values):
+            chars = "▁▂▃▄▅▆▇█"
+            return "".join(chars[min(7, int(max(0, min(100, v))/12.51))] for v in values) or "—"
+
+        def _update_app_rows(self):
+            groups = {}
+            for item in self.process_rows:
+                key = (item["name"], item["icon"], item["desktop_file"])
+                group = groups.setdefault(key, {"items": [], "cpu": 0.0, "memory": 0, "read": 0, "write": 0})
+                group["items"].append(item)
+                group["cpu"] += item.get("cpu_percent", 0)
+                group["memory"] += item["memory_bytes"]
+                group["read"] += item["read_bytes"]
+                group["write"] += item["write_bytes"]
+            self.app_store.clear()
+            for (name, icon, desktop), group in sorted(groups.items(), key=lambda x:x[1]["memory"], reverse=True):
+                self.app_store.append((group["items"][0]["pid"], icon, name, group["cpu"],
+                    group["memory"]/1024**2, f'{len(group["items"])} process(es)', "", 
+                    group["read"]//1048576, group["write"]//1048576, len(group["items"]), 0))
+            self._app_groups = groups
+
+        def _update_hardware(self, snapshot):
+            lines = ["CPU", f'  {snapshot["cpu"].get("model") or "Unknown CPU"}',
+                f'  {snapshot["cpu"].get("logical_cores")} logical cores · '
+                f'Frequencies: {", ".join(str(x) for x in snapshot["cpu"].get("frequencies_mhz", [])) or "not exposed"} MHz',
+                "", "GPU"]
+            for item in snapshot["gpu"]:
+                lines.extend([f'  {item["device"]}: load {item.get("busy_percent", "—")}% · '
+                    f'{item.get("temperature_c", "—")}°C · {item.get("fan_rpm", "—")} RPM · '
+                    f'{item.get("power_w", "—")} W',
+                    f'  VRAM {item.get("vram_used_mb", "—")} / {item.get("vram_total_mb", "—")} MiB · '
+                    f'Core {item.get("sclk_mhz", "—")} MHz · Memory {item.get("mclk_mhz", "—")} MHz'])
+            lines.extend(["", "MEMORY", f'  Total {self._format_bytes(snapshot["memory"]["total"])} · '
+                f'Available {self._format_bytes(snapshot["memory"]["available"])} · '
+                f'Cached {self._format_bytes(snapshot["memory"]["cached"])} · '
+                f'Swap {self._format_bytes(snapshot["memory"]["swap_used"])} / {self._format_bytes(snapshot["memory"]["swap_total"])}',
+                "", "DISK I/O"])
+            for item in snapshot["disk_io"][:12]:
+                lines.append(f'  {item["device"]}: read {self._format_bytes(item["read_rate"])}/s · '
+                    f'write {self._format_bytes(item["write_rate"])}/s · in flight {item["in_flight"]}')
+            lines.extend(["", "NETWORK"])
+            for item in snapshot["network"]:
+                lines.append(f'  {item["interface"]}: ↓ {self._format_bytes(item["rx_rate"])}/s · '
+                    f'↑ {self._format_bytes(item["tx_rate"])}/s · '
+                    f'total RX {self._format_bytes(item["rx_bytes"])} · TX {self._format_bytes(item["tx_bytes"])}')
+            lines.extend(["", "THERMAL SENSORS"])
+            for item in snapshot["sensors"]:
+                lines.append(f'  {item["chip"]} · {item["label"]}: '
+                    f'{item.get("temperature_c", str(item.get("fan_rpm")) + " RPM")} '
+                    f'{"°C" if "temperature_c" in item else ""}')
+            if not snapshot["sensors"]:
+                lines.append("  No hwmon sensors exposed by the kernel.")
+            self.hardware_text.set_text("\n".join(lines))
+
+        def process_selected(self, selection):
+            model, iterator = selection.get_selected()
+            if iterator is None:
+                return
+            pid = model.get_value(iterator, 0)
+            item = next((x for x in self.process_rows if x["pid"] == pid), None)
+            if item:
+                self.process_detail.set_text(
+                    f'{item["name"]} · PID {pid} · state {item["state"]} · '
+                    f'RAM {self._format_bytes(item["memory_bytes"])} · open FDs {item["fd_count"]}\n'
+                    f'Executable: {item["executable"] or "unavailable"}\n'
+                    f'Arguments: {item["cmdline"]}\n'
+                    f'Disk I/O counters: read {self._format_bytes(item["read_bytes"])} · '
+                    f'write {self._format_bytes(item["write_bytes"])}')
+                self.end_button.set_sensitive(pid > 1 and pid != os.getpid())
+
+        def open_app_processes(self, _tree, path, _column):
+            model = self.app_store
+            iterator = model.get_iter(path)
+            name = model.get_value(iterator, 2)
+            self.process_search.set_text(name)
+            self.notebook.set_current_page(2)
+            self._filter_processes()
 
         def end_selected(self, *_):
-            model, selected = self.tree.get_selection().get_selected()
+            model, selected = self.process_tree.get_selection().get_selected()
             if selected is None:
                 self.status.set_text("Select a process first.")
                 return
@@ -2647,8 +2912,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             except ModuleError as error:
                 self.status.set_text(str(error))
 
-    return SystemMonitorPage()
-
+    return ActivityPage()
 
 def create_audio_network_page(Gtk, Gdk, GLib):
     from system_io import (

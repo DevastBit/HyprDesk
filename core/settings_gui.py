@@ -29,6 +29,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("overview", "Overview", "view-grid-symbolic", "Your desktop at a glance"),
         ("hyprland", "Hyprland", "preferences-system-symbolic", "Edit, validate, back up and apply Hyprland Lua configuration"),
         ("input", "Input", "input-mouse-symbolic", "Keyboard repeat, pointer and touchpad settings"),
+        ("device-profiles", "Device Profiles", "input-keyboard-symbolic", "Per-keyboard and per-mouse input overrides"),
         ("modules", "Modules", "view-list-symbolic", "Install, enable and configure HyprDesk modules"),
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
@@ -100,6 +101,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "overview": "home dashboard quick access",
                 "hyprland": "lua configuration config editor backup restore reload errors",
                 "input": "keyboard mouse pointer touchpad sensitivity acceleration repeat scroll gestures swipe",
+                "device-profiles": "per device profiles keyboard mouse sensitivity acceleration natural scroll enabled keybinds left handed",
                 "modules": "plugins tools install enable disable configure",
                 "keybinds": "keyboard shortcuts hotkeys bindings visual editor",
                 "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
@@ -170,6 +172,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.build_tool_page("input", "Input Devices",
                 "Configure keyboard repeat, pointer behavior and touchpad settings without changing your keyboard layouts.",
                 "input", "Open Input Settings", "Your XKB layout and layout-switching options are preserved.")
+            self.build_tool_page("device-profiles", "Device Profiles",
+                "Configure separate settings for individual connected keyboards and pointing devices.",
+                "device-profiles", "Manage Device Profiles", "Per-device sensitivity, acceleration, natural scrolling, enabled state and keybind handling.")
             self.build_modules()
             self.build_tool_page("keybinds", "Visual Keybind Manager",
                 "Inspect, add, edit and safely override Hyprland shortcuts.",
@@ -247,6 +252,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Desktop Tools", "Clipboard and screenshots", "utilities", "applications-utilities-symbolic"),
                 ("Manage Modules", "Enable and configure tools", "modules", "view-list-symbolic"),
                 ("Input & Gestures", "Keyboard, mouse and touchpad", "input", "input-mouse-symbolic"),
+                ("Device Profiles", "Per-device input settings", "device-profiles", "input-keyboard-symbolic"),
                 ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
@@ -349,6 +355,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "input":
                 from embedded_pages import create_hyprland_input_page
                 embedded = create_hyprland_input_page(Gtk, Gdk, GLib)
+            elif command == "device-profiles":
+                from embedded_pages import create_device_settings_page
+                embedded = create_device_settings_page(Gtk, Gdk, GLib)
             elif command == "rules":
                 from embedded_pages import create_window_rules_page
                 embedded = create_window_rules_page(Gtk, Gdk, GLib)

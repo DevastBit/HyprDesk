@@ -71,7 +71,6 @@ def create_keybind_page(Gtk, Gdk, GLib):
             actions.pack_end(self.remove_button, False, False, 0)
             outer.pack_start(actions, False, False, 0)
             self.tree.get_selection().connect("changed", self.selection_changed)
-            self.refresh()
 
         def refresh(self):
             try:
@@ -905,7 +904,6 @@ def create_utilities_page(Gtk, Gdk, GLib):
             self.status.set_xalign(0)
             footer.pack_start(self.status, True, True, 0)
             root.pack_start(footer, False, False, 0)
-            self.read_clipboard()
 
         def show_error(self, error):
             dialog = Gtk.MessageDialog(

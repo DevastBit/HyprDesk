@@ -42,6 +42,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
         ("diagnostics", "Diagnostics", "utilities-system-monitor-symbolic", "Hyprland health, configuration errors and system report"),
+        ("system-monitor", "System Monitor", "utilities-system-monitor-symbolic", "Resource overview and user process manager"),
     ]
 
     class SettingsWindow(Gtk.Window):
@@ -115,6 +116,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
                 "preferences": "application behavior compact confirm",
                 "diagnostics": "system report health status errors",
+                "system-monitor": "system monitor cpu memory ram swap disk gpu processes task manager terminate end process",
             }
             for page_id, label, icon, _description in pages:
                 row = Gtk.ListBoxRow()
@@ -204,6 +206,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
             self.build_appearance()
             self.build_preferences()
+            self.build_tool_page("system-monitor", "System Monitor",
+                "Inspect resource use and manage your user-owned processes.",
+                "system-monitor", "Open System Monitor", "Memory, disk, load average, available GPU utilization and safe user-process termination.")
             self.build_tool_page("diagnostics", "System Diagnostics",
                 "Inspect Hyprland status, configuration errors, displays and workspaces.",
                 "diagnostics", "Refresh diagnostics", "On-demand read-only system report with copy-to-clipboard support.")
@@ -264,6 +269,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
                 ("Workspace Rules", "Assign monitors and layouts", "workspace-rules", "view-grid-symbolic"),
                 ("Startup Applications", "Manage apps launched at login", "startup", "application-x-executable-symbolic"),
+                ("System Monitor", "Resources and running processes", "system-monitor", "utilities-system-monitor-symbolic"),
                 ("User Services", "Control systemd user services", "services", "preferences-system-services-symbolic"),
             ]
             for index, (title, detail, target, icon) in enumerate(quick):
@@ -367,6 +373,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "displays":
                 from embedded_pages import create_display_settings_page
                 embedded = create_display_settings_page(Gtk, Gdk, GLib)
+            elif command == "system-monitor":
+                from embedded_pages import create_system_monitor_page
+                embedded = create_system_monitor_page(Gtk, Gdk, GLib)
             elif command == "rules":
                 from embedded_pages import create_window_rules_page
                 embedded = create_window_rules_page(Gtk, Gdk, GLib)

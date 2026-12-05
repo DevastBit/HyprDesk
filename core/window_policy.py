@@ -70,6 +70,13 @@ def install_floating_policy(Gtk, GLib) -> None:
             if identity in watched:
                 continue
             watched.add(identity)
+            if window.get_titlebar() is None:
+                headerbar = Gtk.HeaderBar()
+                headerbar.set_show_close_button(True)
+                title = window.get_title()
+                if title:
+                    headerbar.set_title(title)
+                window.set_titlebar(headerbar)
             window.connect("map-event", apply_policy)
             if window.get_mapped():
                 apply_policy(window, None)

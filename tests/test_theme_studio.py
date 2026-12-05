@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core"))
+import theme_studio  # noqa: E402
+
+
+class ThemeStudioTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.builtin = base / "builtin"
+        self.user_themes = base / "data" / "themes"
+        self.config = base / "config"
+        self.backups = base / "backups"
+        self.state = base / "data"
+        theme = self.builtin / "macos"
+        (theme / "palettes").mkdir(parents=True)
+        source = Path(__file__).resolve().parents[1] / "theme" / "macos" / "palettes" / "macOS.json"
+        (theme / "palettes" / "macOS.json").write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+        for name, value in (
+            ("_BUILTIN", self.builtin),
+            ("_THEMES", self.user_themes),
+            ("_CONFIG", self.config),
+            ("_BACKUPS", self.backups),
+            ("_DATA", self.state),
+        ):
+            self.patch = patch.object(theme_studio, name, value)
+            self.patch.start()
+            self.addCleanup(self.patch.stop)
+
+    def test_lists_builtin_macos_theme(self):
+        themes = theme_studio.list_themes()
+        self.assertEqual([item["id"] for item in themes], ["macos"])
+        self.assertEqual(themes[0]["source"], "Built-in")
+
+    def test_loads_both_palette_variants_and_validates_roles(self):
+        dark = theme_studio.load_theme_palette("macos", "dark")
+        light = theme_studio.load_theme_palette("macos", "light")
+        self.assertEqual(dark["primary"], "#0A84FF")
+        self.assertEqual(light["primary"], "#007AFF")
+        with self.assertRaises(theme_studio.ThemeStudioError):
+            theme_studio.load_theme_palette("macos", "system")
+
+    def test_saving_builtin_palette_creates_user_copy_and_backup(self):
+        palette = theme_studio.load_theme_palette("macos", "dark")
+        palette["primary"] = "#112233"
+        saved = theme_studio.save_theme_palette("macos", "dark", json.dumps(palette))
+        self.assertTrue(saved.is_relative_to(self.user_themes))
+        self.assertEqual(theme_studio.load_theme_palette("macos", "dark")["primary"], "#112233")
+        self.assertTrue(list(self.backups.rglob("macOS.json")))
+
+    def test_rejects_invalid_color_without_writing(self):
+        palette = theme_studio.load_theme_palette("macos", "dark")
+        palette["primary"] = "blue"
+        with self.assertRaises(theme_studio.ThemeStudioError):
+            theme_studio.save_theme_palette("macos", "dark", json.dumps(palette))
+        self.assertEqual(theme_studio.load_theme_palette("macos", "dark")["primary"], "#0A84FF")
+
+    def test_apply_writes_gtk3_and_gtk4_stylesheets_and_active_state(self):
+        result = theme_studio.apply_theme("macos", "dark")
+        gtk3 = self.config / "gtk-3.0" / "gtk.css"
+        gtk4 = self.config / "gtk-4.0" / "gtk.css"
+        self.assertTrue(gtk3.is_file())
+        self.assertTrue(gtk4.is_file())
+        self.assertIn("#0A84FF", gtk3.read_text(encoding="utf-8"))
+        self.assertEqual(result["mode"], "dark")
+        self.assertEqual(theme_studio.active_theme(), {"theme": "macos", "mode": "dark"})
+
+
+if __name__ == "__main__":
+    unittest.main()

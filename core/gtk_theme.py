@@ -127,11 +127,11 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
     }
     window#hyprdesk-settings {
         background-color: %(surface)s;
-        border: 1px solid %(outline_variant)s;
-        border-radius: 20px;
+        border: 0;
+        border-radius: 0;
     }
     #hyprdesk-settings .hd-root {
-        border-radius: 20px;
+        border-radius: 0;
         background-color: %(surface)s;
     }
     #hd-navigation-scroll, #hd-page-scroll,

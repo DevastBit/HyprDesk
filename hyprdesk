@@ -35,7 +35,7 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("services", help="Open the systemd user services manager.")
     sub.add_parser("device-profiles", help="Open per-device input settings.")
     sub.add_parser("displays", help="Open display configuration and preview.")
-    sub.add_parser("system-monitor", help="Open resource and user process monitor.")
+    sub.add_parser("system-monitor", help="Open the live Activity Center and process inspector.")
     sub.add_parser("workspace-rules", help="Open the visual workspace rules editor.")
     theme = sub.add_parser("theme", help="Integrate GTK tools with the active Noctalia palette.")
     theme_actions = theme.add_subparsers(dest="theme_action", required=True)

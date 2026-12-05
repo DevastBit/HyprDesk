@@ -18,7 +18,7 @@ def main(root: Path) -> int:
         print("HyprDesk Settings requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         return 2
 
-    from gtk_theme import apply_noctalia_theme, watch_noctalia_theme
+    from gtk_theme import apply_noctalia_theme, load_noctalia_palette, watch_noctalia_theme
     apply_noctalia_theme(Gtk, Gdk)
     watch_noctalia_theme(Gtk, Gdk, GLib)
     install_floating_policy(Gtk, GLib)

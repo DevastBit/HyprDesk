@@ -48,7 +48,7 @@ def main(root: Path) -> int:
     .hd-root.hd-compact .hd-nav {{ padding: 5px 8px; }}
     """
     provider = Gtk.CssProvider()
-    provider.load_from_data(css)
+    provider.load_from_data(css.encode("utf-8"))
     Gtk.StyleContext.add_provider_for_screen(
         Gdk.Screen.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
     )

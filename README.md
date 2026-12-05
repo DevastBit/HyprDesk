@@ -31,6 +31,7 @@ The manager requires Python 3.11+. The graphical settings window uses GTK 3 thro
 - Content pages with a clear title, description and grouped cards.
 - Module status, enable/disable and schema-driven module settings in the main window.
 - GTK colors synchronized with the active Noctalia palette.
+- Opens as a floating Hyprland window by default. Change **Preferences → Window mode when opening HyprDesk** to **Tiled** to use the active tiling layout instead. The choice is saved in `$XDG_CONFIG_HOME/hyprdesk/settings.toml`.
 
 The Noctalia Control Center shortcut named **HyprDesk** launches this standalone window. It no longer opens the old Noctalia dashboard panel. Detailed keybind, window/workspace and desktop utility editors are still separate tool windows in this first UI iteration; extracting them into reusable page widgets is the next integration step.
 

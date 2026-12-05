@@ -1,13 +1,20 @@
 # HyprDesk architecture
 
-HyprDesk is a user-level tool suite layered on Noctalia and Hyprland. It is not a replacement shell.
+HyprDesk is a user-level desktop settings and tools application layered on Noctalia and Hyprland. It is not a replacement shell.
 
 ## Runtime layers
 
 1. **Noctalia** owns the panel, dock, notifications, widgets and shell surfaces.
 2. **Hyprland** owns windows, workspaces, focus, input bindings and compositor operations.
 3. **HyprDesk modules** add narrowly scoped features using supported Noctalia IPC, Hyprland Lua APIs or standalone user-launched applications.
-4. **HyprDesk Manager** discovers module manifests, tracks lifecycle state and opens the settings interface.
+4. **HyprDesk Settings** is the standalone GTK 3 control-center application. It provides a macOS System Settings-inspired sidebar, navigation, search, overview, module management and application preferences.
+5. **Noctalia shortcut** is only an entry point: clicking the HyprDesk Control Center tile starts `hyprdesk settings`. It does not host the application UI in a shell panel.
+
+## Settings application
+
+The main window uses a persistent left navigation rail and a content stack. Its sections are Overview, Modules, Keybinds, Windows & Workspaces, Desktop Tools, Appearance and Preferences. Module lifecycle and schema-driven module settings are managed in the main window. The detailed keybind, window/workspace and desktop utility editors are currently launched as focused GTK tool windows; they remain separate until their UI logic is extracted into reusable embeddable page components.
+
+The UI follows the active Noctalia GTK palette through `core/gtk_theme.py`. Its visual styling uses GTK CSS and adds no new runtime dependency.
 
 ## Module contract
 
@@ -27,7 +34,7 @@ Optional fields:
 
 - `enabled_by_default`: whether `hyprdesk install` activates it.
 - `enabled_marker`: a filesystem marker used to detect installations made before the manager.
-- `settings_schema`: future declarative controls for the settings UI.
+- `settings_schema`: declarative controls rendered in the main settings window.
 
 Commands are executed directly without a shell, except when the manifest explicitly invokes one. The manager substitutes only `{root}`, `{module_dir}` and `{state}`.
 
@@ -51,19 +58,10 @@ The manager never writes into Noctalia's source tree. A module owns and document
 
 A module must make enable/disable idempotent, preserve user-owned files, back up modified configuration, validate changes before reload, and roll back if validation/reload fails. The manager records enabled state only after the module action succeeds.
 
-
 ## Window and workspace manager
 
 The optional `window-workspace-manager` module provides a GTK 3 interface and CLI backed by `hyprctl`. It reads clients, workspaces and monitors only when the user opens or refreshes the tool. All operations target validated window addresses and explicit workspace selectors. The module does not modify Hyprland or Noctalia configuration and does not start a resident process.
 
+## Noctalia-owned quick controls
 
-## Noctalia-native quick controls
-
-The Noctalia dashboard invokes documented Noctalia 5.6 IPC commands only in response to explicit button presses. Volume, brightness, Wi-Fi, Bluetooth, night light, caffeine, DND and theme mode remain owned by Noctalia; HyprDesk does not duplicate their services or poll their state.
-
-
-## Unified Noctalia access and GTK theme
-
-The Noctalia Dashboard plugin is the central entry point for module lifecycle controls, quick shell actions and launchers for detailed HyprDesk tools. Full editors remain separate windows where their workspace is too large for a shell panel.
-
-Before launching a GTK tool, the plugin reads the active Noctalia palette through the supported `noctalia.getColor()` and `noctalia.isDarkMode()` APIs, then sends the validated palette to `hyprdesk theme sync`. GTK applications use the shared CSS provider in `core/gtk_theme.py`. The palette cache is user-local and does not modify Noctalia configuration or install a background service.
+Volume, brightness, Wi-Fi, Bluetooth, night light, caffeine, DND and theme mode remain owned by Noctalia. HyprDesk does not duplicate their services or poll their state. The HyprDesk Noctalia plugin contributes a Control Center shortcut that launches the standalone application with Noctalia's supported detached-process API.

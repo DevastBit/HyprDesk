@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from module_manager import ModuleManager, ModuleError, load_global_settings, save_global_settings
+from window_policy import install_floating_policy
 
 
 def main(root: Path) -> int:
@@ -19,6 +20,7 @@ def main(root: Path) -> int:
 
     from gtk_theme import apply_noctalia_theme
     apply_noctalia_theme(Gtk, Gdk)
+    install_floating_policy(Gtk, GLib)
     manager = ModuleManager(root)
 
     css = b"""
@@ -30,6 +32,8 @@ def main(root: Path) -> int:
     .hd-muted { color: alpha(@theme_fg_color, 0.68); }
     .hd-page-title { font-size: 22px; font-weight: 700; }
     .hd-section { font-size: 14px; font-weight: 700; }
+    .hd-root.hd-compact .hd-card { padding: 10px; }
+    .hd-root.hd-compact .hd-nav { padding: 5px 8px; }
     """
     provider = Gtk.CssProvider()
     provider.load_from_data(css)
@@ -53,9 +57,19 @@ def main(root: Path) -> int:
             self.set_default_size(1120, 740)
             self.set_position(Gtk.WindowPosition.CENTER)
             self.connect("destroy", Gtk.main_quit)
-            self.connect("map-event", self.schedule_startup_window_mode)
+            headerbar = Gtk.HeaderBar()
+            headerbar.set_show_close_button(True)
+            headerbar.set_title("HyprDesk")
+            headerbar.set_subtitle("System Settings for Hyprland")
+            self.set_titlebar(headerbar)
 
             root_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+            self.root_box = root_box
+            try:
+                if load_global_settings()["appearance"]["compact_mode"]:
+                    root_box.get_style_context().add_class("hd-compact")
+            except ModuleError:
+                pass
             root_box.get_style_context().add_class("hd-root")
             self.add(root_box)
 
@@ -284,12 +298,12 @@ def main(root: Path) -> int:
 
         def build_appearance(self):
             page = self.page_box()
-            page.pack_start(self.card("Noctalia theme integration",
-                "HyprDesk GTK tools read the active Noctalia palette and follow its colors. No Noctalia configuration files are modified.",
+            page.pack_start(self.card("Noctalia is the source of truth",
+                "HyprDesk reads the active Noctalia palette supplied by the HyprDesk Noctalia plugin. Palette roles such as surface, primary, text and outline are applied directly; HyprDesk does not override Noctalia's theme or accent.",
                 "preferences-desktop-theme"), False, False, 0)
-            page.pack_start(self.card("Appearance preferences",
-                "Choose HyprDesk's accent and compactness in Preferences. System theme mode follows the desktop where supported.",
-                "applications-graphics-symbolic"), False, False, 0)
+            page.pack_start(self.card("Live theme synchronization",
+                "Open HyprDesk from its Noctalia panel to refresh the palette before launch. Changing the Noctalia theme there updates the palette used by HyprDesk; no GTK desktop theme preference is changed.",
+                "view-refresh-symbolic"), False, False, 0)
             self.stack.add_named(page, "appearance")
 
         def build_preferences(self):
@@ -430,65 +444,6 @@ def main(root: Path) -> int:
                     self.show_error("Could not save module settings", error)
             dialog.destroy()
 
-        def schedule_startup_window_mode(self, _window, _event):
-            # Hyprland may publish the client shortly after GTK maps the window.
-            self._startup_mode_attempts = 0
-            GLib.timeout_add(75, self.apply_startup_window_mode)
-            return False
-
-        def apply_startup_window_mode(self):
-            self._startup_mode_attempts += 1
-            try:
-                settings = load_global_settings()
-                mode = settings["window"]["startup_mode"]
-                result = subprocess.run(
-                    ["hyprctl", "-j", "clients"],
-                    check=True, capture_output=True, text=True, timeout=2,
-                )
-                import json
-                clients = json.loads(result.stdout)
-                own_pid = os.getpid()
-                client = next(
-                    (item for item in clients if item.get("pid") == own_pid),
-                    None,
-                )
-                # Keep a title fallback for launchers that wrap the GUI process.
-                if client is None:
-                    client = next(
-                        (item for item in clients
-                         if item.get("title") == "HyprDesk"
-                         or item.get("initialTitle") == "HyprDesk"),
-                        None,
-                    )
-                if client and client.get("address"):
-                    action = "enable" if mode == "floating" else "disable"
-                    dispatcher = (
-                        "hl.dsp.window.float({ "
-                        f'window = "address:{client["address"]}", '
-                        f'action = "{action}" '
-                        "})"
-                    )
-                    applied = subprocess.run(
-                        ["hyprctl", "dispatch", dispatcher],
-                        check=False, capture_output=True, text=True, timeout=2,
-                    )
-                    if applied.returncode == 0:
-                        return False
-                    detail = (applied.stderr or applied.stdout or "").strip()
-                    raise subprocess.SubprocessError(
-                        detail or f"Hyprland rejected window mode dispatcher (exit {applied.returncode})"
-                    )
-            except (ModuleError, OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
-                if self._startup_mode_attempts >= 20:
-                    print(f"HyprDesk: could not apply startup window mode: {error}", file=sys.stderr)
-            if self._startup_mode_attempts < 20:
-                return True
-            print(
-                "HyprDesk: its Hyprland client was not found; startup window mode was not applied.",
-                file=sys.stderr,
-            )
-            return False
-
         def open_preferences(self, _button):
             try:
                 settings = load_global_settings()
@@ -502,26 +457,11 @@ def main(root: Path) -> int:
             area = dialog.get_content_area()
             area.set_border_width(18)
             area.set_spacing(12)
-            theme_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            theme_label = Gtk.Label(label="Appearance")
-            theme_label.set_xalign(0)
-            theme_row.pack_start(theme_label, True, True, 0)
-            theme = Gtk.ComboBoxText()
-            for value, label in (("system", "Follow system"), ("dark", "Dark"), ("light", "Light")):
-                theme.append(value, label)
-            theme.set_active_id(settings["appearance"]["theme"])
-            theme_row.pack_end(theme, False, False, 0)
-            area.pack_start(theme_row, False, False, 0)
-            accent_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            accent_label = Gtk.Label(label="Accent color")
-            accent_label.set_xalign(0)
-            accent_row.pack_start(accent_label, True, True, 0)
-            accent = Gtk.ComboBoxText()
-            for value in ("blue", "purple", "green", "orange", "red"):
-                accent.append(value, value.title())
-            accent.set_active_id(settings["appearance"]["accent_color"])
-            accent_row.pack_end(accent, False, False, 0)
-            area.pack_start(accent_row, False, False, 0)
+            theme_note = Gtk.Label(label="Theme and accent are controlled by Noctalia and are not overridden here.")
+            theme_note.set_xalign(0)
+            theme_note.set_line_wrap(True)
+            theme_note.get_style_context().add_class("hd-muted")
+            area.pack_start(theme_note, False, False, 0)
             compact = Gtk.CheckButton(label="Compact settings layout")
             compact.set_active(settings["appearance"]["compact_mode"])
             area.pack_start(compact, False, False, 0)
@@ -546,25 +486,24 @@ def main(root: Path) -> int:
             window_hint.set_line_wrap(True)
             window_hint.get_style_context().add_class("hd-muted")
             area.pack_start(window_hint, False, False, 0)
-            background = Gtk.CheckButton(label="Allow optional background services")
-            background.set_active(settings["performance"]["start_background_services"])
-            area.pack_start(background, False, False, 0)
-            note = Gtk.Label(label="Background services are disabled by default to keep resource use low.")
+            note = Gtk.Label(label="All HyprDesk windows and dialogs always open floating and can be moved or resized independently.")
             note.set_xalign(0)
             note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
             area.pack_start(note, False, False, 0)
             dialog.show_all()
             response = dialog.run()
             if response == Gtk.ResponseType.OK:
-                settings["appearance"]["theme"] = theme.get_active_id() or "system"
-                settings["appearance"]["accent_color"] = accent.get_active_id() or "blue"
                 settings["appearance"]["compact_mode"] = compact.get_active()
                 settings["behavior"]["confirm_module_changes"] = confirm.get_active()
                 settings["behavior"]["restore_previous_state_on_uninstall"] = restore.get_active()
-                settings["performance"]["start_background_services"] = background.get_active()
-                settings["window"]["startup_mode"] = window_mode.get_active_id() or "floating"
+                settings["window"]["startup_mode"] = "floating"
                 try:
                     save_global_settings(settings)
+                    if settings["appearance"]["compact_mode"]:
+                        self.root_box.get_style_context().add_class("hd-compact")
+                    else:
+                        self.root_box.get_style_context().remove_class("hd-compact")
                 except ModuleError as error:
                     self.show_error("Could not save preferences", error)
             dialog.destroy()

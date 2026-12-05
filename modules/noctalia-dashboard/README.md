@@ -35,4 +35,4 @@ noctalia msg panel-toggle devastbit/hyprdesk:dashboard
 Add the HyprDesk shortcut from Noctalia's Control Center shortcuts settings.
 
 
-Before opening a detailed tool, the panel reads the active Noctalia palette through the runtime API (`noctalia.getColor`) and synchronizes it with HyprDesk. Every tool window and dialog is forced to floating mode through Hyprland's Lua dispatcher. The UI consumes Noctalia's surface, text, accent, hover, outline and error roles without changing GTK's system theme or dark-mode preferences.
+Before opening a detailed tool, the panel reads the active Noctalia palette through the runtime API (`noctalia.getColor`) and synchronizes it with HyprDesk. Every tool window and dialog is forced to floating mode through Hyprland's Lua dispatcher. The UI consumes the full Noctalia palette role set, including layered surfaces, primary/secondary/tertiary containers, text, interactive states, outline, shadow and error colors. Menus, list rows, tree tables, tabs, switches, text inputs, popovers, scrollbars and dialogs all share that palette. GTK's system theme and dark-mode preferences are not changed.

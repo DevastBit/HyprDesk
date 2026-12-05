@@ -357,6 +357,8 @@ assert "create_hyprland_controls_page" in embedded_pages_source
 assert "decoration.blur.enabled" in embedded_pages_source
 assert "animations.enabled" in embedded_pages_source
 assert "create_hyprland_input_page" in embedded_pages_source
+assert "list_input_devices" in controls_source
+assert "Connected input devices" in embedded_pages_source
 assert "input.sensitivity" in controls_source
 assert "input.touchpad.disable_while_typing" in controls_source
 assert "gestures.workspace_swipe_distance" in controls_source

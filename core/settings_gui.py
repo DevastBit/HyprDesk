@@ -9,7 +9,7 @@ from module_manager import ModuleManager, ModuleError, load_global_settings, sav
 from window_policy import install_floating_policy
 
 
-def main(root: Path) -> int:
+def main(root: Path, initial_page: str = "overview") -> int:
     try:
         import gi
         gi.require_version("Gtk", "3.0")
@@ -156,7 +156,7 @@ def main(root: Path) -> int:
             self.build_appearance()
             self.build_preferences()
 
-            self.nav.select_row(self.nav_rows["overview"])
+            self.nav.select_row(self.nav_rows.get(initial_page, self.nav_rows["overview"]))
             self.show_all()
 
         def card(self, title, description, icon="applications-system-symbolic"):

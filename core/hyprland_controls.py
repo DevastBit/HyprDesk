@@ -28,6 +28,12 @@ OPTIONS = {
     "input.touchpad.natural_scroll": ("bool", 0, 1, False),
     "input.touchpad.disable_while_typing": ("bool", 0, 1, True),
     "input.touchpad.tap_to_click": ("bool", 0, 1, True),
+    "gestures.workspace_swipe_distance": ("int", 0, 2000, 300),
+    "gestures.workspace_swipe_cancel_ratio": ("float", 0.0, 1.0, 0.5),
+    "gestures.workspace_swipe_min_speed_to_force": ("int", 0, 200, 30),
+    "gestures.workspace_swipe_invert": ("bool", 0, 1, True),
+    "gestures.workspace_swipe_forever": ("bool", 0, 1, False),
+    "gestures.workspace_swipe_create_new": ("bool", 0, 1, True),
 }
 BEGIN_MARKER = "-- >>> HYPRDESK MANAGED APPEARANCE SETTINGS >>>"
 END_MARKER = "-- <<< HYPRDESK MANAGED APPEARANCE SETTINGS <<<"

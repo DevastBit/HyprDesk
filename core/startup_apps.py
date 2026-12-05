@@ -96,14 +96,12 @@ def _write(path: Path, name: str, command: str, hidden: bool = False) -> None:
     safe_name = re.sub(r"[^A-Za-z0-9_.-]+", "-", name).strip("-.").lower()[:48] or "application"
     if path.suffix != ".desktop" or not re.fullmatch(r"[A-Za-z0-9_.-]+\.desktop", path.name):
         raise ModuleError("Invalid startup entry filename.")
-    escaped_name = name.replace("\\", "\\\\").replace('"', '\\"')
-    escaped_exec = shlex.join(argv)
-    escaped_exec = escaped_exec.replace("\\", "\\\\").replace('"', '\\"')
+    escaped_name = name.replace("\\\\", "\\\\\\\\")
     content = (
-        "[Desktop Entry]\n"
-        "Type=Application\n"
-        f'Name="{escaped_name}"\n'
-        f'Exec="{escaped_exec}"\n'
+        "[Desktop Entry]\\n"
+        "Type=Application\\n"
+        f"Name={escaped_name}\\n"
+        f"Exec={command.strip()}\\n"
         "Terminal=false\n"
         f"Hidden={'true' if hidden else 'false'}\n"
         "X-GNOME-Autostart-enabled=true\n"

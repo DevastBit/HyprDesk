@@ -42,7 +42,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("startup", "Startup Applications", "application-x-executable-symbolic", "Manage applications launched at login"),
         ("services", "User Services", "preferences-system-services-symbolic", "Manage systemd services in your user session"),
         ("utilities", "Desktop Tools", "applications-utilities-symbolic", "Clipboard and screenshot utilities"),
-        ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
+        ("theme-studio", "Theme Studio", "preferences-desktop-theme", "Install, edit, preview and apply system theme palettes"),\n        ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
         ("diagnostics", "Diagnostics", "utilities-system-monitor-symbolic", "Hyprland health, configuration errors and system report"),
         ("system-monitor", "Activity Center", "utilities-system-monitor-symbolic", "Live performance, application and hardware intelligence"),
@@ -160,7 +160,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "startup": "startup autostart login launch application command enable disable",
                 "services": "systemd user service start stop restart enable disable journal logs",
                 "utilities": "clipboard screenshot capture",
-                "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
+                "theme-studio": "themes macos theme manager palette colors visual editor json code gtk gtk3 gtk4 install apply backup restore",\n                "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
                 "preferences": "application behavior compact confirm",
                 "diagnostics": "system report health status errors",
                 "system-monitor": "system monitor cpu memory ram swap disk gpu processes task manager terminate end process",
@@ -263,7 +263,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.build_tool_page("utilities", "Desktop Utilities",
                 "Useful Wayland tools without a resident background service.",
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
-            self.build_appearance()
+            self.build_tool_page("theme-studio", "Theme Studio",\n                "Manage system theme packages and edit their palettes visually or as code.",\n                "theme-studio", "Open Theme Studio", "macOS palette editor, safe user copies, backups and GTK 3/4 application.")\n            self.build_appearance()
             self.build_preferences()
             self.build_tool_page("system-monitor", "Activity Center",
                 "Explore live performance, applications and hardware telemetry.",
@@ -325,7 +325,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Power & Session", "Battery, idle and suspend", "power", "system-shutdown-symbolic"),
                 ("Input & Gestures", "Keyboard, mouse and touchpad", "input", "input-mouse-symbolic"),
                 ("Device Profiles", "Per-device input settings", "device-profiles", "input-keyboard-symbolic"),
-                ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
+                ("Theme Studio", "Edit and apply system themes", "theme-studio", "preferences-desktop-theme"),\n                ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
                 ("Display Settings", "Resolution, scale and rotation", "displays", "video-display-symbolic"),
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
@@ -569,7 +569,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
-            if page_id in ("keybinds", "windows", "rules", "workspace-rules", "services", "displays", "audio-network", "power"):
+            if page_id in ("keybinds", "windows", "rules", "workspace-rules", "services", "displays", "audio-network", "power", "theme-studio"):
                 GLib.idle_add(embedded.refresh)
             elif page_id == "utilities":
                 GLib.idle_add(embedded.read_clipboard)

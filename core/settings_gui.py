@@ -470,7 +470,7 @@ def main(root: Path) -> int:
             dialog = Gtk.Dialog(title="HyprDesk Preferences", transient_for=self, flags=Gtk.DialogFlags.MODAL)
             dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
             dialog.add_button("Save", Gtk.ResponseType.OK)
-            dialog.set_default_size(460, 420)
+            dialog.set_default_size(500, 500)
             area = dialog.get_content_area()
             area.set_border_width(18)
             area.set_spacing(12)

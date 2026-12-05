@@ -530,6 +530,14 @@ assert "Applications" in monitor_gui and "Hardware" in monitor_gui
 assert "GLib.timeout_add_seconds(2, self.refresh)" in monitor_gui
 assert "CellRendererPixbuf" in monitor_gui
 assert "self._spark(values)" in monitor_gui
+assert "def _draw_chart(self, widget, cr, key)" in monitor_gui
+assert "self._show_metric_detail(metric)" in monitor_gui
+assert 'self.apps_expander.set_expanded(False)' in monitor_gui
+assert "Gtk.TreeStore" in monitor_gui
+assert "def _build_thermals(self, Gtk)" in monitor_gui
+assert '"hotspot_c"' in monitor_backend and '"memory_temperature_c"' in monitor_backend
+assert '"thermal_sensors"' in monitor_backend
+assert '"temp*_input"' in monitor_backend
 assert "def create_system_monitor_page" in monitor_gui
 assert "End selected process" in monitor_gui
 assert 'self.build_tool_page("system-monitor"' in settings_source

@@ -27,6 +27,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
 
     pages = [
         ("overview", "Overview", "view-grid-symbolic", "Your desktop at a glance"),
+        ("hyprland", "Hyprland", "preferences-system-symbolic", "Edit, validate, back up and apply Hyprland configuration"),
         ("modules", "Modules", "view-list-symbolic", "Install, enable and configure HyprDesk modules"),
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
@@ -144,6 +145,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
             content.pack_start(self.stack, True, True, 0)
 
             self.build_overview()
+            self.build_hyprland_config()
             self.build_modules()
             self.build_tool_page("keybinds", "Visual Keybind Manager",
                 "Inspect, add, edit and safely override Hyprland shortcuts.",
@@ -218,6 +220,13 @@ def main(root: Path, initial_page: str = "overview") -> int:
             page.pack_start(grid, False, False, 0)
             self.stack.add_named(page, "overview")
             self.update_overview()
+
+        def build_hyprland_config(self):
+            page = self.page_box()
+            from embedded_pages import create_hyprland_config_page
+            embedded = create_hyprland_config_page(Gtk, Gdk, GLib)
+            page.pack_start(embedded, True, True, 0)
+            self.stack.add_named(page, "hyprland")
 
         def build_modules(self):
             page = self.page_box()

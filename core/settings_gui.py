@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import tomllib
 import sys
 from pathlib import Path
 
@@ -434,10 +435,52 @@ def main(root: Path) -> int:
             schema = manager.module_schema(module_id)
             if not schema:
                 try:
-                    from module_manager import open_editor
-                    open_editor(manager.configure(module_id))
-                except ModuleError as error:
-                    self.show_error("Could not open module settings", error)
+                    config_path = manager.configure(module_id)
+                    config_text = config_path.read_text(encoding="utf-8")
+                except (ModuleError, OSError) as error:
+                    self.show_error("Could not read module settings", error)
+                    return
+
+                editor_page = self.page_box()
+                editor_page.pack_start(self.card(
+                    f"{module_id} configuration",
+                    "Edit this module's TOML configuration directly inside HyprDesk. The file is validated before saving.",
+                    "text-x-generic-symbolic",
+                ), False, False, 0)
+                editor = Gtk.TextView()
+                editor.set_monospace(True)
+                editor.set_wrap_mode(Gtk.WrapMode.NONE)
+                editor.get_buffer().set_text(config_text)
+                editor_scroll = Gtk.ScrolledWindow()
+                editor_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+                editor_scroll.add(editor)
+                editor_page.pack_start(editor_scroll, True, True, 0)
+                editor_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                cancel = Gtk.Button(label="Back to modules")
+                cancel.connect("clicked", lambda *_: self.select_page("modules"))
+                save = Gtk.Button(label="Save configuration")
+                save.get_style_context().add_class("suggested-action")
+                def save_config(_button):
+                    start, end = editor.get_buffer().get_bounds()
+                    content = editor.get_buffer().get_text(start, end, True)
+                    try:
+                        tomllib.loads(content)
+                        config_path.write_text(content, encoding="utf-8")
+                        self.show_info("Configuration saved", f"{module_id} configuration was saved.")
+                    except (tomllib.TOMLDecodeError, OSError) as error:
+                        self.show_error("Could not save module configuration", error)
+                save.connect("clicked", save_config)
+                editor_actions.pack_start(cancel, False, False, 0)
+                editor_actions.pack_end(save, False, False, 0)
+                editor_page.pack_start(editor_actions, False, False, 0)
+                existing = self.stack.get_child_by_name("module-config")
+                if existing is not None:
+                    self.stack.remove(existing)
+                self.stack.add_named(editor_page, "module-config")
+                self.stack.set_visible_child_name("module-config")
+                self.page_title.set_text(f"{module_id} Configuration")
+                self.page_description.set_text("Module configuration editor")
+                editor_page.show_all()
                 return
             try:
                 values = manager.load_module_settings(module_id)

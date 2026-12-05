@@ -77,6 +77,24 @@ class NoctaliaThemeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gtk_theme.save_noctalia_palette(json.dumps(invalid))
 
+    def test_watcher_reloads_when_noctalia_palette_cache_changes(self):
+        class FakeGLib:
+            callback = None
+            interval = None
+            @classmethod
+            def timeout_add(cls, interval, callback):
+                cls.interval = interval
+                cls.callback = callback
+                return 42
+
+        with patch("gtk_theme.apply_noctalia_theme") as apply:
+            self.assertEqual(gtk_theme.watch_noctalia_theme(None, None, FakeGLib, 750), 42)
+            self.assertEqual(FakeGLib.interval, 750)
+            updated = dict(self.palette, primary="#ff00aa")
+            gtk_theme.save_noctalia_palette(json.dumps(updated))
+            self.assertTrue(FakeGLib.callback())
+            apply.assert_called_once_with(None, None)
+
     @unittest.skipIf(Gtk is None, "GTK 3 introspection is not installed")
     def test_full_stylesheet_parses_and_installs_in_gtk(self):
         Gtk.init([])

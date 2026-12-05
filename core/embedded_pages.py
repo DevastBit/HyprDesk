@@ -2760,6 +2760,17 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 idle_delta = snapshot["cpu"]["idle_ticks"] - previous["cpu"]["idle_ticks"]
                 busy_delta = max(0, total_delta - idle_delta)
                 snapshot["cpu"]["usage_percent"] = round(100 * busy_delta / total_delta, 1) if total_delta > 0 else 0.0
+                old_cores = {x["core"]: x for x in previous["cpu"]["cores"]}
+                for core in snapshot["cpu"]["cores"]:
+                    old_core = old_cores.get(core["core"])
+                    if old_core:
+                        delta_total = core["total_ticks"] - old_core["total_ticks"]
+                        delta_idle = core["idle_ticks"] - old_core["idle_ticks"]
+                        core["usage_percent"] = round(100 * max(0, delta_total - delta_idle) / delta_total, 1) if delta_total > 0 else 0.0
+            else:
+                snapshot["cpu"]["usage_percent"] = None
+                for core in snapshot["cpu"]["cores"]:
+                    core["usage_percent"] = None
             prior = {x["pid"]: x for x in previous["processes"]} if previous else {}
             for item in snapshot["processes"]:
                 old = prior.get(item["pid"])
@@ -2857,6 +2868,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
         def _update_hardware(self, snapshot):
             lines = ["CPU", f'  {snapshot["cpu"].get("model") or "Unknown CPU"}',
                 f'  {snapshot["cpu"].get("logical_cores")} logical cores · '
+                f'Per-core: {", ".join(f"{x["core"]} {x.get("usage_percent", "—")}%" for x in snapshot["cpu"]["cores"])} · '
                 f'Frequencies: {", ".join(str(x) for x in snapshot["cpu"].get("frequencies_mhz", [])) or "not exposed"} MHz',
                 "", "GPU"]
             for item in snapshot["gpu"]:
@@ -2895,7 +2907,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             item = next((x for x in self.process_rows if x["pid"] == pid), None)
             if item:
                 self.process_detail.set_text(
-                    f'{item["name"]} · PID {pid} · state {item["state"]} · '
+                    f'{item["name"]} · PID {pid} · PPID {item["ppid"]} · state {item["state"]} · '
+                    f'{item["threads"]} threads · priority {item["priority"]} · nice {item["nice"]} · '
                     f'RAM {self._format_bytes(item["memory_bytes"])} · open FDs {item["fd_count"]}\n'
                     f'Executable: {item["executable"] or "unavailable"}\n'
                     f'Arguments: {item["cmdline"]}\n'

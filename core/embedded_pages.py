@@ -2904,9 +2904,23 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 self.identity.set_text(f'{snapshot["hostname"]}  ·  Kernel {snapshot["kernel"]}  ·  '
                     f'Uptime {int(snapshot["uptime_seconds"]//3600)}h {int(snapshot["uptime_seconds"]%3600//60)}m  ·  '
                     f'Load {", ".join(f"{x:.2f}" for x in snapshot["load_average"])}')
+                gpu_temp = max((g.get("hotspot_c", g.get("temperature_c", 0)) for g in gpu), default=0)
+                rx_rate = sum(item.get("rx_rate",0) for item in snapshot["network"]) / 1024**2
+                chart_values = {
+                    "cpu": f'{cpu_value:.1f}%' if cpu_value is not None else "—",
+                    "memory": f'{mem_pct:.1f}%',
+                    "gpu": f'{gpu_load:.0f}%' if gpu_load is not None else "—",
+                    "temperature": f'{gpu_temp:.1f}°C' if gpu_temp else "—",
+                    "network": f'{rx_rate:.2f} MiB/s',
+                }
                 self._history["cpu"].append(cpu_value or 0)
                 self._history["memory"].append(mem_pct)
                 self._history["gpu"].append(gpu_load or 0)
+                self._history["temperature"].append(gpu_temp)
+                self._history["network"].append(rx_rate)
+                for key, value in chart_values.items():
+                    self._metric_charts[key]["value"].set_text(value)
+                    self._metric_charts[key]["drawing"].queue_draw()
                 alerts = []
                 if cpu_value is not None and cpu_value >= 85:
                     alerts.append(f"CPU load is high ({cpu_value:.0f}%)")
@@ -3026,10 +3040,11 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 f'Frequencies: {", ".join(str(x) for x in snapshot["cpu"].get("frequencies_mhz", [])) or "not exposed"} MHz',
                 "", "GPU"]
             for item in snapshot["gpu"]:
-                lines.extend([f'  {item["device"]}: load {item.get("busy_percent", "—")}% · '
-                    f'{item.get("temperature_c", "—")}°C · {item.get("fan_rpm", "—")} RPM · '
+                fans = ", ".join(f'{fan["label"]}: {fan["rpm"]} RPM' for fan in item.get("fans",[])) or "fan telemetry unavailable"
+                lines.extend([f'  {item["device"]}: load {item.get("busy_percent", "—")}% · edge {item.get("temperature_c", "—")}°C · '
+                    f'hotspot {item.get("hotspot_c", "—")}°C · memory {item.get("memory_temperature_c", "—")}°C · '
                     f'{item.get("power_w", "—")} W',
-                    f'  VRAM {item.get("vram_used_mb", "—")} / {item.get("vram_total_mb", "—")} MiB · '
+                    f'  {fans} · VRAM {item.get("vram_used_mb", "—")} / {item.get("vram_total_mb", "—")} MiB · '
                     f'Core {item.get("sclk_mhz", "—")} MHz · Memory {item.get("mclk_mhz", "—")} MHz'])
             lines.extend(["", "MEMORY", f'  Total {self._format_bytes(snapshot["memory"]["total"])} · '
                 f'Available {self._format_bytes(snapshot["memory"]["available"])} · '
@@ -3052,6 +3067,23 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             if not snapshot["sensors"]:
                 lines.append("  No hwmon sensors exposed by the kernel.")
             self.hardware_text.set_text("\n".join(lines))
+            self.thermal_store.clear()
+            for item in snapshot["sensors"]:
+                temperature = f'{item["temperature_c"]:.1f} °C' if "temperature_c" in item else "—"
+                fan_power = f'{item["fan_rpm"]:.0f} RPM' if "fan_rpm" in item else "—"
+                self.thermal_store.append((item["chip"],item["label"],temperature,fan_power))
+            for gpu_item in snapshot["gpu"]:
+                for sensor in gpu_item.get("thermal_sensors",[]):
+                    self.thermal_store.append((gpu_item["device"] + " · " + sensor["chip"],sensor["label"],
+                        f'{sensor["temperature_c"]:.1f} °C',"GPU thermal"))
+                for fan in gpu_item.get("fans",[]):
+                    self.thermal_store.append((gpu_item["device"],fan["label"],"—",f'{fan["rpm"]} RPM'))
+                if "power_w" in gpu_item:
+                    self.thermal_store.append((gpu_item["device"],"GPU board power","—",f'{gpu_item["power_w"]:.1f} W'))
+            gpu_thermal = []
+            for item in snapshot["gpu"]:
+                gpu_thermal.append(f'{item["device"]} · Edge {item.get("temperature_c","—")}°C · Hotspot/Junction {item.get("hotspot_c","—")}°C · VRAM {item.get("memory_temperature_c","—")}°C')
+            self.thermal_summary.set_text("\n".join(gpu_thermal) if gpu_thermal else "GPU thermal channels are not exposed by this driver. CPU and board sensors are listed above.")
 
         def process_selected(self, selection):
             model, iterator = selection.get_selected()

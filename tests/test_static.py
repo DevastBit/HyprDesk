@@ -345,3 +345,17 @@ assert "def restore_backup(path: str)" in hyprland_config_source
 assert "automatic rollback" in hyprland_config_source
 assert "create_hyprland_config_page" in embedded_pages_source
 assert '("hyprland", "Hyprland"' in settings_source
+
+
+controls_source = Path("core/hyprland_controls.py").read_text()
+embedded_pages_source = Path("core/embedded_pages.py").read_text()
+settings_source = Path("core/settings_gui.py").read_text()
+assert "def save_settings(updates: dict[str, Any])" in controls_source
+assert "BEGIN_MARKER" in controls_source and "END_MARKER" in controls_source
+assert "getoption" in controls_source and "save_config(updated)" in controls_source
+assert "create_hyprland_controls_page" in embedded_pages_source
+assert "decoration.blur.enabled" in embedded_pages_source
+assert "animations.enabled" in embedded_pages_source
+assert "save_settings(values)" in embedded_pages_source
+assert "create_hyprland_controls_page(Gtk, Gdk, GLib)" in settings_source
+print("Persistent Hyprland appearance controls checks passed.")

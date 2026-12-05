@@ -2641,3 +2641,156 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 self.status.set_text(str(error))
 
     return SystemMonitorPage()
+
+
+def create_audio_network_page(Gtk, Gdk, GLib):
+    from system_io import (
+        audio_status, set_audio_volume, toggle_audio_mute,
+        network_status, set_wifi_enabled, bluetooth_status, set_bluetooth_enabled,
+    )
+
+    class AudioNetworkPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+            self.set_border_width(12)
+            self._updating = False
+
+            audio_title = Gtk.Label()
+            audio_title.set_markup("<b>Audio</b>")
+            audio_title.set_xalign(0)
+            self.pack_start(audio_title, False, False, 0)
+            self.audio_status = Gtk.Label(label="Audio status not loaded")
+            self.audio_status.set_xalign(0)
+            self.pack_start(self.audio_status, False, False, 0)
+            self.volume = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 150, 1)
+            self.volume.set_draw_value(True)
+            self.volume.set_digits(0)
+            self.pack_start(self.volume, False, False, 0)
+            audio_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            apply_volume = Gtk.Button(label="Apply volume")
+            apply_volume.connect("clicked", self.apply_volume)
+            self.mute = Gtk.Button(label="Mute / Unmute")
+            self.mute.connect("clicked", self.toggle_mute)
+            audio_actions.pack_start(apply_volume, False, False, 0)
+            audio_actions.pack_start(self.mute, False, False, 0)
+            self.pack_start(audio_actions, False, False, 0)
+
+            separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            self.pack_start(separator, False, False, 4)
+            network_title = Gtk.Label()
+            network_title.set_markup("<b>Network</b>")
+            network_title.set_xalign(0)
+            self.pack_start(network_title, False, False, 0)
+            self.wifi_switch = Gtk.Switch()
+            self.wifi_switch.connect("notify::active", self.wifi_changed)
+            wifi_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            wifi_row.pack_start(Gtk.Label(label="Wi-Fi radio"), False, False, 0)
+            wifi_row.pack_end(self.wifi_switch, False, False, 0)
+            self.pack_start(wifi_row, False, False, 0)
+            self.network_status_label = Gtk.Label(label="Network devices not loaded")
+            self.network_status_label.set_xalign(0)
+            self.network_status_label.set_selectable(True)
+            self.network_status_label.set_line_wrap(True)
+            self.pack_start(self.network_status_label, False, False, 0)
+
+            separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+            self.pack_start(separator, False, False, 4)
+            bluetooth_title = Gtk.Label()
+            bluetooth_title.set_markup("<b>Bluetooth</b>")
+            bluetooth_title.set_xalign(0)
+            self.pack_start(bluetooth_title, False, False, 0)
+            self.bluetooth_switch = Gtk.Switch()
+            self.bluetooth_switch.connect("notify::active", self.bluetooth_changed)
+            bluetooth_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            bluetooth_row.pack_start(Gtk.Label(label="Bluetooth power"), False, False, 0)
+            bluetooth_row.pack_end(self.bluetooth_switch, False, False, 0)
+            self.pack_start(bluetooth_row, False, False, 0)
+            self.bluetooth_status_label = Gtk.Label(label="Bluetooth status not loaded")
+            self.bluetooth_status_label.set_xalign(0)
+            self.bluetooth_status_label.set_line_wrap(True)
+            self.pack_start(self.bluetooth_status_label, False, False, 0)
+
+            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.status = Gtk.Label(label="Controls use PipeWire/wpctl, NetworkManager/nmcli and BlueZ/bluetoothctl when available.")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            footer.pack_start(self.status, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            footer.pack_end(refresh, False, False, 0)
+            self.pack_start(footer, False, False, 0)
+
+        def error(self, heading, error):
+            dialog = Gtk.MessageDialog(
+                transient_for=self.get_toplevel(), flags=Gtk.DialogFlags.MODAL,
+                message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE, text=heading,
+            )
+            dialog.format_secondary_text(str(error))
+            dialog.run()
+            dialog.destroy()
+
+        def refresh(self):
+            self._updating = True
+            try:
+                audio = audio_status()
+                self.volume.set_value(audio["volume"])
+                self.audio_status.set_text(
+                    f"Default output volume: {audio['volume']}%  ·  {'Muted' if audio['muted'] else 'Unmuted'}"
+                )
+                self.mute.set_label("Unmute" if audio["muted"] else "Mute")
+            except ModuleError as error:
+                self.audio_status.set_text(str(error))
+            try:
+                network = network_status()
+                self.wifi_switch.set_active(network["wifi_enabled"])
+                self.network_status_label.set_text(
+                    "Network devices (DEVICE : TYPE : STATE : CONNECTION)\n" + "\n".join(network["devices"])
+                )
+            except ModuleError as error:
+                self.network_status_label.set_text(str(error))
+            try:
+                bluetooth = bluetooth_status()
+                self.bluetooth_switch.set_active(bluetooth["powered"])
+                self.bluetooth_status_label.set_text(
+                    "Bluetooth controller: " + ("Powered on" if bluetooth["powered"] else "Powered off")
+                )
+            except ModuleError as error:
+                self.bluetooth_status_label.set_text(str(error))
+            self._updating = False
+            return False
+
+        def apply_volume(self, _button):
+            try:
+                set_audio_volume(int(self.volume.get_value()))
+                self.refresh()
+            except ModuleError as error:
+                self.error("Could not change audio volume", error)
+
+        def toggle_mute(self, _button):
+            try:
+                toggle_audio_mute()
+                self.refresh()
+            except ModuleError as error:
+                self.error("Could not change mute state", error)
+
+        def wifi_changed(self, widget, _property):
+            if self._updating:
+                return
+            try:
+                set_wifi_enabled(widget.get_active())
+                self.refresh()
+            except ModuleError as error:
+                self.error("Could not change Wi-Fi state", error)
+                self.refresh()
+
+        def bluetooth_changed(self, widget, _property):
+            if self._updating:
+                return
+            try:
+                set_bluetooth_enabled(widget.get_active())
+                self.refresh()
+            except ModuleError as error:
+                self.error("Could not change Bluetooth state", error)
+                self.refresh()
+
+    return AudioNetworkPage()

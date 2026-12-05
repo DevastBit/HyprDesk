@@ -278,14 +278,14 @@ def main(root: Path) -> int:
         def build_tool_page(self, page_id, title, description, command, button_label, detail):
             page = self.page_box()
             if command == "keybinds":
-                from keybind_gui import create_page
-                embedded = create_page(Gtk, Gdk, GLib)
+                from embedded_pages import create_keybind_page
+                embedded = create_keybind_page(Gtk, Gdk, GLib)
             elif command == "windows":
-                from window_workspace_gui import create_page
-                embedded = create_page(Gtk, Gdk, GLib)
+                from embedded_pages import create_window_page
+                embedded = create_window_page(Gtk, Gdk, GLib)
             elif command == "utilities":
-                from desktop_utilities_gui import create_page
-                embedded = create_page(Gtk, Gdk, GLib)
+                from embedded_pages import create_utilities_page
+                embedded = create_utilities_page(Gtk, Gdk, GLib)
             else:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)

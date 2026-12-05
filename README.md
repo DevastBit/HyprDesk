@@ -94,10 +94,12 @@ A user-launched GTK overview for live Hyprland window and workspace management.
 - Lists windows with title, application class, workspace, monitor and state.
 - Focuses, normally closes, floats/tiles, maximizes, pins, minimizes to a dedicated HyprDesk special workspace, restores to the original workspace and moves selected windows.
 - Provides a clickable workspace overview grid and a detailed workspace table.
+- Shows connected displays with model, resolution, refresh rate, scale, transform, position, available modes and focus state; a selected output can receive focus.
 - Switches runtime layouts between Dwindle, Master and Scrolling and adjusts the active split ratio.
 - Focuses, creates, renames and moves workspaces between monitors.
 - Available through the main settings page and `hyprdesk windows`.
 - Explicit refresh only; no daemon, polling loop or Hyprland configuration edits.
+- Includes an on-demand System Diagnostics page with Hyprland version, configuration errors, connected displays, open windows and workspaces; the report can be copied to the clipboard.
 
 ### Desktop Utilities
 

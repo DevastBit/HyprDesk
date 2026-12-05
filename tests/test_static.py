@@ -208,10 +208,10 @@ for gui_path in (
 ):
     gui_source = Path(gui_path).read_text()
     assert "self.set_decorated(False)" in gui_source
-    assert "window-close-symbolic" in gui_source
+    assert "window-close-symbolic" in gui_source or "hd-close" in gui_source
 settings_source = Path("core/settings_gui.py").read_text()
-assert "window-close-symbolic" in settings_source
-assert "header.pack_end(close_button" in settings_source
+assert '"hd-close"' in settings_source
+assert "close_control.connect(\"clicked\"" in settings_source
 policy_source = Path("core/window_policy.py").read_text()
 assert "window.set_decorated(False)" in policy_source
 assert 'if title != "HyprDesk":' in policy_source

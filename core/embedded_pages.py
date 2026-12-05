@@ -1065,3 +1065,133 @@ def create_diagnostics_page(Gtk, Gdk, GLib):
             self.status.set_text("Diagnostic report copied to clipboard.")
 
     return DiagnosticsPage()
+
+
+def create_hyprland_config_page(Gtk, Gdk, GLib):
+    from hyprland_config import (
+        config_errors, list_backups, read_config, reload_config,
+        restore_backup, save_config,
+    )
+
+    class HyprlandConfigPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.reload_button = Gtk.Button(label="Reload Hyprland")
+            self.reload_button.connect("clicked", lambda *_: self.reload())
+            self.check_button = Gtk.Button(label="Check configuration")
+            self.check_button.connect("clicked", lambda *_: self.check())
+            self.backup_combo = Gtk.ComboBoxText()
+            self.refresh_backups()
+            restore = Gtk.Button(label="Restore backup")
+            restore.connect("clicked", lambda *_: self.restore())
+            toolbar.pack_start(self.reload_button, False, False, 0)
+            toolbar.pack_start(self.check_button, False, False, 0)
+            toolbar.pack_start(self.backup_combo, True, True, 0)
+            toolbar.pack_start(restore, False, False, 0)
+            self.pack_start(toolbar, False, False, 0)
+
+            self.status = Gtk.Label(label="Edit the active Hyprland configuration. Every save creates a backup and rolls back if reload fails.")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            self.pack_start(self.status, False, False, 0)
+
+            self.editor = Gtk.TextView()
+            self.editor.set_monospace(True)
+            self.editor.set_wrap_mode(Gtk.WrapMode.NONE)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.editor)
+            self.pack_start(scroll, True, True, 0)
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            load = Gtk.Button(label="Discard edits / Reload file")
+            load.connect("clicked", lambda *_: self.load())
+            save = Gtk.Button(label="Save, backup & apply")
+            save.get_style_context().add_class("suggested-action")
+            save.connect("clicked", lambda *_: self.save())
+            actions.pack_start(load, False, False, 0)
+            actions.pack_end(save, False, False, 0)
+            self.pack_start(actions, False, False, 0)
+            self.load()
+
+        def set_status(self, message, error=False):
+            self.status.set_text(message)
+            context = self.status.get_style_context()
+            context.remove_class("hd-error")
+            if error:
+                context.add_class("hd-error")
+
+        def load(self):
+            try:
+                self.editor.get_buffer().set_text(read_config())
+                self.set_status("Loaded ~/.config/hypr/hyprland.conf")
+                self.refresh_backups()
+            except ModuleError as error:
+                self.set_status(str(error), True)
+
+        def refresh_backups(self):
+            if not hasattr(self, "backup_combo"):
+                return
+            self.backup_combo.remove_all()
+            for path in list_backups():
+                self.backup_combo.append(path.name, path.name)
+            self.backup_combo.set_active(0)
+
+        def current_text(self):
+            start, end = self.editor.get_buffer().get_bounds()
+            return self.editor.get_buffer().get_text(start, end, True)
+
+        def save(self):
+            dialog = Gtk.MessageDialog(
+                transient_for=self.get_toplevel(), flags=Gtk.DialogFlags.MODAL,
+                message_type=Gtk.MessageType.WARNING, buttons=Gtk.ButtonsType.CANCEL,
+                text="Apply Hyprland configuration changes?",
+            )
+            dialog.add_button("Save, backup & apply", Gtk.ResponseType.ACCEPT)
+            dialog.format_secondary_text(
+                "HyprDesk first backs up the current file, then reloads Hyprland. "
+                "If reload or validation fails, it attempts to restore the original file automatically."
+            )
+            response = dialog.run()
+            dialog.destroy()
+            if response != Gtk.ResponseType.ACCEPT:
+                return
+            try:
+                backup = save_config(self.current_text())
+                self.set_status(f"Configuration applied successfully. Backup: {backup.name}")
+                self.refresh_backups()
+            except ModuleError as error:
+                self.set_status(str(error), True)
+
+        def check(self):
+            try:
+                errors = config_errors()
+                self.set_status(errors or "Hyprland reports no configuration errors.")
+            except ModuleError as error:
+                self.set_status(str(error), True)
+
+        def reload(self):
+            try:
+                reload_config()
+                errors = config_errors()
+                self.set_status(errors or "Hyprland configuration reloaded.")
+            except ModuleError as error:
+                self.set_status(str(error), True)
+
+        def restore(self):
+            name = self.backup_combo.get_active_id()
+            if not name:
+                self.set_status("No backup is available.", True)
+                return
+            from hyprland_config import BACKUP_DIR
+            try:
+                safety_copy = restore_backup(str(BACKUP_DIR / name))
+                self.load()
+                self.set_status(f"Backup restored and applied. Previous config saved as {safety_copy.name}")
+                self.refresh_backups()
+            except ModuleError as error:
+                self.set_status(str(error), True)
+
+    return HyprlandConfigPage()

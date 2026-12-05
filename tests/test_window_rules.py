@@ -55,9 +55,15 @@ class WindowRulesTests(unittest.TestCase):
             {"name": "bad", "match_field": "class", "match_value": "kitty", "effect": "opacity", "value": 2},
             {"name": "bad", "match_field": "class", "match_value": "kitty", "effect": "unknown", "value": True},
         ]
+        invalid.append({"name": "lookahead", "match_field": "class", "match_value": "(?=kitty)", "effect": "float", "value": True})
         for item in invalid:
             with self.subTest(item=item), self.assertRaises(ModuleError):
                 rules.save_rule(item)
+
+    def test_rule_names_must_be_unique(self):
+        rules.save_rule({"name": "browser", "match_field": "class", "match_value": "firefox", "effect": "float", "value": True})
+        with self.assertRaises(ModuleError):
+            rules.save_rule({"name": "browser", "match_field": "class", "match_value": "chromium", "effect": "float", "value": True})
 
     def test_refuses_damaged_or_duplicate_managed_markers(self):
         self.config_path.write_text(rules.BEGIN + "\n" + rules.END + "\n" + rules.END + "\n")

@@ -359,6 +359,8 @@ assert "animations.enabled" in embedded_pages_source
 assert "create_hyprland_input_page" in embedded_pages_source
 assert "input.sensitivity" in controls_source
 assert "input.touchpad.disable_while_typing" in controls_source
+assert "gestures.workspace_swipe_distance" in controls_source
+assert "Workspace gestures" in embedded_pages_source
 assert "Your keyboard layout (including us,ir)" in embedded_pages_source
 assert '("input", "Input"' in settings_source
 assert "save_settings(values)" in embedded_pages_source

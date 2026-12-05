@@ -33,6 +33,26 @@ class SystemMonitorTests(unittest.TestCase):
             with self.assertRaises(ModuleError):
                 monitor.terminate_process(123)
 
+
+    def test_gpu_telemetry_reads_supported_sysfs_metrics(self):
+        import tempfile
+        root = Path(tempfile.mkdtemp())
+        device = root / "card0" / "device"
+        (device / "hwmon" / "hwmon0").mkdir(parents=True)
+        (device / "gpu_busy_percent").write_text("37")
+        (device / "hwmon" / "hwmon0" / "temp1_input").write_text("61500")
+        (device / "hwmon" / "hwmon0" / "fan1_input").write_text("1200")
+        (device / "hwmon" / "hwmon0" / "power1_average").write_text("85000000")
+        (device / "mem_info_vram_used").write_text(str(2 * 1024**3))
+        (device / "mem_info_vram_total").write_text(str(8 * 1024**3))
+        result = monitor._gpu(root)
+        self.assertEqual(result[0]["busy_percent"], 37)
+        self.assertEqual(result[0]["temperature_c"], 61.5)
+        self.assertEqual(result[0]["fan_rpm"], 1200)
+        self.assertEqual(result[0]["power_w"], 85.0)
+        self.assertEqual(result[0]["vram_used_mb"], 2048)
+        self.assertEqual(result[0]["vram_total_mb"], 8192)
+
     def test_rejects_pid_one_and_self(self):
         with self.assertRaises(ModuleError):
             monitor.terminate_process(1)

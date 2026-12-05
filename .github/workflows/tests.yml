@@ -17,4 +17,6 @@ jobs:
       - name: Run module manager tests
         run: |
           python -m unittest discover -s tests -p 'test_module_manager.py' -v
+          python -m unittest discover -s tests -p 'test_window_policy.py' -v
           python tests/test_visual_keybinds.py
+          python tests/test_static.py

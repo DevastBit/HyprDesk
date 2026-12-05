@@ -571,6 +571,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "services":
                 from embedded_pages import create_user_services_page
                 embedded = create_user_services_page(Gtk, Gdk, GLib)
+            elif command == "theme-studio":
+                from embedded_pages import create_theme_studio_page
+                embedded = create_theme_studio_page(Gtk, Gdk, GLib)
             else:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)

@@ -350,6 +350,19 @@ assert 'self.switcher_toggle.connect("notify::active", self.toggle_module, "wind
 assert 'initial_page="switcher"' in cli_source
 print("Dedicated App Switcher control-center page checks passed.")
 
+# Audio/network controls stay embedded and use optional native session tools.
+assert "def create_audio_network_page(Gtk, Gdk, GLib):" in embedded_pages_source
+assert 'self.build_tool_page("audio-network"' in settings_gui_source
+assert 'create_audio_network_page(Gtk, Gdk, GLib)' in settings_gui_source
+assert "set_audio_volume" in embedded_pages_source
+assert "set_wifi_enabled" in embedded_pages_source
+assert "set_bluetooth_enabled" in embedded_pages_source
+assert 'initial_page="audio-network"' in cli_source
+assert "wpctl" in Path("core/system_io.py").read_text()
+assert "nmcli" in Path("core/system_io.py").read_text()
+assert "bluetoothctl" in Path("core/system_io.py").read_text()
+print("Embedded Audio and Network controls checks passed.")
+
 
 hyprland_config_source = Path("core/hyprland_config.py").read_text()
 assert "def save_config(content: str)" in hyprland_config_source

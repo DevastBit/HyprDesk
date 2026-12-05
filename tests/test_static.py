@@ -43,6 +43,9 @@ assert '"hyprdesk", "module", "list", "--json"' in dashboard_panel
 assert '"hyprdesk", "settings"' in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau"
 ).read_text()
+shortcut_source = Path("modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau").read_text()
+assert 'noctalia.getColor("surface")' in shortcut_source
+assert '"hyprdesk", "theme", "sync", "--palette-json"' in shortcut_source
 assert "[[service]]" not in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/plugin.toml"
 ).read_text()

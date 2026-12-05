@@ -312,7 +312,7 @@ assert 'self.stack.add_named(editor_page, "module-config")' in settings_gui_sour
 
 cli_source = Path("hyprdesk").read_text()
 assert 'settings.add_argument("--page"' in cli_source
-for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilities", "utilities"), ("switcher", "switcher"), ("audio-network", "audio-network")):
+for command, page in (("keybinds", "keybinds"), ("windows", "windows"), ("utilities", "utilities"), ("switcher", "switcher"), ("audio-network", "audio-network"), ("power", "power")):
     route = f'return gui_main(ROOT, initial_page="{page}")'
     assert route in cli_source, (command, page)
 assert "def main(root: Path, initial_page: str = \"overview\")" in settings_gui_source
@@ -335,7 +335,7 @@ assert "def collect_diagnostics()" in diagnostics_source
 assert "Configuration errors" in diagnostics_source
 assert "Copy report" in embedded_pages_source
 assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
-assert 'choices=("overview", "hyprland", "displays", "input", "device-profiles", "modules", "switcher", "audio-network", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics", "system-monitor")' in cli_source
+assert 'choices=("overview", "hyprland", "displays", "input", "device-profiles", "modules", "switcher", "audio-network", "power", "keybinds", "windows", "rules", "workspace-rules", "startup", "services", "utilities", "appearance", "preferences", "diagnostics", "system-monitor")' in cli_source
 print("Diagnostics page and report export checks passed.")
 
 # The native Noctalia switcher is managed from a first-class embedded page.
@@ -362,6 +362,15 @@ assert "wpctl" in Path("core/system_io.py").read_text()
 assert "nmcli" in Path("core/system_io.py").read_text()
 assert "bluetoothctl" in Path("core/system_io.py").read_text()
 print("Embedded Audio and Network controls checks passed.")
+
+# Power controls are exposed inside the same settings stack.
+assert "def create_power_page(Gtk, Gdk, GLib):" in embedded_pages_source
+assert 'self.build_tool_page("power"' in settings_gui_source
+assert "create_power_page(Gtk, Gdk, GLib)" in settings_gui_source
+assert "powerprofilesctl" in Path("core/power_controls.py").read_text()
+assert "hypridle.service" in Path("core/power_controls.py").read_text()
+assert 'initial_page="power"' in cli_source
+print("Embedded Power and Session controls checks passed.")
 
 
 hyprland_config_source = Path("core/hyprland_config.py").read_text()

@@ -36,7 +36,7 @@ The manager requires Python 3.11+. The graphical tools use GTK 3 widgets, but ev
 - Colors are sourced from Noctalia's runtime palette API and applied to every HyprDesk tool; HyprDesk does not change GTK desktop-theme or dark-mode preferences.
 - Every HyprDesk window and dialog opens as a floating, movable and resizable Hyprland window. Tiled mode is intentionally not configurable.
 
-The Noctalia Control Center shortcut named **HyprDesk** launches this unified window. Keybinds, window/workspace management and desktop utilities are real embedded pages in the same `Gtk.Stack`; selecting a sidebar item never spawns a second tool window. `hyprdesk keybinds`, `hyprdesk windows` and `hyprdesk utilities` are deep-link aliases that open the same main window directly on the requested page. `hyprdesk settings --page input` and `--page hyprland` open the corresponding embedded pages. Preferences and schema-less module TOML configuration are also edited inside the main window.
+The Noctalia Control Center shortcut named **HyprDesk** launches this unified window. Keybinds, window/workspace management and desktop utilities are real embedded pages in the same `Gtk.Stack`; the add/edit shortcut form is also embedded in the Keybinds page. Selecting a sidebar item never spawns a second tool window. `hyprdesk keybinds`, `hyprdesk windows` and `hyprdesk utilities` are deep-link aliases that open the same main window directly on the requested page. `hyprdesk settings --page input` and `--page hyprland` open the corresponding embedded pages. Preferences and schema-less module TOML configuration are also edited inside the main window.
 
 ## Commands
 

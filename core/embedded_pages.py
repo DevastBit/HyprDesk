@@ -2721,13 +2721,7 @@ def create_audio_network_page(Gtk, Gdk, GLib):
             self.pack_start(footer, False, False, 0)
 
         def error(self, heading, error):
-            dialog = Gtk.MessageDialog(
-                transient_for=self.get_toplevel(), flags=Gtk.DialogFlags.MODAL,
-                message_type=Gtk.MessageType.ERROR, buttons=Gtk.ButtonsType.CLOSE, text=heading,
-            )
-            dialog.format_secondary_text(str(error))
-            dialog.run()
-            dialog.destroy()
+            self.status.set_text(f"{heading}: {error}")
 
         def refresh(self):
             self._updating = True

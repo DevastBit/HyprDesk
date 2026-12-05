@@ -33,6 +33,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("utilities", "Desktop Tools", "applications-utilities-symbolic", "Clipboard and screenshot utilities"),
         ("appearance", "Appearance", "preferences-desktop-theme", "HyprDesk appearance and Noctalia integration"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
+        ("diagnostics", "Diagnostics", "utilities-system-monitor-symbolic", "Hyprland health, configuration errors and system report"),
     ]
 
     class SettingsWindow(Gtk.Window):
@@ -155,6 +156,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
             self.build_appearance()
             self.build_preferences()
+            self.build_tool_page("diagnostics", "System Diagnostics",
+                "Inspect Hyprland status, configuration errors, displays and workspaces.",
+                "diagnostics", "Refresh diagnostics", "On-demand read-only system report with copy-to-clipboard support.")
 
             self.nav.select_row(self.nav_rows.get(initial_page, self.nav_rows["overview"]))
             self.show_all()
@@ -287,6 +291,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "utilities":
                 from embedded_pages import create_utilities_page
                 embedded = create_utilities_page(Gtk, Gdk, GLib)
+            elif command == "diagnostics":
+                from embedded_pages import create_diagnostics_page
+                embedded = create_diagnostics_page(Gtk, Gdk, GLib)
             else:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
@@ -295,6 +302,8 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 GLib.idle_add(embedded.refresh)
             elif page_id == "utilities":
                 GLib.idle_add(embedded.read_clipboard)
+            elif page_id == "diagnostics":
+                GLib.idle_add(embedded.refresh)
 
         def build_appearance(self):
             page = self.page_box()

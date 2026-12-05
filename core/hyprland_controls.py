@@ -50,7 +50,7 @@ def _hyprctl(*args: str) -> str:
 def _coerce(option: str, value: Any) -> Any:
     kind, lower, upper, _default = OPTIONS[option]
     if kind == "string":
-        if option == "input.accel_profile" and value in ("", "adaptive", "flat"):
+        if option == "input.accel_profile" and value in ("", "adaptive", "flat", "custom"):
             return value
         raise ModuleError(f"{option} has an unsupported value.")
     if kind == "bool":

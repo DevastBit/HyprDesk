@@ -1,6 +1,6 @@
 # Noctalia Dashboard
 
-This module adds a small HyprDesk dashboard to Noctalia without changing Noctalia's source or installing a background service.
+This module adds a HyprDesk dashboard to Noctalia without changing Noctalia's source or installing a separate system daemon. A lightweight in-process Noctalia service keeps the active palette synchronized for open GTK tools.
 
 ## What it adds
 
@@ -35,4 +35,4 @@ noctalia msg panel-toggle devastbit/hyprdesk:dashboard
 Add the HyprDesk shortcut from Noctalia's Control Center shortcuts settings.
 
 
-Before opening a detailed tool, the panel reads the active Noctalia palette through the runtime API (`noctalia.getColor`) and synchronizes it with HyprDesk. Every tool window and dialog is forced to floating mode through Hyprland's Lua dispatcher. The UI consumes the full Noctalia palette role set, including layered surfaces, primary/secondary/tertiary containers, text, interactive states, outline, shadow and error colors. Menus, list rows, tree tables, tabs, switches, text inputs, popovers, scrollbars and dialogs all share that palette. GTK's system theme and dark-mode preferences are not changed.
+The Noctalia service reads the active palette through the runtime API (`noctalia.getColor`) and updates the shared palette cache only when a color changes. Open GTK tools watch that cache and restyle themselves live. The panel and shortcut also perform an immediate sync before launching a detailed tool. Every tool window and dialog is forced to floating mode through Hyprland's Lua dispatcher. The UI consumes the full Noctalia palette role set, including layered surfaces, primary/secondary/tertiary containers, text, interactive states, outline, shadow and error colors. Menus, list rows, tree tables, tabs, switches, text inputs, popovers, scrollbars and dialogs all share that palette. GTK's system theme and dark-mode preferences are not changed.

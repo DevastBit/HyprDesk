@@ -297,6 +297,7 @@ DEFAULT_SETTINGS = {
     "appearance": {"theme": "system", "accent_color": "blue", "compact_mode": False},
     "behavior": {"confirm_module_changes": True, "restore_previous_state_on_uninstall": True},
     "performance": {"start_background_services": False},
+    "window": {"startup_mode": "floating"},
 }
 
 
@@ -323,10 +324,13 @@ def save_global_settings(settings: dict[str, dict[str, Any]]) -> None:
     appearance = merged["appearance"]
     behavior = merged["behavior"]
     performance = merged["performance"]
+    window = merged["window"]
     if appearance["theme"] not in ("system", "light", "dark"):
         raise ModuleError("Theme must be system, light or dark.")
     if appearance["accent_color"] not in ("blue", "purple", "green", "orange", "red"):
         raise ModuleError("Unsupported accent color.")
+    if window["startup_mode"] not in ("floating", "tiled"):
+        raise ModuleError("Window startup mode must be floating or tiled.")
     lines = [
         "schema_version = 1", "",
         "[appearance]",
@@ -340,6 +344,9 @@ def save_global_settings(settings: dict[str, dict[str, Any]]) -> None:
         "",
         "[performance]",
         f'start_background_services = {str(bool(performance["start_background_services"])).lower()}',
+        "",
+        "[window]",
+        f'startup_mode = "{window["startup_mode"]}"',
         "",
     ]
     atomic_write(settings_path(), "\n".join(lines))

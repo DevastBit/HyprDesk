@@ -293,13 +293,16 @@ assert "palette = load_noctalia_palette()" in settings_gui_source
 # Main navigation embeds the complete editors as Gtk.Stack pages; it must not
 # spawn separate tool windows for keybinds, window management or utilities.
 settings_gui_source = Path("core/settings_gui.py").read_text()
-for module_name in ("keybind_gui", "window_workspace_gui", "desktop_utilities_gui"):
-    assert f"from {module_name} import create_page" in settings_gui_source
+embedded_source = Path("core/embedded_pages.py").read_text()
+for factory in ("create_keybind_page", "create_window_page", "create_utilities_page"):
+    assert f"from embedded_pages import {factory}" in settings_gui_source
+    assert f"def {factory}(Gtk, Gdk, GLib):" in embedded_source
 assert "subprocess.Popen" not in settings_gui_source
 assert "self.stack.add_named(page, page_id)" in settings_gui_source
 assert "def save_preferences(self, _button):" in settings_gui_source
-for gui_path in ("core/keybind_gui.py", "core/window_workspace_gui.py", "core/desktop_utilities_gui.py"):
-    gui_source = Path(gui_path).read_text()
-    assert "def create_page(Gtk, Gdk, GLib):" in gui_source
-    assert "class " in gui_source and "Page(Gtk.Box)" in gui_source
+for page_class in ("KeybindPage(Gtk.Box)", "WindowWorkspacePage(Gtk.Box)", "UtilitiesPage(Gtk.Box)"):
+    assert page_class in embedded_source
+assert "Gtk.main_quit" not in embedded_source
+assert "self.destroy()" not in embedded_source
+assert "transient_for=self.get_toplevel()" in embedded_source
 print("Single-window embedded settings navigation checks passed.")

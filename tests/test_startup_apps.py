@@ -11,15 +11,6 @@ from module_manager import ModuleError
 
 
 class StartupAppsTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        root = Path(self.temp.name)
-        self.user = root / "user" / "autostart"
-        self.system = root / "system" / "autostart"
-        with patch.multiple(apps, USER_DIR=self.user, SYSTEM_DIRS=[self.system]):
-            self.addCleanup(patch.stopall)
-
     def test_add_list_toggle_and_remove_user_entry(self):
         with patch.multiple(apps, USER_DIR=self.user, SYSTEM_DIRS=[self.system]):
             filename = apps.add_startup_app("My Terminal", 'kitty --class "work terminal"')

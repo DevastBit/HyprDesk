@@ -25,6 +25,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_window_rules.py' -v
           python -m unittest discover -s tests -p 'test_startup_apps.py' -v
           python -m unittest discover -s tests -p 'test_user_services.py' -v
+          python -m unittest discover -s tests -p 'test_workspace_rules.py' -v
           python tests/test_visual_keybinds.py
           python tests/test_static.py
 

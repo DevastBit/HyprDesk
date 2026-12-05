@@ -292,18 +292,18 @@ assert "palette = load_noctalia_palette()" in settings_gui_source
 # Main navigation embeds the complete editors as Gtk.Stack pages; it must not
 # spawn separate tool windows for keybinds, window management or utilities.
 settings_gui_source = Path("core/settings_gui.py").read_text()
-embedded_source = Path("core/embedded_pages.py").read_text()
+embedded_pages_source = Path("core/embedded_pages.py").read_text()
 for factory in ("create_keybind_page", "create_window_page", "create_utilities_page"):
     assert f"from embedded_pages import {factory}" in settings_gui_source
-    assert f"def {factory}(Gtk, Gdk, GLib):" in embedded_source
+    assert f"def {factory}(Gtk, Gdk, GLib):" in embedded_pages_source
 assert "subprocess.Popen" not in settings_gui_source
 assert "self.stack.add_named(page, page_id)" in settings_gui_source
 assert "def save_preferences(self, _button):" in settings_gui_source
 for page_class in ("KeybindPage(Gtk.Box)", "WindowWorkspacePage(Gtk.Box)", "UtilitiesPage(Gtk.Box)"):
-    assert page_class in embedded_source
-assert "Gtk.main_quit" not in embedded_source
-assert "self.destroy()" not in embedded_source
-assert "transient_for=self.get_toplevel()" in embedded_source
+    assert page_class in embedded_pages_source
+assert "Gtk.main_quit" not in embedded_pages_source
+assert "self.destroy()" not in embedded_pages_source
+assert "transient_for=self.get_toplevel()" in embedded_pages_source
 print("Single-window embedded settings navigation checks passed.")
 
 assert "from module_manager import open_editor" not in settings_gui_source
@@ -376,8 +376,8 @@ assert "create_hyprland_controls_page(Gtk, Gdk, GLib)" in settings_source
 print("Persistent Hyprland appearance controls checks passed.")
 
 
-keybind_editor_source = embedded_source.split("def show_editor(self, item):", 1)[1].split("def save_editor", 1)[0]
+keybind_editor_source = embedded_pages_source.split("def show_editor(self, item):", 1)[1].split("def save_editor", 1)[0]
 assert "self.view_stack.add_named(editor_page, \"editor\")" in keybind_editor_source
 assert "Gtk.Dialog" not in keybind_editor_source
-assert "def save_editor(" in embedded_source
+assert "def save_editor(" in embedded_pages_source
 print("Keybind add/edit form remains inside the main settings page.")

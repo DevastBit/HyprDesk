@@ -533,7 +533,7 @@ assert "self._spark(values)" in monitor_gui
 assert "def create_system_monitor_page" in monitor_gui
 assert "End selected process" in monitor_gui
 assert 'self.build_tool_page("system-monitor"' in settings_source
-assert '("system-monitor", "System Monitor"' in settings_source
+assert '("system-monitor", "Activity Center"' in settings_source
 assert 'sub.add_parser("system-monitor"' in cli_source
 assert 'gui_main(ROOT, initial_page="system-monitor")' in cli_source
 print("System monitor and user process safety checks passed.")

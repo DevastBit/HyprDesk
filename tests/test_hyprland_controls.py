@@ -20,6 +20,8 @@ class HyprlandControlsTests(unittest.TestCase):
         self.assertEqual(controls._coerce("input.follow_mouse", 2), 2)
         self.assertEqual(controls._coerce("gestures.workspace_swipe_cancel_ratio", 0.65), 0.65)
         self.assertEqual(controls._coerce("gestures.workspace_swipe_distance", 450), 450)
+        self.assertEqual(controls._coerce("general.snap.window_gap", 18), 18)
+        self.assertIs(controls._coerce("general.resize_on_border", True), True)
         for option, value in (
             ("general.gaps_in", 101),
             ("general.border_size", -1),
@@ -30,6 +32,8 @@ class HyprlandControlsTests(unittest.TestCase):
             ("input.repeat_delay", 2001),
             ("gestures.workspace_swipe_cancel_ratio", 1.2),
             ("gestures.workspace_swipe_distance", 2001),
+            ("general.snap.monitor_gap", 101),
+            ("general.extend_border_grab_area", 101),
             ("not.real.option", 1),
         ):
             with self.subTest(option=option, value=value):

@@ -65,7 +65,7 @@ Global settings are stored under `$XDG_CONFIG_HOME/hyprdesk/settings.toml`. Per-
 
 ## Noctalia integration
 
-The HyprDesk Noctalia plugin adds a Control Center shortcut. Clicking it runs `hyprdesk settings` as a detached process using Noctalia's supported plugin runtime API. The plugin does not embed a duplicate settings panel. No Noctalia source files are patched.
+The HyprDesk Noctalia plugin adds a Control Center shortcut. Clicking it runs `hyprdesk settings` as a detached process using Noctalia's supported plugin runtime API. The plugin does not embed a duplicate settings panel. No Noctalia source patch is applied, and no Noctalia source files are modified.
 
 The plugin requires Noctalia 5.6.0 / plugin API 56. Add the HyprDesk shortcut from Noctalia's Control Center shortcut settings after enabling the plugin.
 

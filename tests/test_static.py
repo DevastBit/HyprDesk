@@ -237,3 +237,17 @@ for plugin_path in (
     assert 'noctalia.getColor("surface_container_high")' in plugin_source
     assert 'noctalia.getColor("on_primary_container")' in plugin_source
 print("Full Noctalia palette coverage checks passed.")
+
+# Window actions must execute exactly once; duplicate dispatches can toggle a
+# window twice and make the UI appear to ignore the requested action.
+assert cli_source.count("result = actions[args.window_action]()") == 1
+assert "actions[args.window_action]()\\n                result =" not in cli_source
+for gui_path in (
+    "core/keybind_gui.py",
+    "core/window_workspace_gui.py",
+    "core/desktop_utilities_gui.py",
+):
+    gui_source = Path(gui_path).read_text()
+    assert 'window-close-symbolic' in gui_source
+    assert 'label="Close"' not in gui_source
+print("Window action and single close-control checks passed.")

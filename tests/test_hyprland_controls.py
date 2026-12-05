@@ -39,11 +39,13 @@ class HyprlandControlsTests(unittest.TestCase):
             "decoration.blur.enabled": False,
             "animations.enabled": True,
             "input.touchpad.natural_scroll": True,
+            "input.accel_profile": "flat",
         })
         self.assertIn("general = {\n    gaps_in = 8,", block)
         self.assertIn("decoration = {\n    blur = {\n        enabled = false,", block)
         self.assertIn("animations = {\n    enabled = true,", block)
         self.assertIn("input = {\n    touchpad = {\n        natural_scroll = true,", block)
+        self.assertIn('accel_profile = "flat"', block)
         self.assertTrue(block.endswith(controls.END_MARKER + "\n"))
 
     def test_save_appends_managed_block_without_touching_user_content(self):

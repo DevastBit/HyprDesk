@@ -432,169 +432,134 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 self.populate_modules()
 
         def configure_module(self, _button, module_id):
-            schema = manager.module_schema(module_id)
-            if not schema:
+            try:
+                schema = manager.module_schema(module_id)
+            except ModuleError as error:
+                self.show_error("Could not read module settings", error)
+                return
+
+            editor_page = self.page_box()
+            controls = {}
+            raw_editor = None
+            config_path = None
+
+            if schema:
+                try:
+                    values = manager.load_module_settings(module_id)
+                except ModuleError as error:
+                    self.show_error("Could not read module settings", error)
+                    return
+                editor_page.pack_start(self.card(
+                    f"{module_id} settings",
+                    "Configure this module without leaving the main HyprDesk window.",
+                    "emblem-system-symbolic",
+                ), False, False, 0)
+                form = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+                for item in schema:
+                    key = item["key"]
+                    label = Gtk.Label(label=item.get("label", key.replace("_", " ").title()))
+                    label.set_xalign(0)
+                    form.pack_start(label, False, False, 0)
+                    kind = item["type"]
+                    if kind == "boolean":
+                        control = Gtk.CheckButton()
+                        control.set_active(bool(values[key]))
+                    elif kind == "integer":
+                        lower, upper = int(item.get("min", 0)), int(item.get("max", 100))
+                        step = int(item.get("step", 1))
+                        adjustment = Gtk.Adjustment(
+                            value=int(values[key]), lower=lower, upper=upper,
+                            step_increment=step, page_increment=step * 10,
+                        )
+                        control = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=0)
+                    elif kind == "choice":
+                        control = Gtk.ComboBoxText()
+                        for choice in item.get("choices", []):
+                            control.append(str(choice), str(choice).replace("_", " ").title())
+                        control.set_active_id(str(values[key]))
+                    elif kind == "string":
+                        control = Gtk.Entry()
+                        control.set_text(str(values[key]))
+                    else:
+                        continue
+                    controls[key] = control
+                    form.pack_start(control, False, False, 0)
+                    if item.get("description"):
+                        hint = Gtk.Label(label=item["description"])
+                        hint.set_xalign(0)
+                        hint.set_line_wrap(True)
+                        hint.get_style_context().add_class("hd-muted")
+                        form.pack_start(hint, False, False, 0)
+                form_scroll = Gtk.ScrolledWindow()
+                form_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+                form_scroll.add(form)
+                editor_page.pack_start(form_scroll, True, True, 0)
+            else:
                 try:
                     config_path = manager.configure(module_id)
                     config_text = config_path.read_text(encoding="utf-8")
                 except (ModuleError, OSError) as error:
                     self.show_error("Could not read module settings", error)
                     return
-
-                editor_page = self.page_box()
                 editor_page.pack_start(self.card(
                     f"{module_id} configuration",
                     "Edit this module's TOML configuration directly inside HyprDesk. The file is validated before saving.",
                     "text-x-generic-symbolic",
                 ), False, False, 0)
-                editor = Gtk.TextView()
-                editor.set_monospace(True)
-                editor.set_wrap_mode(Gtk.WrapMode.NONE)
-                editor.get_buffer().set_text(config_text)
+                raw_editor = Gtk.TextView()
+                raw_editor.set_monospace(True)
+                raw_editor.set_wrap_mode(Gtk.WrapMode.NONE)
+                raw_editor.get_buffer().set_text(config_text)
                 editor_scroll = Gtk.ScrolledWindow()
                 editor_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-                editor_scroll.add(editor)
+                editor_scroll.add(raw_editor)
                 editor_page.pack_start(editor_scroll, True, True, 0)
-                editor_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-                cancel = Gtk.Button(label="Back to modules")
-                cancel.connect("clicked", lambda *_: self.select_page("modules"))
-                save = Gtk.Button(label="Save configuration")
-                save.get_style_context().add_class("suggested-action")
-                def save_config(_button):
-                    start, end = editor.get_buffer().get_bounds()
-                    content = editor.get_buffer().get_text(start, end, True)
-                    try:
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            back = Gtk.Button(label="Back to modules")
+            back.connect("clicked", lambda *_: self.select_page("modules"))
+            save = Gtk.Button(label="Save settings")
+            save.get_style_context().add_class("suggested-action")
+
+            def save_config(_button):
+                try:
+                    if schema:
+                        updated = {}
+                        for item in schema:
+                            key = item["key"]
+                            control = controls[key]
+                            if item["type"] == "boolean":
+                                updated[key] = control.get_active()
+                            elif item["type"] == "integer":
+                                updated[key] = control.get_value_as_int()
+                            elif item["type"] == "choice":
+                                updated[key] = control.get_active_id()
+                            elif item["type"] == "string":
+                                updated[key] = control.get_text()
+                        manager.update_module_settings(module_id, updated)
+                    else:
+                        start, finish = raw_editor.get_buffer().get_bounds()
+                        content = raw_editor.get_buffer().get_text(start, finish, True)
                         tomllib.loads(content)
                         config_path.write_text(content, encoding="utf-8")
-                        self.show_info("Configuration saved", f"{module_id} configuration was saved.")
-                    except (tomllib.TOMLDecodeError, OSError) as error:
-                        self.show_error("Could not save module configuration", error)
-                save.connect("clicked", save_config)
-                editor_actions.pack_start(cancel, False, False, 0)
-                editor_actions.pack_end(save, False, False, 0)
-                editor_page.pack_start(editor_actions, False, False, 0)
-                existing = self.stack.get_child_by_name("module-config")
-                if existing is not None:
-                    self.stack.remove(existing)
-                self.stack.add_named(editor_page, "module-config")
-                self.stack.set_visible_child_name("module-config")
-                self.page_title.set_text(f"{module_id} Configuration")
-                self.page_description.set_text("Module configuration editor")
-                editor_page.show_all()
-                return
-            try:
-                values = manager.load_module_settings(module_id)
-            except ModuleError as error:
-                self.show_error("Could not read module settings", error)
-                return
-            dialog = Gtk.Dialog(title=f"{module_id} Settings", transient_for=self, flags=Gtk.DialogFlags.MODAL)
-            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-            dialog.add_button("Save", Gtk.ResponseType.OK)
-            dialog.set_default_size(460, 360)
-            area = dialog.get_content_area()
-            area.set_border_width(18)
-            area.set_spacing(12)
-            controls = {}
-            for item in schema:
-                key = item["key"]
-                label = Gtk.Label(label=item.get("label", key.replace("_", " ").title()))
-                label.set_xalign(0)
-                area.pack_start(label, False, False, 0)
-                kind = item["type"]
-                if kind == "boolean":
-                    control = Gtk.CheckButton()
-                    control.set_active(bool(values[key]))
-                elif kind == "integer":
-                    lower, upper = int(item.get("min", 0)), int(item.get("max", 100))
-                    adjustment = Gtk.Adjustment(value=int(values[key]), lower=lower, upper=upper, step_increment=int(item.get("step", 1)), page_increment=int(item.get("step", 1)) * 10)
-                    control = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=0)
-                elif kind == "choice":
-                    control = Gtk.ComboBoxText()
-                    for choice in item.get("choices", []):
-                        control.append(str(choice), str(choice).replace("_", " ").title())
-                    control.set_active_id(str(values[key]))
-                elif kind == "string":
-                    control = Gtk.Entry()
-                    control.set_text(str(values[key]))
-                else:
-                    continue
-                controls[key] = control
-                area.pack_start(control, False, False, 0)
-                if item.get("description"):
-                    hint = Gtk.Label(label=item["description"])
-                    hint.set_xalign(0)
-                    hint.set_line_wrap(True)
-                    area.pack_start(hint, False, False, 0)
-            dialog.show_all()
-            response = dialog.run()
-            if response == Gtk.ResponseType.OK:
-                updated = {}
-                for item in schema:
-                    key = item["key"]
-                    control = controls[key]
-                    if item["type"] == "boolean":
-                        updated[key] = control.get_active()
-                    elif item["type"] == "integer":
-                        updated[key] = control.get_value_as_int()
-                    elif item["type"] == "choice":
-                        updated[key] = control.get_active_id()
-                    else:
-                        updated[key] = control.get_text()
-                try:
-                    manager.update_module_settings(module_id, updated)
-                    self.show_info("Settings saved", "The module settings were saved and applied.")
-                except ModuleError as error:
+                    self.show_info("Settings saved", f"{module_id} settings were saved.")
+                    self.populate_modules()
+                except (ModuleError, OSError, tomllib.TOMLDecodeError, ValueError) as error:
                     self.show_error("Could not save module settings", error)
-            dialog.destroy()
 
-        def open_preferences(self, _button):
-            try:
-                settings = load_global_settings()
-            except ModuleError as error:
-                self.show_error("Could not read preferences", error)
-                return
-            dialog = Gtk.Dialog(title="HyprDesk Preferences", transient_for=self, flags=Gtk.DialogFlags.MODAL)
-            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-            dialog.add_button("Save", Gtk.ResponseType.OK)
-            dialog.set_default_size(500, 500)
-            area = dialog.get_content_area()
-            area.set_border_width(18)
-            area.set_spacing(12)
-            theme_note = Gtk.Label(label="Theme and accent are controlled by Noctalia and are not overridden here.")
-            theme_note.set_xalign(0)
-            theme_note.set_line_wrap(True)
-            theme_note.get_style_context().add_class("hd-muted")
-            area.pack_start(theme_note, False, False, 0)
-            compact = Gtk.CheckButton(label="Compact settings layout")
-            compact.set_active(settings["appearance"]["compact_mode"])
-            area.pack_start(compact, False, False, 0)
-            confirm = Gtk.CheckButton(label="Confirm module enable and disable actions")
-            confirm.set_active(settings["behavior"]["confirm_module_changes"])
-            area.pack_start(confirm, False, False, 0)
-            restore = Gtk.CheckButton(label="Restore managed changes when removing modules")
-            restore.set_active(settings["behavior"]["restore_previous_state_on_uninstall"])
-            area.pack_start(restore, False, False, 0)
-            note = Gtk.Label(label="All HyprDesk windows and dialogs always open floating and can be moved or resized independently.")
-            note.set_xalign(0)
-            note.set_line_wrap(True)
-            note.get_style_context().add_class("hd-muted")
-            area.pack_start(note, False, False, 0)
-            dialog.show_all()
-            response = dialog.run()
-            if response == Gtk.ResponseType.OK:
-                settings["appearance"]["compact_mode"] = compact.get_active()
-                settings["behavior"]["confirm_module_changes"] = confirm.get_active()
-                settings["behavior"]["restore_previous_state_on_uninstall"] = restore.get_active()
-                settings["window"]["startup_mode"] = "floating"
-                try:
-                    save_global_settings(settings)
-                    if settings["appearance"]["compact_mode"]:
-                        self.root_box.get_style_context().add_class("hd-compact")
-                    else:
-                        self.root_box.get_style_context().remove_class("hd-compact")
-                except ModuleError as error:
-                    self.show_error("Could not save preferences", error)
-            dialog.destroy()
+            save.connect("clicked", save_config)
+            actions.pack_start(back, False, False, 0)
+            actions.pack_end(save, False, False, 0)
+            editor_page.pack_start(actions, False, False, 0)
+
+            existing = self.stack.get_child_by_name("module-config")
+            if existing is not None:
+                self.stack.remove(existing)
+            self.stack.add_named(editor_page, "module-config")
+            self.stack.set_visible_child_name("module-config")
+            self.page_title.set_text(f"{module_id} Settings")
+            self.page_description.set_text("Module settings editor")
+            editor_page.show_all()
 
         def show_error(self, heading, error):
             dialog = Gtk.MessageDialog(transient_for=self, flags=Gtk.DialogFlags.MODAL,

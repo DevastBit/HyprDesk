@@ -89,6 +89,7 @@ def main(root: Path) -> int:
             self.nav.connect("row-selected", self.on_navigation)
             sidebar.pack_start(self.nav, True, True, 0)
             self.nav_rows = {}
+            self.nav_search = {}
             for page_id, label, icon, _description in pages:
                 row = Gtk.ListBoxRow()
                 row.get_style_context().add_class("hd-nav")
@@ -100,8 +101,8 @@ def main(root: Path) -> int:
                 line.pack_start(image, False, False, 0)
                 line.pack_start(text, True, True, 0)
                 row.add(line)
-                row.page_id = page_id
-                row.search_text = label.casefold()
+                row.set_name(page_id)
+                self.nav_search[page_id] = label.casefold()
                 self.nav.add(row)
                 self.nav_rows[page_id] = row
 
@@ -315,7 +316,7 @@ def main(root: Path) -> int:
         def on_navigation(self, _list, row):
             if row is None:
                 return
-            page_id = row.page_id
+            page_id = row.get_name()
             self.stack.set_visible_child_name(page_id)
             label = next((entry[1] for entry in pages if entry[0] == page_id), "HyprDesk")
             description = next((entry[3] for entry in pages if entry[0] == page_id), "")
@@ -328,7 +329,7 @@ def main(root: Path) -> int:
             query = entry.get_text().strip().casefold()
             selected = self.nav.get_selected_row()
             for row in self.nav.get_children():
-                visible = not query or query in row.search_text
+                visible = not query or query in self.nav_search.get(row.get_name(), "")
                 row.set_visible(visible)
             if query:
                 match = next((row for row in self.nav.get_children() if row.get_visible()), None)

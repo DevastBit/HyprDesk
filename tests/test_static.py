@@ -283,3 +283,8 @@ for role in (
 ):
     assert f'"{role}"' in theme_bridge
 print("Live Noctalia palette service and GTK theme watcher checks passed.")
+
+
+settings_gui_source = Path("core/settings_gui.py").read_text()
+assert "from gtk_theme import apply_noctalia_theme, load_noctalia_palette, watch_noctalia_theme" in settings_gui_source
+assert "palette = load_noctalia_palette()" in settings_gui_source

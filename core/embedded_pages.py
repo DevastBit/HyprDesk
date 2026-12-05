@@ -2650,6 +2650,10 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.activity_history.set_yalign(0)
             self.activity_history.set_selectable(True)
             page.pack_start(self.activity_history, False, False, 0)
+            self.alerts_label = Gtk.Label(label="No resource alerts")
+            self.alerts_label.set_xalign(0)
+            self.alerts_label.set_line_wrap(True)
+            page.pack_start(self.alerts_label, False, False, 0)
             self.top_apps = Gtk.Label(label="Top resource consumers will appear here.")
             self.top_apps.set_xalign(0)
             self.top_apps.set_yalign(0)
@@ -2827,6 +2831,16 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 self._history["cpu"].append(cpu_value or 0)
                 self._history["memory"].append(mem_pct)
                 self._history["gpu"].append(gpu_load or 0)
+                alerts = []
+                if cpu_value is not None and cpu_value >= 85:
+                    alerts.append(f"CPU load is high ({cpu_value:.0f}%)")
+                if mem_pct >= 90:
+                    alerts.append(f"Memory pressure is high ({mem_pct:.0f}%)")
+                if gpu_load is not None and gpu_load >= 95:
+                    alerts.append(f"GPU load is near saturation ({gpu_load}%)")
+                if disk_pct >= 95:
+                    alerts.append(f"Home filesystem is nearly full ({disk_pct:.0f}%)")
+                self.alerts_label.set_text("Resource alerts · " + ("  |  ".join(alerts) if alerts else "No threshold exceeded"))
                 for values in self._history.values():
                     del values[:-30]
                 self.activity_history.set_text(

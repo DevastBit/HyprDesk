@@ -204,5 +204,31 @@ for gui_path in (
     "core/window_workspace_gui.py",
     "core/desktop_utilities_gui.py",
 ):
-    assert ".set_show_close_button(True)" in Path(gui_path).read_text()
-print("HyprDesk top-level close controls passed.")
+    gui_source = Path(gui_path).read_text()
+    assert "self.set_decorated(False)" in gui_source
+    assert "window-close-symbolic" in gui_source
+settings_source = Path("core/settings_gui.py").read_text()
+assert "window-close-symbolic" in settings_source
+assert "header.pack_end(close_button" in settings_source
+policy_source = Path("core/window_policy.py").read_text()
+assert "window.set_decorated(False)" in policy_source
+assert ".set_show_close_button(True)" not in settings_source
+print("Frameless windows and in-app close controls passed.")
+
+theme_source = Path("core/gtk_theme.py").read_text()
+for role in (
+    "surface_container_low", "surface_container_high", "surface_container_highest",
+    "primary_container", "on_primary_container", "error_container", "on_error_container",
+):
+    assert role in theme_source
+assert ".hd-sidebar list" in theme_source
+assert ".hd-sidebar row:selected" in theme_source
+assert "entry, spinbutton, combobox" in theme_source
+for plugin_path in (
+    "modules/noctalia-dashboard/plugins/hyprdesk/panel.luau",
+    "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau",
+):
+    plugin_source = Path(plugin_path).read_text()
+    assert 'noctalia.getColor("surface_container_high")' in plugin_source
+    assert 'noctalia.getColor("on_primary_container")' in plugin_source
+print("Full Noctalia palette coverage checks passed.")

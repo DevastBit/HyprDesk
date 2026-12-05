@@ -16,6 +16,8 @@ The main window uses a persistent left navigation rail and a content stack. Its 
 
 The UI follows the active Noctalia GTK palette through `core/gtk_theme.py`. Its visual styling uses GTK CSS and adds no new runtime dependency.
 
+The startup window mode is configurable in global preferences and defaults to `floating`. On map, the application makes a one-shot Hyprland IPC lookup for its toplevel and dispatches `setfloating` or `settiled` according to the saved preference. No persistent window rule or Hyprland configuration edit is installed.
+
 ## Module contract
 
 Each module lives in `modules/<module-id>/` and has a `module.toml` manifest.

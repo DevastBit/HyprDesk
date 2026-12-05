@@ -14,7 +14,7 @@ class SystemMonitorTests(unittest.TestCase):
         class Result:
             returncode = 0
             stderr = ""
-            stdout = "10 1000 12.5 3.2 firefox\\n11 0 90 20 root-task\\n"
+            stdout = "10 1000 12.5 3.2 firefox\n11 0 90 20 root-task\n"
         with patch.object(monitor.os, "getuid", return_value=1000), patch.object(
             monitor.subprocess, "run", return_value=Result()
         ):

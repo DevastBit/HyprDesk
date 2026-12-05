@@ -123,6 +123,11 @@ class ModuleManagerTests(unittest.TestCase):
         self.assertTrue(loaded["appearance"]["compact_mode"])
 
     def test_global_settings_cannot_disable_floating_window_policy(self):
+        legacy_path = config_dir() / "settings.toml"
+        legacy_path.parent.mkdir(parents=True, exist_ok=True)
+        legacy_path.write_text('[window]\\nstartup_mode = "tiled"\\n', encoding="utf-8")
+        self.assertEqual(load_global_settings()["window"]["startup_mode"], "floating")
+
         settings = load_global_settings()
         settings["window"]["startup_mode"] = "tiled"
         save_global_settings(settings)

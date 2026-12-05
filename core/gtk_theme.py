@@ -41,17 +41,24 @@ def save_noctalia_palette(payload: str) -> Path:
     return _PALETTE_PATH
 
 
-def apply_noctalia_theme(Gtk, Gdk) -> bool:
+def load_noctalia_palette() -> dict | None:
     try:
         palette = json.loads(_PALETTE_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        return False
+        return None
 
     roles = (
         "surface", "surface_container", "on_surface", "on_surface_variant",
         "primary", "on_primary", "outline_variant", "hover", "on_hover", "error",
     )
     if any(not isinstance(palette.get(role), str) or not _COLOR_RE.fullmatch(palette[role]) for role in roles):
+        return None
+    return palette
+
+
+def apply_noctalia_theme(Gtk, Gdk) -> bool:
+    palette = load_noctalia_palette()
+    if palette is None:
         return False
 
     css = """

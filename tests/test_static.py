@@ -381,3 +381,15 @@ assert "self.view_stack.add_named(editor_page, \"editor\")" in keybind_editor_so
 assert "Gtk.Dialog" not in keybind_editor_source
 assert "def save_editor(" in embedded_pages_source
 print("Keybind add/edit form remains inside the main settings page.")
+
+
+window_rules_source = Path("core/window_rules.py").read_text()
+assert "def list_rules()" in window_rules_source
+assert "def save_rule(" in window_rules_source
+assert "def delete_rule(" in window_rules_source
+assert "HYPRDESK WINDOW RULES BEGIN" in window_rules_source
+assert "create_window_rules_page" in embedded_pages_source
+assert '("rules", "Window Rules"' in settings_source
+assert "window rules" in settings_source.casefold()
+assert "Gtk.Dialog" not in embedded_pages_source.split("def create_window_rules_page", 1)[1]
+print("Embedded Window Rules manager checks passed.")

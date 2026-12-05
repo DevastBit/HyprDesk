@@ -101,6 +101,10 @@ The module's visual settings page currently provides switcher timeout, maximize 
 
 Requirements: Hyprland 0.57.x with Lua configuration support, Noctalia IPC, `python3`, `hyprctl` and `noctalia`.
 
+### Power & Session
+
+The embedded Power & Session page reports battery and external-power information from sysfs, changes supported power profiles with `powerprofilesctl`, starts/stops or enables/disables the user `hypridle.service`, and provides explicit Lock Screen and Suspend actions. Unsupported hardware or missing commands are reported without installing services or editing unrelated system configuration. Open it with `hyprdesk settings --page power`.
+
 ### Audio & Network
 
 Audio and connectivity controls are available as an embedded page in the main control center. It can set the default PipeWire output volume and mute state through `wpctl`, toggle Wi-Fi through NetworkManager (`nmcli`), and power Bluetooth through BlueZ (`bluetoothctl`). The page detects missing optional tools and reports that subsystem unavailable rather than installing services or changing system configuration. Open it with `hyprdesk settings --page audio-network`.

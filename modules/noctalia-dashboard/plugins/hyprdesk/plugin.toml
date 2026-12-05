@@ -17,3 +17,7 @@ placement = "floating"
 [[shortcut]]
 id = "control-center"
 entry = "shortcut.luau"
+
+[[service]]
+id = "theme-sync"
+entry = "theme-service.luau"

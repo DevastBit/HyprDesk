@@ -177,6 +177,7 @@ def _gpu(root: Path = SYS/"class/drm") -> list[dict[str, Any]]:
                 if value is not None:
                     label=_read(path.with_name(path.name.replace("_input","_label")),path.stem)
                     item.setdefault("fans",[]).append({"label":label,"rpm":value})
+                    item.setdefault("fan_rpm",value)
             for filename,key,divisor in (("power1_average","power_w",1_000_000),
                                          ("power1_input","power_w",1_000_000)):
                 value=number(hwmon/filename)

@@ -1321,7 +1321,6 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
             grid = Gtk.Grid(column_spacing=18, row_spacing=12)
             specs = (
                 ("input.sensitivity", "Pointer sensitivity", -1, 1, 0.05, 2),
-                ("input.follow_mouse", "Focus follows pointer", 0, 3, 1, 0),
                 ("input.repeat_rate", "Key repeat rate", 0, 200, 1, 0),
                 ("input.repeat_delay", "Key repeat delay (ms)", 0, 2000, 10, 0),
             )
@@ -1340,6 +1339,20 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
                 grid.attach(label, column, row, 1, 1)
                 grid.attach(control, column + 1, row, 1, 1)
 
+            focus_label = Gtk.Label(label="Window focus behavior")
+            focus_label.set_xalign(0)
+            focus = Gtk.ComboBoxText()
+            for option_id, option_label in (
+                ("0", "Never focus on pointer movement"),
+                ("1", "Focus window under pointer"),
+                ("2", "Click to focus; pointer focus detached"),
+                ("3", "Pointer and keyboard focus fully independent"),
+            ):
+                focus.append(option_id, option_label)
+            self.controls["input.follow_mouse"] = focus
+            grid.attach(focus_label, 0, 2, 1, 1)
+            grid.attach(focus, 1, 2, 1, 1)
+
             accel_label = Gtk.Label(label="Pointer acceleration profile")
             accel_label.set_xalign(0)
             accel = Gtk.ComboBoxText()
@@ -1347,8 +1360,8 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
             accel.append("adaptive", "Adaptive")
             accel.append("flat", "Flat")
             self.controls["input.accel_profile"] = accel
-            grid.attach(accel_label, 0, 2, 1, 1)
-            grid.attach(accel, 1, 2, 1, 1)
+            grid.attach(accel_label, 2, 2, 1, 1)
+            grid.attach(accel, 3, 2, 1, 1)
 
             self.controls["input.natural_scroll"] = Gtk.CheckButton(label="Natural scrolling (mouse)")
             self.controls["input.touchpad.natural_scroll"] = Gtk.CheckButton(label="Natural scrolling (touchpad)")
@@ -1387,7 +1400,7 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
                     if isinstance(control, Gtk.CheckButton):
                         control.set_active(bool(value))
                     elif isinstance(control, Gtk.ComboBoxText):
-                        control.set_active_id(value)
+                        control.set_active_id(str(int(value)) if key == "input.follow_mouse" else value)
                     else:
                         control.set_value(float(value))
                 self.status.set_text("Current values loaded from Hyprland.")
@@ -1400,7 +1413,8 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
                 if isinstance(control, Gtk.CheckButton):
                     values[key] = control.get_active()
                 elif isinstance(control, Gtk.ComboBoxText):
-                    values[key] = control.get_active_id() or ""
+                    active_id = control.get_active_id() or ""
+                    values[key] = int(active_id) if key == "input.follow_mouse" else active_id
                 else:
                     values[key] = control.get_value()
             try:

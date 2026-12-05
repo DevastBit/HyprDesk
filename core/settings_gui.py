@@ -265,9 +265,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
             self.build_appearance()
             self.build_preferences()
-            self.build_tool_page("system-monitor", "System Monitor",
-                "Inspect resource use and manage your user-owned processes.",
-                "system-monitor", "Open System Monitor", "Memory, disk, load average, available GPU utilization and safe user-process termination.")
+            self.build_tool_page("system-monitor", "Activity Center",
+                "Explore live performance, applications and hardware telemetry.",
+                "system-monitor", "Open Activity Center", "CPU, memory, GPU, disk, network, sensors, application icons and process inspection.")
             self.build_tool_page("diagnostics", "System Diagnostics",
                 "Inspect Hyprland status, configuration errors, displays and workspaces.",
                 "diagnostics", "Refresh diagnostics", "On-demand read-only system report with copy-to-clipboard support.")

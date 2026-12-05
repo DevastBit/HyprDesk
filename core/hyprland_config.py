@@ -78,7 +78,8 @@ def save_config(content: str) -> Path:
         _atomic_write(CONFIG_PATH, content)
         reload_config()
         errors = config_errors()
-        if errors:
+        normalized = errors.casefold()
+        if errors and "no errors" not in normalized and "no config errors" not in normalized:
             raise ModuleError("Hyprland reported configuration errors:\n" + errors)
     except Exception as error:
         try:

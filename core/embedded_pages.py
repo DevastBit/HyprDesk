@@ -1274,6 +1274,27 @@ def create_hyprland_controls_page(Gtk, Gdk, GLib):
 
         def refresh(self):
             try:
+                for child in self.device_list.get_children():
+                    self.device_list.remove(child)
+                devices = list_input_devices()
+                if devices:
+                    for device in devices:
+                        details = device["type"] + (" · Default" if device["default"] else "")
+                        if device["active_keymap"]:
+                            details += " · " + device["active_keymap"]
+                        row = Gtk.ListBoxRow()
+                        line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                        line.set_border_width(6)
+                        name = Gtk.Label(label=device["name"])
+                        name.set_xalign(0)
+                        meta = Gtk.Label(label=details)
+                        meta.get_style_context().add_class("hd-muted")
+                        line.pack_start(name, True, True, 0)
+                        line.pack_end(meta, False, False, 0)
+                        row.add(line)
+                        self.device_list.add(row)
+                else:
+                    self.device_list.add(Gtk.Label(label="No connected input devices reported by Hyprland."))
                 values = get_settings()
                 for key, control in self.controls.items():
                     value = values[key]
@@ -1298,7 +1319,7 @@ def create_hyprland_controls_page(Gtk, Gdk, GLib):
     return HyprlandControlsPage()
 
 def create_hyprland_input_page(Gtk, Gdk, GLib):
-    from hyprland_controls import get_settings, save_settings
+    from hyprland_controls import get_settings, list_input_devices, save_settings
 
     class HyprlandInputPage(Gtk.Box):
         def __init__(self):
@@ -1317,6 +1338,17 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
             note.set_line_wrap(True)
             note.get_style_context().add_class("hd-muted")
             self.pack_start(note, False, False, 0)
+
+            devices_frame = Gtk.Frame(label="Connected input devices")
+            self.device_list = Gtk.ListBox()
+            self.device_list.set_selection_mode(Gtk.SelectionMode.NONE)
+            devices_scroll = Gtk.ScrolledWindow()
+            devices_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            devices_scroll.set_min_content_height(72)
+            devices_scroll.set_max_content_height(120)
+            devices_scroll.add(self.device_list)
+            devices_frame.add(devices_scroll)
+            self.pack_start(devices_frame, False, False, 0)
 
             grid = Gtk.Grid(column_spacing=18, row_spacing=12)
             specs = (

@@ -1359,6 +1359,7 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
             accel.append("", "System default")
             accel.append("adaptive", "Adaptive")
             accel.append("flat", "Flat")
+            accel.append("custom", "Custom (existing curve)")
             self.controls["input.accel_profile"] = accel
             grid.attach(accel_label, 2, 2, 1, 1)
             grid.attach(accel, 3, 2, 1, 1)

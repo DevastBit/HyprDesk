@@ -1252,6 +1252,38 @@ def create_hyprland_controls_page(Gtk, Gdk, GLib):
             grid.attach(self.blur, 0, 3, 2, 1)
             grid.attach(self.animations, 2, 3, 2, 1)
 
+            behavior_frame = Gtk.Frame(label="Window interaction and snapping")
+            behavior_grid = Gtk.Grid(column_spacing=18, row_spacing=10)
+            behavior_grid.set_border_width(12)
+            behavior_checks = (
+                ("general.resize_on_border", "Resize by dragging window borders"),
+                ("general.snap.enabled", "Enable snapping for floating windows"),
+                ("general.snap.respect_gaps", "Respect inner window gaps"),
+                ("general.snap.border_overlap", "Allow borders to overlap while snapping"),
+            )
+            for index, (key, label_text) in enumerate(behavior_checks):
+                control = Gtk.CheckButton(label=label_text)
+                self.controls[key] = control
+                behavior_grid.attach(control, (index % 2) * 2, index // 2, 2, 1)
+            behavior_fields = (
+                ("general.extend_border_grab_area", "Border resize grab area", 0, 100),
+                ("general.snap.monitor_gap", "Monitor snap distance", 0, 100),
+                ("general.snap.window_gap", "Window snap distance", 0, 100),
+            )
+            for index, (key, label_text, lower, upper) in enumerate(behavior_fields):
+                label = Gtk.Label(label=label_text)
+                label.set_xalign(0)
+                adjustment = Gtk.Adjustment(
+                    value=0, lower=lower, upper=upper,
+                    step_increment=1, page_increment=5,
+                )
+                control = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=0)
+                self.controls[key] = control
+                behavior_grid.attach(label, 0, 2 + index, 1, 1)
+                behavior_grid.attach(control, 1, 2 + index, 1, 1)
+            behavior_frame.add(behavior_grid)
+            grid.attach(behavior_frame, 0, 4, 4, 1)
+
             scroll = Gtk.ScrolledWindow()
             scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             scroll.add(grid)
@@ -1274,27 +1306,6 @@ def create_hyprland_controls_page(Gtk, Gdk, GLib):
 
         def refresh(self):
             try:
-                for child in self.device_list.get_children():
-                    self.device_list.remove(child)
-                devices = list_input_devices()
-                if devices:
-                    for device in devices:
-                        details = device["type"] + (" · Default" if device["default"] else "")
-                        if device["active_keymap"]:
-                            details += " · " + device["active_keymap"]
-                        row = Gtk.ListBoxRow()
-                        line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-                        line.set_border_width(6)
-                        name = Gtk.Label(label=device["name"])
-                        name.set_xalign(0)
-                        meta = Gtk.Label(label=details)
-                        meta.get_style_context().add_class("hd-muted")
-                        line.pack_start(name, True, True, 0)
-                        line.pack_end(meta, False, False, 0)
-                        row.add(line)
-                        self.device_list.add(row)
-                else:
-                    self.device_list.add(Gtk.Label(label="No connected input devices reported by Hyprland."))
                 values = get_settings()
                 for key, control in self.controls.items():
                     value = values[key]
@@ -1461,6 +1472,27 @@ def create_hyprland_input_page(Gtk, Gdk, GLib):
 
         def refresh(self):
             try:
+                for child in self.device_list.get_children():
+                    self.device_list.remove(child)
+                devices = list_input_devices()
+                if devices:
+                    for device in devices:
+                        details = device["type"] + (" · Default" if device["default"] else "")
+                        if device["active_keymap"]:
+                            details += " · " + device["active_keymap"]
+                        row = Gtk.ListBoxRow()
+                        line = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                        line.set_border_width(6)
+                        name = Gtk.Label(label=device["name"])
+                        name.set_xalign(0)
+                        meta = Gtk.Label(label=details)
+                        meta.get_style_context().add_class("hd-muted")
+                        line.pack_start(name, True, True, 0)
+                        line.pack_end(meta, False, False, 0)
+                        row.add(line)
+                        self.device_list.add(row)
+                else:
+                    self.device_list.add(Gtk.Label(label="No connected input devices reported by Hyprland."))
                 values = get_settings()
                 for key, control in self.controls.items():
                     value = values[key]

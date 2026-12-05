@@ -34,6 +34,7 @@ The manager requires Python 3.11+. The graphical tools use GTK 3 widgets, but ev
 - Appearance and window-behavior controls for inner/outer gaps, borders, corner radius, opacity, blur, animations, border resizing and floating-window snapping.
 - Visual Window Rules editor for per-application matching by class/title/tag, with floating, workspace, monitor, size, opacity, rounding, blur, shadow, animation and focus effects. Rules use a dedicated managed Lua block, timestamped backups and automatic rollback on configuration errors.
 - Startup Applications manager for adding/removing user autostart entries and enabling/disabling user or system entries through user-level overrides; system autostart files are never edited.
+- systemd User Services manager for listing user-session units, start/stop/restart, enable/disable and viewing recent journal logs. It invokes only `systemctl --user` and `journalctl --user`; system services are out of scope.
 - Input controls for pointer sensitivity/acceleration, focus behavior, key repeat, touchpad options and workspace swipe gestures; the user's keyboard layouts and XKB switching options are preserved.
 - Colors are sourced from Noctalia's runtime palette API and applied to every HyprDesk tool; HyprDesk does not change GTK desktop-theme or dark-mode preferences.
 - Every HyprDesk window and dialog opens as a floating, movable and resizable Hyprland window. Tiled mode is intentionally not configurable.
@@ -56,6 +57,8 @@ hyprdesk settings
 hyprdesk keybinds
 hyprdesk windows
 hyprdesk utilities
+hyprdesk services
+hyprdesk settings --page services
 hyprdesk settings --page input
 hyprdesk settings --page hyprland
 hyprdesk keybind list

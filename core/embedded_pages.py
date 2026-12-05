@@ -1126,7 +1126,7 @@ def create_hyprland_config_page(Gtk, Gdk, GLib):
         def load(self):
             try:
                 self.editor.get_buffer().set_text(read_config())
-                self.set_status("Loaded ~/.config/hypr/hyprland.conf")
+                self.set_status("Loaded ~/.config/hypr/hyprland.lua")
                 self.refresh_backups()
             except ModuleError as error:
                 self.set_status(str(error), True)
@@ -1210,7 +1210,7 @@ def create_hyprland_controls_page(Gtk, Gdk, GLib):
             heading.get_style_context().add_class("hd-section")
             self.pack_start(heading, False, False, 0)
             intro = Gtk.Label(
-                label="These controls change Hyprland itself. Values are written to a clearly marked HyprDesk block in hyprland.conf; the original file is backed up and automatically restored if validation fails."
+                label="These controls change Hyprland itself. Values are written to a clearly marked HyprDesk block in hyprland.lua; the original file is backed up and automatically restored if validation fails."
             )
             intro.set_xalign(0)
             intro.set_line_wrap(True)

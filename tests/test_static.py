@@ -323,3 +323,17 @@ assert "Gtk.Dialog(title=f\"{module_id} Settings\"" not in settings_gui_source
 assert "def open_preferences(self, _button):" not in settings_gui_source
 assert "manager.update_module_settings(module_id, updated)" in settings_gui_source
 assert "def configure_module(self, _button, module_id):" in settings_gui_source
+
+embedded_pages_source = Path("core/embedded_pages.py").read_text()
+settings_source = Path("core/settings_gui.py").read_text()
+diagnostics_source = Path("core/diagnostics.py").read_text()
+assert "create_diagnostics_page" in embedded_pages_source
+assert "collect_diagnostics" in embedded_pages_source
+assert '("diagnostics", "Diagnostics"' in settings_source
+assert 'self.build_tool_page("diagnostics"' in settings_source
+assert "def collect_diagnostics()" in diagnostics_source
+assert "Configuration errors" in diagnostics_source
+assert "Copy report" in embedded_pages_source
+assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
+assert 'choices=("overview", "modules", "keybinds", "windows", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
+print("Diagnostics page and report export checks passed.")

@@ -92,6 +92,18 @@ def main(root: Path, initial_page: str = "overview") -> int:
             sidebar.pack_start(self.nav, True, True, 0)
             self.nav_rows = {}
             self.nav_search = {}
+            page_keywords = {
+                "overview": "home dashboard quick access",
+                "hyprland": "lua configuration config editor backup restore reload errors",
+                "input": "keyboard mouse pointer touchpad sensitivity acceleration repeat scroll gestures swipe",
+                "modules": "plugins tools install enable disable configure",
+                "keybinds": "keyboard shortcuts hotkeys bindings visual editor",
+                "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
+                "utilities": "clipboard screenshot capture",
+                "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
+                "preferences": "application behavior compact confirm",
+                "diagnostics": "system report health status errors",
+            }
             for page_id, label, icon, _description in pages:
                 row = Gtk.ListBoxRow()
                 row.get_style_context().add_class("hd-nav")
@@ -104,7 +116,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 line.pack_start(text, True, True, 0)
                 row.add(line)
                 row.set_name(page_id)
-                self.nav_search[page_id] = label.casefold()
+                self.nav_search[page_id] = f"{label} {_description} {page_keywords.get(page_id, '')}".casefold()
                 self.nav.add(row)
                 self.nav_rows[page_id] = row
 

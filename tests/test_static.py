@@ -337,3 +337,11 @@ assert "Copy report" in embedded_pages_source
 assert "Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)" in embedded_pages_source
 assert 'choices=("overview", "modules", "keybinds", "windows", "utilities", "appearance", "preferences", "diagnostics")' in cli_source
 print("Diagnostics page and report export checks passed.")
+
+hyprland_config_source = Path("core/hyprland_config.py").read_text()
+assert "def save_config(content: str)" in hyprland_config_source
+assert "shutil.copy2(CONFIG_PATH, backup)" in hyprland_config_source
+assert "def restore_backup(path: str)" in hyprland_config_source
+assert "automatic rollback" in hyprland_config_source
+assert "create_hyprland_config_page" in embedded_pages_source
+assert '("hyprland", "Hyprland"' in settings_source

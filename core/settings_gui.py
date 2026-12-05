@@ -290,6 +290,10 @@ def main(root: Path) -> int:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
+            if page_id in ("keybinds", "windows"):
+                GLib.idle_add(embedded.refresh)
+            elif page_id == "utilities":
+                GLib.idle_add(embedded.read_clipboard)
 
         def build_appearance(self):
             page = self.page_box()

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from module_manager import ModuleManager, ModuleError, load_global_settings, save_global_settings
 from window_policy import install_floating_policy
+from gtk_theme import load_noctalia_palette
 
 
 def main(root: Path) -> int:
@@ -23,17 +24,28 @@ def main(root: Path) -> int:
     install_floating_policy(Gtk, GLib)
     manager = ModuleManager(root)
 
-    css = b"""
-    .hd-root { background-color: @theme_bg_color; }
-    .hd-sidebar { background-color: alpha(@theme_fg_color, 0.035); border-right: 1px solid alpha(@theme_fg_color, 0.10); }
-    .hd-nav { border-radius: 9px; padding: 8px 10px; }
-    .hd-nav:selected { background-color: alpha(@theme_selected_bg_color, 0.20); }
-    .hd-card { background-color: alpha(@theme_fg_color, 0.045); border: 1px solid alpha(@theme_fg_color, 0.10); border-radius: 12px; padding: 16px; }
-    .hd-muted { color: alpha(@theme_fg_color, 0.68); }
-    .hd-page-title { font-size: 22px; font-weight: 700; }
-    .hd-section { font-size: 14px; font-weight: 700; }
-    .hd-root.hd-compact .hd-card { padding: 10px; }
-    .hd-root.hd-compact .hd-nav { padding: 5px 8px; }
+    palette = load_noctalia_palette() or {
+        "surface": "#202124",
+        "surface_container": "#303134",
+        "on_surface": "#f1f3f4",
+        "on_surface_variant": "#c4c7c5",
+        "primary": "#a8c7fa",
+        "on_primary": "#202124",
+        "outline_variant": "#5f6368",
+        "hover": "#3c4043",
+        "on_hover": "#f1f3f4",
+    }
+    css = f"""
+    .hd-root {{ background-color: {palette["surface"]}; color: {palette["on_surface"]}; }}
+    .hd-sidebar {{ background-color: {palette["surface_container"]}; border-right: 1px solid {palette["outline_variant"]}; }}
+    .hd-nav {{ border-radius: 9px; padding: 8px 10px; color: {palette["on_surface"]}; }}
+    .hd-nav:selected {{ background-color: {palette["hover"]}; color: {palette["on_hover"]}; }}
+    .hd-card {{ background-color: {palette["surface_container"]}; border: 1px solid {palette["outline_variant"]}; border-radius: 12px; padding: 16px; }}
+    .hd-muted {{ color: {palette["on_surface_variant"]}; }}
+    .hd-page-title {{ color: {palette["on_surface"]}; font-size: 22px; font-weight: 700; }}
+    .hd-section {{ color: {palette["on_surface"]}; font-size: 14px; font-weight: 700; }}
+    .hd-root.hd-compact .hd-card {{ padding: 10px; }}
+    .hd-root.hd-compact .hd-nav {{ padding: 5px 8px; }}
     """
     provider = Gtk.CssProvider()
     provider.load_from_data(css)
@@ -299,11 +311,20 @@ def main(root: Path) -> int:
         def build_appearance(self):
             page = self.page_box()
             page.pack_start(self.card("Noctalia is the source of truth",
-                "HyprDesk reads the active Noctalia palette supplied by the HyprDesk Noctalia plugin. Palette roles such as surface, primary, text and outline are applied directly; HyprDesk does not override Noctalia's theme or accent.",
+                "The Noctalia plugin reads the active palette through Noctalia's runtime API. HyprDesk consumes those exact color roles; it does not set GTK's desktop theme, dark-mode preference or accent.",
                 "preferences-desktop-theme"), False, False, 0)
-            page.pack_start(self.card("Live theme synchronization",
-                "Open HyprDesk from its Noctalia panel to refresh the palette before launch. Changing the Noctalia theme there updates the palette used by HyprDesk; no GTK desktop theme preference is changed.",
-                "view-refresh-symbolic"), False, False, 0)
+            palette = load_noctalia_palette()
+            if palette:
+                status = (
+                    "Active palette loaded  ·  "
+                    f"Surface {palette['surface']}  ·  Primary {palette['primary']}  ·  "
+                    f"Text {palette['on_surface']}  ·  Outline {palette['outline_variant']}"
+                )
+                page.pack_start(self.card("Current Noctalia palette", status, "palette-symbolic"), False, False, 0)
+            else:
+                page.pack_start(self.card("Palette not synchronized yet",
+                    "Open HyprDesk from its Noctalia panel. The panel synchronizes the live Noctalia API colors before launching this window.",
+                    "view-refresh-symbolic"), False, False, 0)
             self.stack.add_named(page, "appearance")
 
         def build_preferences(self):

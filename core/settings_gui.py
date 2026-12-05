@@ -33,6 +33,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
         ("rules", "Window Rules", "applications-system-symbolic", "Per-application window behavior and matching rules"),
+        ("startup", "Startup Applications", "application-x-executable-symbolic", "Manage applications launched at login"),
         ("utilities", "Desktop Tools", "applications-utilities-symbolic", "Clipboard and screenshot utilities"),
         ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
@@ -101,6 +102,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "keybinds": "keyboard shortcuts hotkeys bindings visual editor",
                 "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
                 "rules": "window rules application class title regex floating workspace monitor opacity blur shadow rounding",
+                "startup": "startup autostart login launch application command enable disable",
                 "utilities": "clipboard screenshot capture",
                 "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
                 "preferences": "application behavior compact confirm",
@@ -174,6 +176,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.build_tool_page("rules", "Window Rules",
                 "Create per-application window behavior without editing Lua by hand.",
                 "rules", "Manage Window Rules", "Match windows by class, title or tag and apply layout, opacity, workspace and visual effects.")
+            self.build_tool_page("startup", "Startup Applications",
+                "Choose which applications start with your user session.",
+                "startup", "Manage Startup Apps", "Manage user and system autostart entries without editing system files.")
             self.build_tool_page("utilities", "Desktop Utilities",
                 "Useful Wayland tools without a resident background service.",
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
@@ -235,6 +240,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 ("Appearance & Effects", "Gaps, borders, blur and animations", "appearance", "preferences-desktop-theme"),
                 ("Hyprland Configuration", "Edit and safely apply Lua settings", "hyprland", "preferences-system-symbolic"),
                 ("Window Rules", "Per-application behavior", "rules", "applications-system-symbolic"),
+                ("Startup Applications", "Manage apps launched at login", "startup", "application-x-executable-symbolic"),
             ]
             for index, (title, detail, target, icon) in enumerate(quick):
                 button = Gtk.Button()
@@ -334,6 +340,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "rules":
                 from embedded_pages import create_window_rules_page
                 embedded = create_window_rules_page(Gtk, Gdk, GLib)
+            elif command == "startup":
+                from embedded_pages import create_startup_apps_page
+                embedded = create_startup_apps_page(Gtk, Gdk, GLib)
             else:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)

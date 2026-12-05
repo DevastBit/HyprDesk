@@ -45,9 +45,10 @@ assert '"hyprdesk", "settings"' in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau"
 ).read_text()
 shortcut_source = Path("modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau").read_text()
-assert 'noctalia.getColor("surface")' in shortcut_source
-assert '"hyprdesk", "theme", "sync", "--palette-json"' in shortcut_source
-assert "[[service]]" not in Path(
+assert 'require("./theme.luau")' in shortcut_source
+assert 'require("./theme.luau")' in dashboard_panel
+assert '"hyprdesk", "theme", "sync", "--palette-json"' in Path("modules/noctalia-dashboard/plugins/hyprdesk/theme.luau").read_text()
+assert "[[service]]" in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/plugin.toml"
 ).read_text()
 assert "noctalia msg plugins source add" in dashboard_installer
@@ -172,8 +173,8 @@ gtk_theme_source = Path("core/gtk_theme.py").read_text()
 assert "save_noctalia_palette" in gtk_theme_source
 assert "apply_noctalia_theme" in gtk_theme_source
 assert "noctalia-palette.json" in gtk_theme_source
-assert "noctalia.getColor(\"surface\")" in dashboard_panel
-assert '"hyprdesk", "theme", "sync", "--palette-json"' in dashboard_panel
+assert 'require("./theme.luau")' in dashboard_panel
+assert '"hyprdesk", "theme", "sync", "--palette-json"' in Path("modules/noctalia-dashboard/plugins/hyprdesk/theme.luau").read_text()
 for gui_path in (
     "core/settings_gui.py",
     "core/keybind_gui.py",
@@ -231,11 +232,13 @@ assert "switch slider" in theme_source
 assert "treeview header button" in theme_source
 assert "entry, searchentry, spinbutton, combobox" in theme_source
 assert "Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1" in theme_source
+theme_bridge = Path("modules/noctalia-dashboard/plugins/hyprdesk/theme.luau").read_text()
 for plugin_path in (
     "modules/noctalia-dashboard/plugins/hyprdesk/panel.luau",
     "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau",
 ):
     plugin_source = Path(plugin_path).read_text()
+    assert 'require("./theme.luau")' in plugin_source
     for role in (
         "surface", "on_surface", "on_surface_variant", "surface_container",
         "surface_container_low", "surface_container_high", "surface_container_highest",
@@ -245,7 +248,7 @@ for plugin_path in (
         "error", "on_error", "error_container", "on_error_container",
         "outline_variant", "shadow", "scrim", "hover", "on_hover",
     ):
-        assert f'noctalia.getColor("{role}")' in plugin_source, (plugin_path, role)
+        assert f'"{role}"' in theme_bridge, (plugin_path, role)
 assert dashboard_manifest["plugin_api"] >= 43
 print("Full Noctalia palette coverage checks passed.")
 

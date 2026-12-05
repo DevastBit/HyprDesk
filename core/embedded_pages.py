@@ -2752,7 +2752,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     continue
                 self.process_store.append((item["pid"], item["icon"], item["name"], item.get("cpu_percent", 0.0),
                     item["memory_bytes"]/1024**2, item["state"], item["cmdline"],
-                    item["read_bytes"]//1048576, item["write_bytes"]//1048576, item["fd_count"], item["start_ticks"]))
+                    item["read_bytes"]//1048576, item["write_bytes"]//1048576, item["fd_count"], item["ppid"]))
 
         def _rates(self, snapshot):
             now = time.monotonic()

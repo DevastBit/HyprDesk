@@ -43,10 +43,16 @@ The settings window opens centered on the primary monitor and sizes itself to th
 - Input controls for pointer sensitivity/acceleration, focus behavior, key repeat, touchpad options and workspace swipe gestures; the user's keyboard layouts and XKB switching options are preserved.
 - Per-device profiles for connected keyboards and pointing devices, including sensitivity, acceleration, natural scrolling, enable/disable and keybind handling. Profiles are validated against Hyprland's live device inventory and kept in a managed Lua block.
 - Display configuration for available resolutions and refresh rates, scale, position, rotation, VRR, 8/10-bit depth and color-management presets. Changes use a 15-second preview with Keep/Revert controls and automatic rollback if not confirmed.
-- Colors are sourced from Noctalia's runtime palette API and applied to every HyprDesk tool; HyprDesk does not change GTK desktop-theme or dark-mode preferences.
+- HyprDesk tools continue to follow Noctalia's live runtime palette. Theme Studio separately manages user-owned theme packages and can generate GTK 3/4 application stylesheets with backups; it does not overwrite Noctalia's shell configuration or claim to theme unsupported toolkits.
 - Every HyprDesk window and dialog opens as a floating, movable and resizable Hyprland window. Tiled mode is intentionally not configurable.
 
 The Noctalia Control Center shortcut named **HyprDesk** launches this unified window. Keybinds, window/workspace management and desktop utilities are real embedded pages in the same `Gtk.Stack`; the add/edit shortcut form is also embedded in the Keybinds page. Selecting a sidebar item never spawns a second tool window. `hyprdesk keybinds`, `hyprdesk windows` and `hyprdesk utilities` are deep-link aliases that open the same main window directly on the requested page. `hyprdesk settings --page input` and `--page hyprland` open the corresponding embedded pages. Preferences and schema-less module TOML configuration are also edited inside the main window.
+
+## Theme Studio
+
+Theme Studio is embedded in the unified settings window (`hyprdesk settings --page theme-studio`). The first implementation discovers bundled and user theme packages, exposes the macOS light/dark palettes in a visual color editor and JSON source editor, validates required color roles, and creates a user-owned copy before editing a bundled theme. Every edit is backed up under `$XDG_STATE_HOME/hyprdesk/theme-backups/`. Applying a palette writes generated stylesheets to `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css`; existing files are backed up first. GTK applications may need restarting to reload their styles.
+
+This is the first integration layer, not yet a universal system theme switcher: Qt, icon themes, cursor themes, fonts, terminal profiles, Hyprland decorations and Noctalia shell configuration are not modified by the GTK apply action. Those backends will be added as separately detected, reversible adapters rather than pretending one GTK stylesheet themes every application.
 
 ## Commands
 

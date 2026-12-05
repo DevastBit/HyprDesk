@@ -2866,9 +2866,9 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._app_groups = groups
 
         def _update_hardware(self, snapshot):
+            core_summary = ", ".join("{} {}%".format(x["core"], x.get("usage_percent", "—")) for x in snapshot["cpu"]["cores"])
             lines = ["CPU", f'  {snapshot["cpu"].get("model") or "Unknown CPU"}',
-                f'  {snapshot["cpu"].get("logical_cores")} logical cores · '
-                f'Per-core: {", ".join(f"{x["core"]} {x.get("usage_percent", "—")}%" for x in snapshot["cpu"]["cores"])} · '
+                f'  {snapshot["cpu"].get("logical_cores")} logical cores · Per-core: {core_summary} · '
                 f'Frequencies: {", ".join(str(x) for x in snapshot["cpu"].get("frequencies_mhz", [])) or "not exposed"} MHz',
                 "", "GPU"]
             for item in snapshot["gpu"]:

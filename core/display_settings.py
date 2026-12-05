@@ -19,27 +19,13 @@ def _quote(value: str) -> str:
 
 
 def _normal_mode(value: str) -> str:
-    return re.sub(r"Hz$", "", str(value).strip())
-
-
-def _validate(rule: dict[str, Any], require_connected: bool = True) -> dict[str, Any]:
-    if not isinstance(rule, dict):
-        raise ModuleError("Display rule must be an object.")
-    output = str(rule.get("output", "")).strip()
-    if not output or len(output) > 128 or any(ord(c) < 32 for c in output):
-        raise ModuleError("Select a valid monitor output.")
-    monitors = list_monitors() if require_connected else []
-    monitor = next((item for item in monitors if item["name"] == output), None)
-    if require_connected and monitor is None:
-        raise ModuleError("That monitor is no longer connected. Refresh the display list.")
-    mode = _normal_mode(str(rule.get("mode", "preferred")))
-    if mode not in {"preferred", "highres", "highrr", "maxwidth"}:
-        if not re.fullmatch(r"\d{3,5}x\d{3,5}@\d{1,3}(?:\.\d{1,3})?", mode):
-            raise ModuleError("Choose a listed monitor mode or a supported preset.")
-        if require_connected:
-            available = {_normal_mode(item) for item in monitor.get("available_modes", [])}
-            if mode not in available:
-                raise ModuleError("The selected mode is not in this monitor's available mode list.")
+    mode = re.sub(r"Hz$", "", str(value).strip())
+    if "@" in mode:
+        prefix, refresh = mode.rsplit("@", 1)
+        if re.fullmatch(r"\d+(?:\.\d+)?", refresh):
+            refresh = refresh.rstrip("0").rstrip(".")
+        return prefix + "@" + refresh
+    return mode
     position = str(rule.get("position", "auto")).strip()
     if position not in {"auto", "auto-right", "auto-left", "auto-up", "auto-down",
                         "auto-center-right", "auto-center-left", "auto-center-up", "auto-center-down"}:

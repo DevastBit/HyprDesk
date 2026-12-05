@@ -181,6 +181,7 @@ for gui_path in (
 ):
     gui_source = Path(gui_path).read_text()
     assert "apply_noctalia_theme(Gtk, Gdk)" in gui_source
+    assert "watch_noctalia_theme(Gtk, Gdk, GLib)" in gui_source
 
 
 window_policy = Path("core/window_policy.py").read_text()
@@ -260,3 +261,20 @@ for gui_path in (
     assert 'window-close-symbolic' in gui_source
     assert 'label="Close"' not in gui_source
 print("Window action and single close-control checks passed.")
+
+theme_bridge = Path("modules/noctalia-dashboard/plugins/hyprdesk/theme.luau").read_text()
+theme_service = Path("modules/noctalia-dashboard/plugins/hyprdesk/theme-service.luau").read_text()
+theme_manifest = tomllib.loads(Path("modules/noctalia-dashboard/plugins/hyprdesk/plugin.toml").read_text())
+assert any(entry["id"] == "theme-sync" for entry in theme_manifest["service"])
+assert 'require("./theme.luau")' in theme_service
+assert "noctalia.setUpdateInterval(2000)" in theme_service
+assert "theme.encode()" in theme_service
+assert "watch_noctalia_theme" in Path("core/gtk_theme.py").read_text()
+assert "GLib.timeout_add(interval_ms, refresh_if_changed)" in Path("core/gtk_theme.py").read_text()
+for role in (
+    "surface", "surface_container_low", "surface_container", "surface_container_high",
+    "surface_container_highest", "primary", "primary_container", "secondary_container",
+    "tertiary_container", "error_container", "outline_variant", "scrim", "hover",
+):
+    assert f'"{role}"' in theme_bridge
+print("Live Noctalia palette service and GTK theme watcher checks passed.")

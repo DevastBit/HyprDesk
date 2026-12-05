@@ -24,7 +24,7 @@ The manager requires Python 3.11+. The graphical tools use GTK 3 widgets, but ev
 
 ## Main settings window
 
-The settings window opens centered on the primary monitor and sizes itself to the available work area. Its left navigation list and the active page content have independent vertical scrolling; the page title and window controls remain visible while scrolling. The undecorated rounded window uses the current Noctalia-derived GTK palette.
+The settings window opens centered on the primary monitor and sizes itself to the available work area. Its left navigation list and the active page content have independent vertical scrolling; the page title and window controls remain visible while scrolling. The undecorated window follows a macOS System Settings-inspired layout: a grouped navigation sidebar, compact search field, rounded window frame, macOS-style close/minimize/zoom controls, and a spacious content pane. Typography prefers SF Pro when installed and falls back to Inter/Cantarell. Surfaces and accent colors continue to follow Noctalia's live palette.
 
 
 `hyprdesk settings` opens the unified HyprDesk control center. Its visual structure is inspired by macOS System Settings:

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -278,12 +277,18 @@ def main(root: Path) -> int:
 
         def build_tool_page(self, page_id, title, description, command, button_label, detail):
             page = self.page_box()
-            page.pack_start(self.card(title, description, "applications-system-symbolic"), False, False, 0)
-            page.pack_start(self.card("Included capabilities", detail, "view-list-symbolic"), False, False, 0)
-            button = Gtk.Button(label=button_label)
-            button.set_halign(Gtk.Align.START)
-            button.connect("clicked", self.launch_tool, command)
-            page.pack_start(button, False, False, 4)
+            if command == "keybinds":
+                from keybind_gui import create_page
+                embedded = create_page(Gtk, Gdk, GLib)
+            elif command == "windows":
+                from window_workspace_gui import create_page
+                embedded = create_page(Gtk, Gdk, GLib)
+            elif command == "utilities":
+                from desktop_utilities_gui import create_page
+                embedded = create_page(Gtk, Gdk, GLib)
+            else:
+                raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
+            page.pack_start(embedded, True, True, 0)
             self.stack.add_named(page, page_id)
 
         def build_appearance(self):
@@ -307,14 +312,46 @@ def main(root: Path) -> int:
 
         def build_preferences(self):
             page = self.page_box()
+            try:
+                settings = load_global_settings()
+            except ModuleError as error:
+                page.pack_start(self.card("Preferences unavailable", str(error)), False, False, 0)
+                self.stack.add_named(page, "preferences")
+                return
+
             page.pack_start(self.card("General preferences",
-                "Control compact layout, module confirmation prompts and restoration behavior when removing modules.",
+                "These settings are edited directly in HyprDesk. No secondary settings window is opened.",
                 "emblem-system-symbolic"), False, False, 0)
-            button = Gtk.Button(label="Open Preferences")
-            button.set_halign(Gtk.Align.START)
-            button.connect("clicked", self.open_preferences)
-            page.pack_start(button, False, False, 0)
+            self.compact_preference = Gtk.CheckButton(label="Compact settings layout")
+            self.compact_preference.set_active(settings["appearance"]["compact_mode"])
+            page.pack_start(self.compact_preference, False, False, 0)
+            self.confirm_preference = Gtk.CheckButton(label="Confirm module enable and disable actions")
+            self.confirm_preference.set_active(settings["behavior"]["confirm_module_changes"])
+            page.pack_start(self.confirm_preference, False, False, 0)
+            self.restore_preference = Gtk.CheckButton(label="Restore managed changes when removing modules")
+            self.restore_preference.set_active(settings["behavior"]["restore_previous_state_on_uninstall"])
+            page.pack_start(self.restore_preference, False, False, 0)
+            save = Gtk.Button(label="Save preferences")
+            save.set_halign(Gtk.Align.START)
+            save.connect("clicked", self.save_preferences)
+            page.pack_start(save, False, False, 8)
             self.stack.add_named(page, "preferences")
+
+        def save_preferences(self, _button):
+            try:
+                settings = load_global_settings()
+                settings["appearance"]["compact_mode"] = self.compact_preference.get_active()
+                settings["behavior"]["confirm_module_changes"] = self.confirm_preference.get_active()
+                settings["behavior"]["restore_previous_state_on_uninstall"] = self.restore_preference.get_active()
+                settings["window"]["startup_mode"] = "floating"
+                save_global_settings(settings)
+                if settings["appearance"]["compact_mode"]:
+                    self.root_box.get_style_context().add_class("hd-compact")
+                else:
+                    self.root_box.get_style_context().remove_class("hd-compact")
+                self.show_info("Preferences saved", "Your preferences have been saved.")
+            except ModuleError as error:
+                self.show_error("Could not save preferences", error)
 
         def update_overview(self):
             try:
@@ -352,12 +389,6 @@ def main(root: Path) -> int:
                     self.nav.select_row(match)
             elif selected and not selected.get_visible():
                 self.nav.select_row(self.nav_rows["overview"])
-
-        def launch_tool(self, _button, command):
-            try:
-                subprocess.Popen(["hyprdesk", command], start_new_session=True)
-            except OSError as error:
-                self.show_error("Could not launch " + command, error)
 
         def toggle_module(self, widget, _property, module_id):
             if getattr(self, "_reverting_module_switch", False):

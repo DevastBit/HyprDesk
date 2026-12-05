@@ -1195,3 +1195,104 @@ def create_hyprland_config_page(Gtk, Gdk, GLib):
                 self.set_status(str(error), True)
 
     return HyprlandConfigPage()
+
+def create_hyprland_controls_page(Gtk, Gdk, GLib):
+    from hyprland_controls import get_settings, save_settings
+
+    class HyprlandControlsPage(Gtk.Box):
+        def __init__(self):
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.set_border_width(12)
+            self.controls = {}
+
+            heading = Gtk.Label(label="Hyprland layout and effects")
+            heading.set_xalign(0)
+            heading.get_style_context().add_class("hd-section")
+            self.pack_start(heading, False, False, 0)
+            intro = Gtk.Label(
+                label="These controls change Hyprland itself. Values are written to a clearly marked HyprDesk block in hyprland.conf; the original file is backed up and automatically restored if validation fails."
+            )
+            intro.set_xalign(0)
+            intro.set_line_wrap(True)
+            intro.get_style_context().add_class("hd-muted")
+            self.pack_start(intro, False, False, 0)
+
+            grid = Gtk.Grid()
+            grid.set_column_spacing(18)
+            grid.set_row_spacing(12)
+            grid.set_hexpand(True)
+            fields = (
+                ("general.gaps_in", "Inner gaps", 0, 100, 1, 0),
+                ("general.gaps_out", "Outer gaps", 0, 100, 1, 0),
+                ("general.border_size", "Border size", 0, 20, 1, 0),
+                ("decoration.rounding", "Corner radius", 0, 100, 1, 0),
+                ("decoration.active_opacity", "Active window opacity", 0, 1, 0.01, 2),
+                ("decoration.inactive_opacity", "Inactive window opacity", 0, 1, 0.01, 2),
+            )
+            for index, (key, label_text, lower, upper, step, digits) in enumerate(fields):
+                label = Gtk.Label(label=label_text)
+                label.set_xalign(0)
+                adjustment = Gtk.Adjustment(
+                    value=0, lower=lower, upper=upper,
+                    step_increment=step, page_increment=step * 5,
+                )
+                control = Gtk.SpinButton(adjustment=adjustment, climb_rate=step, digits=digits)
+                control.set_numeric(True)
+                control.set_hexpand(False)
+                self.controls[key] = control
+                row = index // 2
+                column = (index % 2) * 2
+                grid.attach(label, column, row, 1, 1)
+                grid.attach(control, column + 1, row, 1, 1)
+
+            self.blur = Gtk.CheckButton(label="Enable window background blur")
+            self.animations = Gtk.CheckButton(label="Enable Hyprland animations")
+            self.controls["decoration.blur.enabled"] = self.blur
+            self.controls["animations.enabled"] = self.animations
+            grid.attach(self.blur, 0, 3, 2, 1)
+            grid.attach(self.animations, 2, 3, 2, 1)
+
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(grid)
+            self.pack_start(scroll, True, True, 0)
+
+            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.status = Gtk.Label(label="Loading current Hyprland values…")
+            self.status.set_xalign(0)
+            self.status.set_line_wrap(True)
+            footer.pack_start(self.status, True, True, 0)
+            refresh = Gtk.Button(label="Refresh")
+            refresh.connect("clicked", lambda *_: self.refresh())
+            apply_button = Gtk.Button(label="Save, backup & apply")
+            apply_button.get_style_context().add_class("suggested-action")
+            apply_button.connect("clicked", lambda *_: self.apply())
+            footer.pack_end(apply_button, False, False, 0)
+            footer.pack_end(refresh, False, False, 0)
+            self.pack_start(footer, False, False, 0)
+            self.refresh()
+
+        def refresh(self):
+            try:
+                values = get_settings()
+                for key, control in self.controls.items():
+                    value = values[key]
+                    if isinstance(control, Gtk.CheckButton):
+                        control.set_active(bool(value))
+                    else:
+                        control.set_value(float(value))
+                self.status.set_text("Current values loaded from the running Hyprland session.")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+        def apply(self):
+            values = {}
+            for key, control in self.controls.items():
+                values[key] = control.get_active() if isinstance(control, Gtk.CheckButton) else control.get_value()
+            try:
+                backup = save_settings(values)
+                self.status.set_text(f"Hyprland appearance settings saved and applied. Backup: {backup}")
+            except ModuleError as error:
+                self.status.set_text(str(error))
+
+    return HyprlandControlsPage()

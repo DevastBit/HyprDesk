@@ -37,10 +37,10 @@ module_manifest = tomllib.loads(Path("modules/noctalia-dashboard/module.toml").r
 
 assert dashboard_manifest["plugin_api"] == 56
 assert any(entry["id"] == "dashboard" for entry in dashboard_manifest["panel"])
-assert any(entry["id"] == "dashboard" for entry in dashboard_manifest["shortcut"])
+assert any(entry["id"] == "control-center" for entry in dashboard_manifest["shortcut"])
 assert "noctalia.runAsync" in dashboard_panel
 assert '"hyprdesk", "module", "list", "--json"' in dashboard_panel
-assert "noctalia.togglePanel" in Path(
+assert '"hyprdesk", "settings"' in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau"
 ).read_text()
 assert "[[service]]" not in Path(

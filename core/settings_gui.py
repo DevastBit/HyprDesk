@@ -34,6 +34,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
         ("rules", "Window Rules", "applications-system-symbolic", "Per-application window behavior and matching rules"),
         ("startup", "Startup Applications", "application-x-executable-symbolic", "Manage applications launched at login"),
+        ("services", "User Services", "preferences-system-services-symbolic", "Manage systemd services in your user session"),
         ("utilities", "Desktop Tools", "applications-utilities-symbolic", "Clipboard and screenshot utilities"),
         ("appearance", "Appearance & Effects", "preferences-desktop-theme", "Noctalia palette, Hyprland layout and visual effects"),
         ("preferences", "Preferences", "emblem-system-symbolic", "Application behavior and preferences"),
@@ -103,6 +104,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 "windows": "window workspace monitor display layout focus float maximize minimize restore snap",
                 "rules": "window rules application class title regex floating workspace monitor opacity blur shadow rounding",
                 "startup": "startup autostart login launch application command enable disable",
+                "services": "systemd user service start stop restart enable disable journal logs",
                 "utilities": "clipboard screenshot capture",
                 "appearance": "theme palette color gaps spacing border opacity rounding blur animations effects",
                 "preferences": "application behavior compact confirm",
@@ -179,6 +181,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.build_tool_page("startup", "Startup Applications",
                 "Choose which applications start with your user session.",
                 "startup", "Manage Startup Apps", "Manage user and system autostart entries without editing system files.")
+            self.build_tool_page("services", "User Services",
+                "Inspect and control systemd services belonging to your user session.",
+                "services", "Manage User Services", "Start, stop, restart, enable, disable and inspect logs without touching system services.")
             self.build_tool_page("utilities", "Desktop Utilities",
                 "Useful Wayland tools without a resident background service.",
                 "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")

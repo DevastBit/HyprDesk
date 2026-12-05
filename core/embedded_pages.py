@@ -2660,9 +2660,14 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             tree = Gtk.TreeView(model=store)
             tree.set_headers_visible(True)
             for label, index, width in columns:
-                if icon_column and index == 1:
-                    renderer = Gtk.CellRendererPixbuf()
-                    column = Gtk.TreeViewColumn(label, renderer, icon_name=1)
+                if icon_column and index == 2:
+                    column = Gtk.TreeViewColumn(label)
+                    icon_renderer = Gtk.CellRendererPixbuf()
+                    column.pack_start(icon_renderer, False)
+                    column.add_attribute(icon_renderer, "icon-name", 1)
+                    renderer = Gtk.CellRendererText()
+                    column.pack_start(renderer, True)
+                    column.add_attribute(renderer, "text", index)
                 else:
                     renderer = Gtk.CellRendererText()
                     column = Gtk.TreeViewColumn(label, renderer, text=index)

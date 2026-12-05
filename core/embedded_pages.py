@@ -24,7 +24,10 @@ def create_keybind_page(Gtk, Gdk, GLib):
             self.rows = []
 
             outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-            self.pack_start(outer, True, True, 0)
+            self.view_stack = Gtk.Stack()
+            self.view_stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+            self.pack_start(self.view_stack, True, True, 0)
+            self.view_stack.add_named(outer, "list")
             header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
             add_button = Gtk.Button(label="Add shortcut")
             add_button.connect("clicked", self.add_dialog)
@@ -155,18 +158,8 @@ def create_keybind_page(Gtk, Gdk, GLib):
                 self.show_editor(item)
 
         def show_editor(self, item):
-            dialog = Gtk.Dialog(
-                title="Edit shortcut" if item else "Add shortcut",
-                transient_for=self.get_toplevel(), flags=Gtk.DialogFlags.MODAL,
-            )
-            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-            dialog.add_button("Save changes", Gtk.ResponseType.OK)
-            dialog.set_default_size(680, 720)
-            dialog.set_resizable(True)
-            area = dialog.get_content_area()
-            area.set_border_width(16)
-            area.set_spacing(8)
-
+            editor_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            editor_page.set_border_width(12)
             fields = {}
             defaults = {
                 "id": ("Internal ID", "my-shortcut"),
@@ -192,12 +185,17 @@ def create_keybind_page(Gtk, Gdk, GLib):
                 initial["dispatcher"] = "custom"
                 initial["lua_expression"] = item.get("lua_expression", item.get("source_expression", ""))
 
+            heading = Gtk.Label(label="Edit shortcut" if item else "Add shortcut")
+            heading.set_xalign(0)
+            heading.get_style_context().add_class("hd-section")
+            editor_page.pack_start(heading, False, False, 0)
+
             scroller = Gtk.ScrolledWindow()
             scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             body.set_border_width(4)
             scroller.add(body)
-            area.pack_start(scroller, True, True, 0)
+            editor_page.pack_start(scroller, True, True, 0)
 
             for key, (label_text, placeholder) in defaults.items():
                 label = Gtk.Label(label=label_text)
@@ -350,50 +348,70 @@ def create_keybind_page(Gtk, Gdk, GLib):
                 warning.set_line_wrap(True)
                 body.pack_start(warning, False, False, 0)
 
-            dialog.show_all()
-            if dialog.run() == Gtk.ResponseType.OK:
-                values = {key: widget.get_text() for key, widget in fields.items()}
-                start, end = description_buffer.get_bounds()
-                values["description"] = description_buffer.get_text(start, end, True)
-                start, end = lua_buffer.get_bounds()
-                values["lua_expression"] = lua_buffer.get_text(start, end, True).strip()
-                values["flags"] = {
-                    name: check.get_active() for name, check in flag_checks.items()
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            cancel = Gtk.Button(label="Back to shortcuts")
+            cancel.connect("clicked", lambda *_: self.view_stack.set_visible_child_name("list"))
+            save = Gtk.Button(label="Save shortcut")
+            save.get_style_context().add_class("suggested-action")
+            save.connect(
+                "clicked", self.save_editor, item, fields, description_buffer,
+                lua_buffer, flag_checks, device_entry, device_inclusive,
+            )
+            actions.pack_end(save, False, False, 0)
+            actions.pack_start(cancel, False, False, 0)
+            editor_page.pack_start(actions, False, False, 0)
+
+            existing = self.view_stack.get_child_by_name("editor")
+            if existing is not None:
+                self.view_stack.remove(existing)
+            self.view_stack.add_named(editor_page, "editor")
+            self.view_stack.set_visible_child_name("editor")
+            self.show_all()
+
+        def save_editor(
+            self, _button, item, fields, description_buffer, lua_buffer,
+            flag_checks, device_entry, device_inclusive,
+        ):
+            values = {key: widget.get_text() for key, widget in fields.items()}
+            start, end = description_buffer.get_bounds()
+            values["description"] = description_buffer.get_text(start, end, True)
+            start, end = lua_buffer.get_bounds()
+            values["lua_expression"] = lua_buffer.get_text(start, end, True).strip()
+            values["flags"] = {
+                name: check.get_active() for name, check in flag_checks.items()
+            }
+            device_names = [name.strip() for name in device_entry.get_text().split(",") if name.strip()]
+            if device_names:
+                values["flags"]["device"] = {
+                    "inclusive": device_inclusive.get_active(),
+                    "list": device_names,
                 }
-                device_names = [name.strip() for name in device_entry.get_text().split(",") if name.strip()]
-                if device_names:
-                    values["flags"]["device"] = {
-                        "inclusive": device_inclusive.get_active(),
-                        "list": device_names,
-                    }
-                values["action_kind"] = "lua" if values["lua_expression"] else (
-                    "command" if values["dispatcher"] in ("exec", "exec_cmd", "execr", "exec_raw")
-                    else "dispatcher"
+            values["action_kind"] = "lua" if values["lua_expression"] else (
+                "command" if values["dispatcher"] in ("exec", "exec_cmd", "execr", "exec_raw")
+                else "dispatcher"
+            )
+            try:
+                if item and item.get("managed"):
+                    allow_conflict = item["key"] != values["key"]
+                    if allow_conflict and not self.confirm_override():
+                        return
+                    update_keybind(item["id"], values, allow_conflict=allow_conflict)
+                elif item:
+                    values["source_submap"] = item.get("submap", "")
+                    if not self.confirm_override():
+                        return
+                    values["replaces_key"] = item["key"]
+                    add_keybind(values, allow_conflict=True)
+                else:
+                    add_keybind(values)
+                self.status.set_text(
+                    "Shortcut saved and applied." if integration_installed()
+                    else "Shortcut saved. Enable the Visual Keybind Manager module to apply it."
                 )
-                try:
-                    if item and item.get("managed"):
-                        allow_conflict = item["key"] != values["key"]
-                        if allow_conflict and not self.confirm_override():
-                            dialog.destroy()
-                            return
-                        update_keybind(item["id"], values, allow_conflict=allow_conflict)
-                    elif item:
-                        values["source_submap"] = item.get("submap", "")
-                        if not self.confirm_override():
-                            dialog.destroy()
-                            return
-                        values["replaces_key"] = item["key"]
-                        add_keybind(values, allow_conflict=True)
-                    else:
-                        add_keybind(values)
-                    self.status.set_text(
-                        "Shortcut saved and applied." if integration_installed()
-                        else "Shortcut saved. Enable the Visual Keybind Manager module to apply it."
-                    )
-                    self.refresh()
-                except (ModuleError, ValueError) as error:
-                    self.show_error("Could not save shortcut", error)
-            dialog.destroy()
+                self.refresh()
+                self.view_stack.set_visible_child_name("list")
+            except (ModuleError, ValueError) as error:
+                self.show_error("Could not save shortcut", error)
 
         def capture_shortcut(self, _button, target):
             from gi.repository import Gdk

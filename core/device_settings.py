@@ -21,13 +21,14 @@ def _quote(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def _validate(name: str, values: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+def _validate(name: str, values: dict[str, Any], require_connected: bool = True) -> tuple[str, dict[str, Any]]:
     name = str(name or "").strip()
     if not name or len(name) > 256 or any(ord(c) < 32 for c in name):
         raise ModuleError("Select a valid connected input device.")
-    known = {item["name"] for item in list_input_devices()}
-    if name not in known:
-        raise ModuleError("That device is no longer connected. Refresh the input device list.")
+    if require_connected:
+        known = {item["name"] for item in list_input_devices()}
+        if name not in known:
+            raise ModuleError("That device is no longer connected. Refresh the input device list.")
     if not isinstance(values, dict) or not values:
         raise ModuleError("No per-device settings were supplied.")
     clean = {}
@@ -75,7 +76,7 @@ def _read(config: str) -> dict[str, dict[str, Any]]:
         if line.startswith("-- HYPRDESK_DEVICE "):
             try:
                 item = json.loads(line[len("-- HYPRDESK_DEVICE "):])
-                name, values = _validate(item["name"], item["values"])
+                name, values = _validate(item["name"], item["values"], require_connected=False)
                 result[name] = values
             except (KeyError, TypeError, json.JSONDecodeError) as error:
                 raise ModuleError("A saved per-device settings record is malformed.") from error

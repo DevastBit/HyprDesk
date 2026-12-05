@@ -27,7 +27,8 @@ def main(root: Path, initial_page: str = "overview") -> int:
 
     pages = [
         ("overview", "Overview", "view-grid-symbolic", "Your desktop at a glance"),
-        ("hyprland", "Hyprland", "preferences-system-symbolic", "Edit, validate, back up and apply Hyprland configuration"),
+        ("hyprland", "Hyprland", "preferences-system-symbolic", "Edit, validate, back up and apply Hyprland Lua configuration"),
+        ("input", "Input", "input-mouse-symbolic", "Keyboard repeat, pointer and touchpad settings"),
         ("modules", "Modules", "view-list-symbolic", "Install, enable and configure HyprDesk modules"),
         ("keybinds", "Keybinds", "preferences-desktop-keyboard-shortcuts", "Visual Hyprland shortcut editor"),
         ("windows", "Windows & Workspaces", "view-fullscreen-symbolic", "Manage windows, workspaces and layouts"),
@@ -146,6 +147,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
 
             self.build_overview()
             self.build_hyprland_config()
+            self.build_tool_page("input", "Input Devices",
+                "Configure keyboard repeat, pointer behavior and touchpad settings without changing your keyboard layouts.",
+                "input", "Open Input Settings", "Your XKB layout and layout-switching options are preserved.")
             self.build_modules()
             self.build_tool_page("keybinds", "Visual Keybind Manager",
                 "Inspect, add, edit and safely override Hyprland shortcuts.",
@@ -303,6 +307,9 @@ def main(root: Path, initial_page: str = "overview") -> int:
             elif command == "diagnostics":
                 from embedded_pages import create_diagnostics_page
                 embedded = create_diagnostics_page(Gtk, Gdk, GLib)
+            elif command == "input":
+                from embedded_pages import create_hyprland_input_page
+                embedded = create_hyprland_input_page(Gtk, Gdk, GLib)
             else:
                 raise RuntimeError(f"Unknown embedded HyprDesk page: {command}")
             page.pack_start(embedded, True, True, 0)

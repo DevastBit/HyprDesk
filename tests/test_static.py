@@ -43,6 +43,8 @@ assert any(entry["id"] == "control-center" for entry in dashboard_manifest["shor
 assert "noctalia.runAsync" in dashboard_panel
 monitor_widget = Path("modules/noctalia-dashboard/plugins/hyprdesk/monitor-widget.luau").read_text()
 assert "desktopWidget.render" in monitor_widget
+assert "desktopWidget.setWantsSecondTicks(true)" in monitor_widget
+assert "noctalia.setUpdateInterval" not in monitor_widget
 assert '"hyprdesk", "monitor", "--json"' in monitor_widget
 assert "history.gpuHotspot" in monitor_widget
 assert "history.cpuTemp" in monitor_widget

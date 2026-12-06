@@ -222,7 +222,7 @@ assert '"hd-close"' in settings_source
 assert "close_control.connect(\"clicked\"" in settings_source
 policy_source = Path("core/window_policy.py").read_text()
 assert "window.set_decorated(False)" in policy_source
-assert 'if title != "HyprDesk":' in policy_source
+assert 'if title != "HyprDesk" or address in configured:' in policy_source
 assert 'hl.dsp.window.resize({' in policy_source
 assert 'hl.dsp.window.move({' in policy_source
 assert "GLib.timeout_add(120, apply_once)" in policy_source

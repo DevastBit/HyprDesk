@@ -138,6 +138,11 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertEqual(second.count("HYPRDESK THEME BEGIN"), 1)
         self.assertIn("rgb(007AFF)", second)
 
+    def test_noctalia_runtime_reports_staged_state_without_cli(self):
+        with patch.object(theme_studio.shutil, "which", return_value=None):
+            message = theme_studio._apply_noctalia_runtime("dark")
+        self.assertIn("staged", message)
+
     def test_create_theme_creates_independent_user_package(self):
         theme_id = theme_studio.create_theme("Ocean Blue")
         self.assertEqual(theme_id, "ocean-blue")

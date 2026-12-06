@@ -4641,7 +4641,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 self.status.set_text(
                     "Applied to this HyprDesk window, GTK 3/4, Qt palette files, Hyprland and Noctalia. "
                     + result.get("hyprland", "") + " " + result.get("qt_note", "") + " "
-                    + result.get("restart_note", "")
+                    + result.get("restart_note", "") + " " + result.get("noctalia", "")
                 )
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Apply failed: {error}")

@@ -780,3 +780,9 @@ assert "def _check_alerts(self, snapshot)" in embedded_pages
 assert "load_alert_config" in embedded_pages and "save_alert_config" in embedded_pages
 assert "monitor-alerts.json" in monitor_backend
 print("Configurable Activity Center resource alerts checks passed.")
+
+
+assert "def _apply_noctalia_runtime(mode: str)" in theme_backend
+assert "color-scheme-set" in theme_backend and "theme-mode-set" in theme_backend
+assert "result.get(\"noctalia\", \"\")" in embedded_pages_source
+print("Noctalia live theme activation IPC checks passed.")

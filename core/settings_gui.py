@@ -225,57 +225,31 @@ def main(root: Path, initial_page: str = "overview") -> int:
             self.page_scroll.add(self.stack)
             content.pack_start(self.page_scroll, True, True, 0)
 
+            # Build only the initial page. Other pages are constructed on first use.
             self.build_overview()
-            self.build_hyprland_config()
-            self.build_tool_page("displays", "Display Settings",
-                "Configure connected displays with a reversible preview.",
-                "displays", "Manage Displays", "Resolution, refresh rate, scale, position, rotation, VRR, bit depth and color management.")
-            self.build_tool_page("input", "Input Devices",
-                "Configure keyboard repeat, pointer behavior and touchpad settings without changing your keyboard layouts.",
-                "input", "Open Input Settings", "Your XKB layout and layout-switching options are preserved.")
-            self.build_tool_page("device-profiles", "Device Profiles",
-                "Configure separate settings for individual connected keyboards and pointing devices.",
-                "device-profiles", "Manage Device Profiles", "Per-device sensitivity, acceleration, natural scrolling, enabled state and keybind handling.")
-            self.build_modules()
-            self.build_switcher()
-            self.build_tool_page("power", "Power & Session",
-                "Manage power profiles, the user idle service, screen lock and suspend actions.",
-                "power", "Manage Power & Session", "Battery state and available power controls are detected at runtime.")
-            self.build_tool_page("audio-network", "Audio & Network",
-                "Control the default audio output, Wi-Fi radio and Bluetooth adapter from this window.",
-                "audio-network", "Manage Audio & Network", "Uses installed PipeWire, NetworkManager and BlueZ command-line interfaces." )
-            self.build_tool_page("keybinds", "Visual Keybind Manager",
-                "Inspect, add, edit and safely override Hyprland shortcuts.",
-                "keybinds", "Open Keybind Manager", "The editor shows live Hyprland bindings and keeps managed changes reversible.")
-            self.build_tool_page("windows", "Window & Workspace Manager",
-                "Control windows, workspaces and runtime layouts from one place.",
-                "windows", "Open Window Manager", "Includes focus, move, float, maximize, pin, minimize/restore and workspace tools.")
-            self.build_tool_page("rules", "Window Rules",
-                "Create per-application window behavior without editing Lua by hand.",
-                "rules", "Manage Window Rules", "Match windows by class, title or tag and apply layout, opacity, workspace and visual effects.")
-            self.build_tool_page("workspace-rules", "Workspace Rules",
-                "Assign workspaces to monitors and customize per-workspace behavior.",
-                "workspace-rules", "Manage Workspace Rules", "Set monitor, default/persistent behavior, layout, gaps, borders, shadows and rounding.")
-            self.build_tool_page("startup", "Startup Applications",
-                "Choose which applications start with your user session.",
-                "startup", "Manage Startup Apps", "Manage user and system autostart entries without editing system files.")
-            self.build_tool_page("services", "User Services",
-                "Inspect and control systemd services belonging to your user session.",
-                "services", "Manage User Services", "Start, stop, restart, enable, disable and inspect logs without touching system services.")
-            self.build_tool_page("utilities", "Desktop Utilities",
-                "Useful Wayland tools without a resident background service.",
-                "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand.")
-            self.build_tool_page("theme-studio", "Theme Studio",
-                "Manage system theme packages and edit their palettes visually or as code.",
-                "theme-studio", "Open Theme Studio", "macOS palette editor, safe user copies, backups and GTK 3/4 application.")
-            self.build_appearance()
-            self.build_preferences()
-            self.build_tool_page("system-monitor", "Activity Center",
-                "Explore live performance, applications and hardware telemetry.",
-                "system-monitor", "Open Activity Center", "CPU, memory, GPU, disk, network, sensors, application icons and process inspection.")
-            self.build_tool_page("diagnostics", "System Diagnostics",
-                "Inspect Hyprland status, configuration errors, displays and workspaces.",
-                "diagnostics", "Refresh diagnostics", "On-demand read-only system report with copy-to-clipboard support.")
+            self._built_pages = {"overview"}
+            self._page_builders = {
+                "hyprland": lambda: self.build_hyprland_config(),
+                "displays": lambda: self.build_tool_page("displays", "Display Settings", "Configure connected displays with a reversible preview.", "displays", "Manage Displays", "Resolution, refresh rate, scale, position, rotation, VRR, bit depth and color management."),
+                "input": lambda: self.build_tool_page("input", "Input Devices", "Configure keyboard repeat, pointer behavior and touchpad settings without changing your keyboard layouts.", "input", "Open Input Settings", "Your XKB layout and layout-switching options are preserved."),
+                "device-profiles": lambda: self.build_tool_page("device-profiles", "Device Profiles", "Configure separate settings for individual connected keyboards and pointing devices.", "device-profiles", "Manage Device Profiles", "Per-device sensitivity, acceleration, natural scrolling, enabled state and keybind handling."),
+                "modules": lambda: self.build_modules(),
+                "switcher": lambda: self.build_switcher(),
+                "power": lambda: self.build_tool_page("power", "Power & Session", "Manage power profiles, the user idle service, screen lock and suspend actions.", "power", "Manage Power & Session", "Battery state and available power controls are detected at runtime."),
+                "audio-network": lambda: self.build_tool_page("audio-network", "Audio & Network", "Control the default audio output, Wi-Fi radio and Bluetooth adapter from this window.", "audio-network", "Manage Audio & Network", "Uses installed PipeWire, NetworkManager and BlueZ command-line interfaces."),
+                "keybinds": lambda: self.build_tool_page("keybinds", "Visual Keybind Manager", "Inspect, add, edit and safely override Hyprland shortcuts.", "keybinds", "Open Keybind Manager", "The editor shows live Hyprland bindings and keeps managed changes reversible."),
+                "windows": lambda: self.build_tool_page("windows", "Window & Workspace Manager", "Control windows, workspaces and runtime layouts from one place.", "windows", "Open Window Manager", "Includes focus, move, float, maximize, pin, minimize/restore and workspace tools."),
+                "rules": lambda: self.build_tool_page("rules", "Window Rules", "Create per-application window behavior without editing Lua by hand.", "rules", "Manage Window Rules", "Match windows by class, title or tag and apply layout, opacity, workspace and visual effects."),
+                "workspace-rules": lambda: self.build_tool_page("workspace-rules", "Workspace Rules", "Assign workspaces to monitors and customize per-workspace behavior.", "workspace-rules", "Manage Workspace Rules", "Set monitor, default/persistent behavior, layout, gaps, borders, shadows and rounding."),
+                "startup": lambda: self.build_tool_page("startup", "Startup Applications", "Choose which applications start with your user session.", "startup", "Manage Startup Apps", "Manage user and system autostart entries without editing system files."),
+                "services": lambda: self.build_tool_page("services", "User Services", "Inspect and control systemd services belonging to your user session.", "services", "Manage User Services", "Start, stop, restart, enable, disable and inspect logs without touching system services."),
+                "utilities": lambda: self.build_tool_page("utilities", "Desktop Utilities", "Useful Wayland tools without a resident background service.", "utilities", "Open Desktop Tools", "Clipboard operations and full-screen or region screenshots are available on demand."),
+                "theme-studio": lambda: self.build_tool_page("theme-studio", "Theme Studio", "Manage system theme packages and edit their palettes visually or as code.", "theme-studio", "Open Theme Studio", "macOS palette editor, safe user copies, backups and GTK 3/4 application."),
+                "appearance": lambda: self.build_appearance(),
+                "preferences": lambda: self.build_preferences(),
+                "system-monitor": lambda: self.build_tool_page("system-monitor", "Activity Center", "Explore live performance, applications and hardware telemetry.", "system-monitor", "Open Activity Center", "CPU, memory, GPU, disk, network, sensors, application icons and process inspection."),
+                "diagnostics": lambda: self.build_tool_page("diagnostics", "System Diagnostics", "Inspect Hyprland status, configuration errors, displays and workspaces.", "diagnostics", "Refresh diagnostics", "On-demand read-only system report with copy-to-clipboard support."),
+            }
 
             self.nav.select_row(self.nav_rows.get(initial_page, self.nav_rows["overview"]))
             self.show_all()
@@ -348,7 +322,7 @@ def main(root: Path, initial_page: str = "overview") -> int:
                 grid.attach(button, index % 2, index // 2, 1, 1)
             page.pack_start(grid, False, False, 0)
             self.stack.add_named(page, "overview")
-            self.update_overview()
+            GLib.idle_add(self.update_overview)
 
         def build_hyprland_config(self):
             page = self.page_box()
@@ -662,10 +636,20 @@ def main(root: Path, initial_page: str = "overview") -> int:
         def select_page(self, page_id):
             self.nav.select_row(self.nav_rows[page_id])
 
+        def _ensure_page(self, page_id):
+            if page_id in self._built_pages:
+                return
+            builder = self._page_builders.get(page_id)
+            if builder is None:
+                return
+            builder()
+            self._built_pages.add(page_id)
+
         def on_navigation(self, _list, row):
             if row is None:
                 return
             page_id = row.get_name()
+            self._ensure_page(page_id)
             self.stack.set_visible_child_name(page_id)
             label = next((entry[1] for entry in pages if entry[0] == page_id), "HyprDesk")
             description = next((entry[3] for entry in pages if entry[0] == page_id), "")

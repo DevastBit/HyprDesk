@@ -2570,10 +2570,6 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._build_hardware(Gtk)
             self._build_thermals(Gtk)
 
-            self.status = Gtk.Label(label="Live sampling every 2 seconds · user-owned processes only")
-            self.status.set_xalign(0)
-            self.status.get_style_context().add_class("hd-muted")
-            self.pack_start(self.status, False, False, 0)
             self.refresh()
             self.timer_id = GLib.timeout_add_seconds(2, self.refresh)
 
@@ -2688,6 +2684,10 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.app_detail.set_line_wrap(True)
             self.app_detail.set_selectable(True)
             page.pack_start(self.app_detail, False, False, 0)
+            self.status = Gtk.Label(label="Live sampling every 2 seconds · user-owned processes only")
+            self.status.set_xalign(0)
+            self.status.get_style_context().add_class("hd-muted")
+            page.pack_start(self.status, False, False, 0)
 
         def _build_services(self, Gtk):
             page = self._tab("Services")

@@ -626,3 +626,22 @@ for feature in (
 ):
     assert feature in monitor_source, feature
 print("Theme package installation and advanced Activity Center dashboard checks passed.")
+
+
+# Bundled selectable themes must be shipped as complete, independently named
+# palette packages, not merely generated from the macOS base on demand.
+import json
+for theme_id, palette_name in (
+    ("macos", "macOS.json"), ("sonoma", "Sonoma.json"),
+    ("graphite", "Graphite.json"), ("midnight", "Midnight.json"),
+    ("aurora", "Aurora.json"),
+):
+    theme_root = Path("theme") / theme_id
+    assert (theme_root / "theme.json").is_file(), theme_id
+    palette = json.loads((theme_root / "palettes" / palette_name).read_text())
+    assert all(role in palette["dark"] and role in palette["light"] for role in (
+        "primary", "on_primary", "surface", "on_surface", "surface_container",
+        "on_surface_variant", "secondary", "on_secondary", "tertiary", "on_tertiary",
+        "error", "on_error", "outline_variant", "hover", "on_hover",
+    )), theme_id
+print("Five complete built-in Theme Studio presets validated.")

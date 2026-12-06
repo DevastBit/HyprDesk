@@ -32,13 +32,16 @@ def _dispatch_lua(expression: str) -> None:
 
 
 def install_floating_policy(Gtk, GLib) -> None:
-    """Float HyprDesk windows and size/center the main control center per monitor."""
+    """Float HyprDesk windows, then size and center the main control center."""
     watched: set[int] = set()
     configured: set[str] = set()
-    attempts_by_address: dict[str, int] = {}
 
     def apply_policy(_window=None, _event=None):
+        retry_state = {"count": 0}
+
         def apply_once():
+            retry_state["count"] += 1
+            needs_retry = False
             try:
                 clients = _hyprctl_json("clients")
                 monitors = _hyprctl_json("monitors")
@@ -50,6 +53,8 @@ def install_floating_policy(Gtk, GLib) -> None:
                     and client.get("pid") == os.getpid()
                     and client.get("address")
                 ]
+                if not own_clients:
+                    needs_retry = True
                 monitor_by_id = {
                     monitor.get("id"): monitor for monitor in monitors
                     if isinstance(monitor, dict)
@@ -62,22 +67,20 @@ def install_floating_policy(Gtk, GLib) -> None:
                             f'window = "address:{address}", action = "set" '
                             "})"
                         )
+                        # Hyprland dispatch is asynchronous. Re-read client state
+                        # before applying geometry; never assume float succeeded.
+                        needs_retry = True
                         continue
-                    # Other GTK toplevels (if a tool creates one) must not
-                    # inherit the main control-center dimensions.
+
                     title = str(client.get("title") or client.get("initialTitle") or "")
-                    if title != "HyprDesk":
+                    if title != "HyprDesk" or address in configured:
                         continue
-                    if address in configured:
-                        continue
-                    attempts = attempts_by_address.get(address, 0) + 1
-                    attempts_by_address[address] = attempts
+
                     monitor = monitor_by_id.get(client.get("monitor"))
                     if monitor is None and monitors:
                         monitor = next((item for item in monitors if isinstance(item, dict)), None)
                     if not monitor:
-                        if attempts < 20:
-                            GLib.timeout_add(100, apply_once)
+                        needs_retry = True
                         continue
 
                     scale = float(monitor.get("scale") or 1.0)
@@ -86,8 +89,7 @@ def install_floating_policy(Gtk, GLib) -> None:
                     monitor_width = int(float(monitor.get("width") or 0) / scale)
                     monitor_height = int(float(monitor.get("height") or 0) / scale)
                     if monitor_width < 1 or monitor_height < 1:
-                        if attempts < 20:
-                            GLib.timeout_add(100, apply_once)
+                        needs_retry = True
                         continue
 
                     width = max(1, int(monitor_height * 0.70))
@@ -105,9 +107,14 @@ def install_floating_policy(Gtk, GLib) -> None:
                         "})"
                     )
                     configured.add(address)
+
+                if needs_retry and retry_state["count"] < 20:
+                    GLib.timeout_add(120, apply_once)
                 return False
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as error:
                 print(f"HyprDesk: could not enforce floating window policy: {error}", file=sys.stderr)
+                if retry_state["count"] < 20:
+                    GLib.timeout_add(250, apply_once)
                 return False
 
         GLib.timeout_add(80, apply_once)

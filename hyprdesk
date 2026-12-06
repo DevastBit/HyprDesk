@@ -36,6 +36,8 @@ def parser() -> argparse.ArgumentParser:
     sub.add_parser("device-profiles", help="Open per-device input settings.")
     sub.add_parser("displays", help="Open display configuration and preview.")
     sub.add_parser("system-monitor", help="Open the live Activity Center and process inspector.")
+    monitor = sub.add_parser("monitor", help="Export a lightweight system telemetry snapshot.")
+    monitor.add_argument("--json", action="store_true", required=True, help="Print machine-readable telemetry and widget settings.")
     sub.add_parser("workspace-rules", help="Open the visual workspace rules editor.")
     theme = sub.add_parser("theme", help="Integrate GTK tools with the active Noctalia palette.")
     theme_actions = theme.add_subparsers(dest="theme_action", required=True)
@@ -207,6 +209,14 @@ def main() -> int:
         if args.command == "system-monitor":
             from settings_gui import main as gui_main
             return gui_main(ROOT, initial_page="system-monitor")
+        if args.command == "monitor":
+            from system_monitor import collect_snapshot, load_widget_config
+            payload = {
+                "snapshot": collect_snapshot(include_processes=False, include_services=False),
+                "widget_config": load_widget_config(),
+            }
+            print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+            return 0
         if args.command == "workspace-rules":
             from settings_gui import main as gui_main
             return gui_main(ROOT, initial_page="workspace-rules")

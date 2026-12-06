@@ -109,6 +109,12 @@ render = function()
                 launchTool({ "hyprdesk", "settings" }, "HyprDesk Settings")
             end }),
         }),
+        ui.row({ gap = 6 }, {
+            ui.button({ text = "Activity Center", variant = "primary", onClick = function()
+                launchTool({ "hyprdesk", "settings", "--page", "system-monitor" }, "Activity Center")
+            end }),
+            ui.label({ text = "Add “HyprDesk Monitor” from Noctalia → Desktop Widgets", color = "on_surface_variant", fontSize = 10 }),
+        }),
     }))
 
     if loading then

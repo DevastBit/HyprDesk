@@ -2547,6 +2547,7 @@ def create_display_settings_page(Gtk, Gdk, GLib):
 
 def create_system_monitor_page(Gtk, Gdk, GLib):
     from system_monitor import collect_snapshot, terminate_process
+    from gi.repository import GObject
     import os
     import time
 
@@ -2621,7 +2622,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             page.pack_start(chart_scroll, True, True, 0)
 
         def _make_tree(self, Gtk, columns, icon_column=False):
-            store = Gtk.ListStore(int, str, str, float, float, str, str, int, int, int, int)
+            store = Gtk.ListStore(int, str, str, float, GObject.TYPE_UINT64, str, str, GObject.TYPE_UINT64, GObject.TYPE_UINT64, int, int)
             tree = Gtk.TreeView(model=store)
             tree.set_headers_visible(True)
             for label, index, width in columns:
@@ -2651,7 +2652,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.app_search.set_placeholder_text("Filter applications and process names")
             self.app_search.connect("search-changed", lambda *_: self._update_app_rows())
             page.pack_start(self.app_search, False, False, 0)
-            self.app_store = Gtk.TreeStore(int, str, str, float, float, str, str, int, int, int, int)
+            self.app_store = Gtk.TreeStore(int, str, str, float, GObject.TYPE_UINT64, str, str, GObject.TYPE_UINT64, GObject.TYPE_UINT64, int, int)
             self.app_tree = Gtk.TreeView(model=self.app_store)
             for title_text, index, width in (
                 ("Application / Process", 2, 220), ("CPU %", 3, 80), ("Memory", 4, 100),
@@ -2694,7 +2695,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
 
         def _build_services(self, Gtk):
             page = self._tab("Services")
-            self.service_store = Gtk.ListStore(str, str, float, int, int, int, str)
+            self.service_store = Gtk.ListStore(str, str, float, GObject.TYPE_UINT64, int, int, str)
             self.service_tree = Gtk.TreeView(model=self.service_store)
             for title_text, index, width in (
                 ("User service", 0, 230), ("State", 1, 120), ("CPU %", 2, 80),

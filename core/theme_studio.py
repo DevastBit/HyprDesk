@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -316,6 +317,178 @@ button:checked, row:selected, treeview.view:selected, entry selection, textview 
 button.suggested-action { background-color: %(primary)s; color: %(on_primary)s; }
 *:disabled { color: %(on_surface_variant)s; }
 """ % c
+
+
+
+def _system_options(theme_id: str) -> dict:
+    defaults = {"font_family": "Inter", "font_size": 10, "icon_theme": "",
+                 "cursor_theme": "", "cursor_size": 24, "qt_platform_theme": "",
+                 "border_size": 2, "rounding": 12}
+    path = _theme_dirs()[theme_id] / "system.toml"
+    if not path.is_file():
+        return defaults
+    try:
+        import tomllib
+        parsed = tomllib.loads(path.read_text(encoding="utf-8"))
+        appearance = parsed.get("appearance", {})
+        qt = parsed.get("qt", {})
+        hyprland = parsed.get("hyprland", {})
+        values = {
+            "font_family": appearance.get("font_family", defaults["font_family"]),
+            "font_size": appearance.get("font_size", defaults["font_size"]),
+            "icon_theme": appearance.get("icon_theme", defaults["icon_theme"]),
+            "cursor_theme": appearance.get("cursor_theme", defaults["cursor_theme"]),
+            "cursor_size": appearance.get("cursor_size", defaults["cursor_size"]),
+            "qt_platform_theme": qt.get("platform_theme", defaults["qt_platform_theme"]),
+            "border_size": hyprland.get("border_size", defaults["border_size"]),
+            "rounding": hyprland.get("rounding", defaults["rounding"]),
+        }
+        for key in ("font_size", "cursor_size", "border_size", "rounding"):
+            if isinstance(values[key], bool) or not isinstance(values[key], int):
+                raise ThemeStudioError(f"system.toml {key} must be an integer.")
+        values["font_size"] = max(6, min(48, values["font_size"]))
+        values["cursor_size"] = max(8, min(128, values["cursor_size"]))
+        values["border_size"] = max(0, min(20, values["border_size"]))
+        values["rounding"] = max(0, min(100, values["rounding"]))
+        for key in ("font_family", "icon_theme", "cursor_theme"):
+            if not isinstance(values[key], str) or len(values[key]) > 128 or any(c in values[key] for c in "\r\n\x00"):
+                raise ThemeStudioError(f"Invalid {key} in system.toml.")
+        if values["qt_platform_theme"] not in ("", "qt5ct", "qt6ct"):
+            raise ThemeStudioError("qt.platform_theme must be empty, qt5ct or qt6ct.")
+        return values
+    except (OSError, ValueError, TypeError) as error:
+        if isinstance(error, ThemeStudioError):
+            raise
+        raise ThemeStudioError(f"Cannot read system.toml: {error}") from error
+
+
+def _update_ini(path: Path, group: str, values: dict[str, str]) -> None:
+    """Update named INI keys without discarding unrelated user settings."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    except OSError as error:
+        raise ThemeStudioError(f"Cannot read {path}: {error}") from error
+    header = f"[{group}]"
+    start = next((i for i, line in enumerate(lines) if line.strip() == header), None)
+    if start is None:
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.append(header)
+        start, end = len(lines) - 1, len(lines)
+    else:
+        end = next((i for i in range(start + 1, len(lines))
+                    if lines[i].lstrip().startswith("[") and lines[i].rstrip().endswith("]")), len(lines))
+    pending = dict(values)
+    for index in range(start + 1, end):
+        match = re.match(r"^(\s*)([^=;#]+?)(\s*=\s*)(.*)$", lines[index])
+        if match and match.group(2).strip() in pending:
+            key = match.group(2).strip()
+            lines[index] = f"{match.group(1)}{key}{match.group(3)}{pending.pop(key)}"
+    if pending:
+        lines[end:end] = [f"{key}={value}" for key, value in pending.items()]
+    if path.exists():
+        _backup(path)
+    _atomic_write(path, "\n".join(lines).rstrip() + "\n")
+
+
+def _qt_color_scheme(palette: dict) -> str:
+    c = palette
+    active = [
+        c["on_surface"], c["surface_container"], c.get("surface_container_high", c["surface_container"]),
+        c.get("surface_container_high", c["surface_container"]), c["surface"], c["outline_variant"],
+        c["on_surface"], c["on_primary"], c["on_surface"], c["surface_container"],
+        c["surface"], c.get("shadow", c["surface"]), c["primary"], c["on_primary"],
+        c["primary"], c.get("tertiary", c["primary"]),
+        c.get("surface_container_low", c["surface_container"]), c["surface"],
+        c.get("surface_container_high", c["surface_container"]), c["on_surface"],
+        c["on_surface_variant"], c["primary"],
+    ]
+    inactive, disabled = list(active), list(active)
+    disabled[0] = disabled[6] = disabled[8] = c["on_surface_variant"]
+    disabled[12], disabled[13] = c["outline_variant"], c["surface"]
+    return ("# Generated by HyprDesk Theme Studio\n[ColorScheme]\n"
+            "active_colors=" + ";".join(active) + "\n"
+            "inactive_colors=" + ";".join(inactive) + "\n"
+            "disabled_colors=" + ";".join(disabled) + "\n")
+
+
+def _apply_hyprland_theme(options: dict, palette: dict) -> str:
+    if not _HYPRLAND_CONFIG.is_file():
+        return "Hyprland config not found; compositor colors were not changed."
+    active, inactive = palette["primary"].lstrip("#"), palette["outline_variant"].lstrip("#")
+    block = [
+        "-- HYPRDESK THEME BEGIN", "hl.config({", "  general = {",
+        f'    border_size = {options["border_size"]},',
+        f'    col = {{ active_border = "rgb({active})", inactive_border = "rgb({inactive})" }},',
+        "  },", f'  decoration = {{ rounding = {options["rounding"]} }},', "})",
+    ]
+    if options["cursor_theme"]:
+        value = options["cursor_theme"].replace("\\", "\\\\").replace('"', '\\"')
+        block.extend((f'hl.env("XCURSOR_THEME", "{value}")', f'hl.env("HYPRCURSOR_THEME", "{value}")'))
+    block.append(f'hl.env("XCURSOR_SIZE", "{options["cursor_size"]}")')
+    if options["qt_platform_theme"]:
+        block.append(f'hl.env("QT_QPA_PLATFORMTHEME", "{options["qt_platform_theme"]}")')
+    block.append("-- HYPRDESK THEME END")
+    original = _HYPRLAND_CONFIG.read_text(encoding="utf-8")
+    begin, end = "-- HYPRDESK THEME BEGIN", "-- HYPRDESK THEME END"
+    if begin in original and end in original:
+        before, rest = original.split(begin, 1)
+        _old, after = rest.split(end, 1)
+        updated = before + "\n".join(block) + after
+    else:
+        updated = original.rstrip() + "\n\n" + "\n".join(block) + "\n"
+    if updated != original:
+        _backup(_HYPRLAND_CONFIG)
+        _atomic_write(_HYPRLAND_CONFIG, updated)
+        if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+            try:
+                subprocess.run(["hyprctl", "reload"], capture_output=True, text=True, timeout=8, check=True)
+                check = subprocess.run(["hyprctl", "configerrors"], capture_output=True, text=True, timeout=8)
+                errors = (check.stdout + check.stderr).strip()
+                if check.returncode or (errors and "no errors" not in errors.casefold()
+                                        and "no config errors" not in errors.casefold()):
+                    raise ThemeStudioError(errors or "Hyprland rejected the theme.")
+            except Exception as error:
+                _atomic_write(_HYPRLAND_CONFIG, original)
+                try:
+                    subprocess.run(["hyprctl", "reload"], capture_output=True, text=True, timeout=8)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+                raise ThemeStudioError(f"Hyprland theme update rolled back: {error}") from error
+    return "Hyprland borders, rounding and session cursor settings updated."
+
+
+def _apply_toolkit_settings(options: dict, mode: str, palette: dict) -> list[str]:
+    written = []
+    gtk_values = {
+        "gtk-font-name": f'{options["font_family"]} {options["font_size"]}',
+        "gtk-application-prefer-dark-theme": "true" if mode == "dark" else "false",
+    }
+    if options["icon_theme"]:
+        gtk_values["gtk-icon-theme-name"] = options["icon_theme"]
+    if options["cursor_theme"]:
+        gtk_values["gtk-cursor-theme-name"] = options["cursor_theme"]
+        gtk_values["gtk-cursor-theme-size"] = str(options["cursor_size"])
+    for version in ("gtk-3.0", "gtk-4.0"):
+        target = _CONFIG / version / "settings.ini"
+        _update_ini(target, "Settings", gtk_values)
+        written.append(str(target))
+
+    qt_scheme = _CONFIG / "hyprdesk" / "theme" / "qtct.conf"
+    _atomic_write(qt_scheme, _qt_color_scheme(palette))
+    written.append(str(qt_scheme))
+    for version in ("qt5ct", "qt6ct"):
+        config = _CONFIG / version / f"{version}.conf"
+        if shutil.which(version) or config.exists():
+            appearance = {"custom_palette": "true", "color_scheme_path": str(qt_scheme)}
+            if options["icon_theme"]:
+                appearance["icon_theme"] = options["icon_theme"]
+            _update_ini(config, "Appearance", appearance)
+            font = options["font_family"].replace(",", " ")
+            qt_font = f'"{font},{options["font_size"]},-1,5,50,0,0,0,0,0,0,0,0,0,0,1"'
+            _update_ini(config, "Fonts", {"general": qt_font, "fixed": qt_font})
+            written.append(str(config))
+    return written
 
 
 def apply_theme(theme_id: str, mode: str = "dark") -> dict:

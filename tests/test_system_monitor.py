@@ -94,6 +94,55 @@ class SystemMonitorTests(unittest.TestCase):
         self.assertEqual(result["model"], "Test CPU")
         self.assertEqual(result["logical_cores"], os.cpu_count() or 0)
 
+    def test_cpu_and_disk_thermal_sensors_are_attached_without_estimation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            block_device = root / "class" / "block" / "sda" / "device"
+            block_device.mkdir(parents=True)
+            hwmon = root / "class" / "hwmon" / "hwmon0"
+            hwmon.mkdir(parents=True)
+            (hwmon / "name").write_text("drivetemp")
+            (hwmon / "device").symlink_to(block_device)
+            (hwmon / "temp1_input").write_text("42000")
+            (hwmon / "temp1_label").write_text("Drive Temperature")
+            with patch.object(monitor, "SYS", root):
+                sensors = monitor._sensors()
+                cpu = {"temperature_sensors": []}
+                disks = [{"device": "sda"}]
+                monitor._attach_thermal_telemetry(cpu, disks, sensors)
+        self.assertNotIn("temperature_c", cpu)
+        self.assertEqual(disks[0]["temperature_c"], 42.0)
+        self.assertEqual(disks[0]["temperature_sensors"][0]["chip"], "drivetemp")
+
+    def test_cpu_package_temperature_prefers_tdie_sensor(self):
+        cpu = {}
+        sensors = [
+            {"chip": "k10temp", "label": "Tctl", "temperature_c": 61.0},
+            {"chip": "k10temp", "label": "Tdie", "temperature_c": 54.5},
+        ]
+        monitor._attach_thermal_telemetry(cpu, [], sensors)
+        self.assertEqual(cpu["temperature_c"], 54.5)
+        self.assertEqual(len(cpu["temperature_sensors"]), 2)
+
+    def test_widget_config_is_validated_and_persisted(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, {"XDG_CONFIG_HOME": directory}
+        ):
+            saved = monitor.save_widget_config({
+                "show_cpu": False,
+                "density": "detailed",
+                "refresh_seconds": 99,
+                "graph_height": 20,
+            })
+            loaded = monitor.load_widget_config()
+            self.assertFalse(loaded["show_cpu"])
+            self.assertEqual(loaded["density"], "detailed")
+            self.assertEqual(loaded["refresh_seconds"], 10)
+            self.assertEqual(loaded["graph_height"], 32)
+            self.assertTrue((Path(directory) / "hyprdesk" / "monitor-widget.json").is_file())
+            with self.assertRaises(ModuleError):
+                monitor.save_widget_config({"unknown": True})
+
     def test_user_service_inventory_includes_live_resource_counters(self):
         listed = "demo.service loaded active running Demo service\nother.service loaded inactive dead Other service\n"
         shown = ("Id=demo.service\nMainPID=4321\nMemoryCurrent=1048576\nCPUUsageNSec=250000000\nTasksCurrent=3\nControlGroup=/user.slice/demo.service\n"

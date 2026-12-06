@@ -331,6 +331,24 @@ def apply_theme(theme_id: str, mode: str = "dark") -> dict:
             _backup(target)
         _atomic_write(target, css)
         written.append(str(target))
+
+    # Install the package as a separate Noctalia override; never replace config.toml.
+    theme_dir = _theme_dirs()[theme_id]
+    noctalia_dir = _CONFIG / "noctalia"
+    palette_dir = noctalia_dir / "palettes"
+    for source in sorted(theme_dir.glob("*.toml")):
+        target = noctalia_dir / ("99-hyprdesk-" + source.name)
+        if target.exists():
+            _backup(target)
+        _atomic_write(target, source.read_text(encoding="utf-8"))
+        written.append(str(target))
+    palette_source = _palette_file(theme_dir)
+    palette_target = palette_dir / "macOS.json"
+    if palette_target.exists():
+        _backup(palette_target)
+    _atomic_write(palette_target, palette_source.read_text(encoding="utf-8"))
+    written.append(str(palette_target))
+
     state = _DATA / "active-theme.json"
     _atomic_write(state, json.dumps({"theme": theme_id, "mode": mode}, indent=2) + "\n")
     return {"theme": theme_id, "mode": mode, "files": written, "state": str(state)}

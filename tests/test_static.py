@@ -537,6 +537,10 @@ assert "self._update_services(snapshot)" in monitor_gui
 assert "column.set_sort_column_id(index)" in monitor_gui
 assert "self._format_byte_cell" in monitor_gui
 assert "Gtk.TreeStore" in monitor_gui
+assert "from gi.repository import GObject" in monitor_gui
+assert "GObject.TYPE_UINT64" in monitor_gui
+assert "Gtk.TreeStore(int, str, str, float, GObject.TYPE_UINT64" in monitor_gui
+assert "Gtk.ListStore(str, str, float, GObject.TYPE_UINT64" in monitor_gui
 assert "def _build_thermals(self, Gtk)" in monitor_gui
 assert '"hotspot_c"' in monitor_backend and '"memory_temperature_c"' in monitor_backend
 assert '"thermal_sensors"' in monitor_backend

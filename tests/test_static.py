@@ -558,6 +558,8 @@ assert "main_chart_legend" in monitor_gui
 assert '("disk_temp", "DRIVE TEMPERATURE", "Highest reported drive sensor", "temperature")' in monitor_gui
 assert "show_cpu_frequency" in monitor_gui and "show_gpu_fans" in monitor_gui
 assert "background opacity" in monitor_gui.lower() and "show_swap" in monitor_gui
+assert "Card arrangement" in monitor_gui and "two-column" in monitor_gui
+assert 'config.layout == "two-column"' in monitor_widget
 assert "hd-monitor-tile" in monitor_gui
 assert "hd-monitor-detail" in monitor_gui
 assert "self._update_services(snapshot)" in monitor_gui

@@ -221,6 +221,67 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         padding: 14px;
     }
     .hd-metric { font-size: 24px; font-weight: 700; }
+
+    /* Netdata-inspired live telemetry dashboard */
+    .hd-monitor-title {
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+    }
+    .hd-live {
+        color: #55d69b;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        padding: 5px 9px;
+        background-color: alpha(#55d69b, 0.10);
+        border: 1px solid alpha(#55d69b, 0.30);
+        border-radius: 5px;
+    }
+    .hd-monitor-tile {
+        background-color: %(surface_container_low)s;
+        border: 1px solid %(outline_variant)s;
+        border-radius: 7px;
+    }
+    .hd-monitor-tile:hover {
+        background-color: %(surface_container_high)s;
+        border-color: %(primary)s;
+    }
+    .hd-monitor-selected {
+        background-color: %(surface_container_high)s;
+        border: 1px solid %(primary)s;
+    }
+    .hd-monitor-label {
+        color: %(on_surface_variant)s;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.7px;
+    }
+    .hd-monitor-value {
+        color: %(on_surface)s;
+        font-size: 23px;
+        font-weight: 800;
+        font-family: "Inter", "Cantarell", sans-serif;
+    }
+    .hd-monitor-detail {
+        background-color: %(surface_container_low)s;
+        border: 1px solid %(outline_variant)s;
+        border-radius: 7px;
+    }
+    .hd-monitor-detail-title {
+        color: %(on_surface)s;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.9px;
+    }
+    .hd-monitor-marker-cpu { color: #59c995; }
+    .hd-monitor-marker-memory { color: #e0b84d; }
+    .hd-monitor-marker-gpu { color: #9b8cf5; }
+    .hd-monitor-marker-temperature { color: #f47a5d; }
+    .hd-monitor-marker-network { color: #55b8e5; }
+    .hd-monitor-marker-network-tx { color: #54cdb8; }
+    .hd-monitor-marker-disk-read { color: #bf9be6; }
+    .hd-monitor-marker-disk-write { color: #eaa15c; }
     .hd-root.hd-compact .hd-card { padding: 10px; }
     .hd-root.hd-compact .hd-metric { font-size: 20px; }
     .hd-root.hd-compact .hd-nav { padding: 5px 8px; }

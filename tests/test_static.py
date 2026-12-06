@@ -665,3 +665,22 @@ print("Five complete built-in Theme Studio presets validated.")
 
 macos_metadata = json.loads((Path("theme/macos") / "theme.json").read_text())
 assert macos_metadata["name"] == "macOS"
+
+
+# Hardware and thermal views are card-based live dashboards, not plain text/tree dumps.
+activity_source = Path("core/embedded_pages.py").read_text()
+for token in (
+    'def _visual_card(self, Gtk, title, subtitle="")',
+    'self.hardware_grid = Gtk.Grid()',
+    'self.hardware_cards = {}',
+    'self.thermal_grid = Gtk.FlowBox()',
+    'self.thermal_cards = {}',
+    'Gtk.LevelBar()',
+    'def _set_visual_value(self, Gtk, card_key, label, value)',
+    'temperature channels',
+    'Missing channels are not estimated.',
+):
+    assert token in activity_source, f"Missing visual hardware/thermal UI: {token}"
+assert 'self.hardware_text = Gtk.Label' not in activity_source
+assert 'self.thermal_tree = Gtk.TreeView' not in activity_source
+print("Visual hardware and thermal dashboard checks passed.")

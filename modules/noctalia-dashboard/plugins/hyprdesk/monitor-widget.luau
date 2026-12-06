@@ -9,7 +9,7 @@ local config = {
     show_gpu_edge = true, show_gpu_hotspot = true, show_disk_temperature = true,
     show_cores = false, show_vram = true, show_gpu_clocks = true,
     show_gpu_fans = true, show_per_disk = true, show_graphs = true,
-    density = "balanced", refresh_seconds = 2, graph_height = 56, background_opacity = 88,
+    density = "balanced", layout = "stacked", refresh_seconds = 2, graph_height = 56, background_opacity = 88,
 }
 local history = {
     cpu = {}, cpuTemp = {}, gpu = {}, gpuEdge = {}, gpuHotspot = {},
@@ -191,13 +191,14 @@ local function render(metrics)
             }),
         }),
     }
+    local cards = {}
     if lastError then
         table.insert(children, ui.label({ text = lastError, color = "error", fontSize = 10 }))
     end
     if config.show_cpu then
         local tempText = config.show_cpu_temperature and metrics.cpuTemp and string.format(" · %.1f°C", metrics.cpuTemp) or ""
         local frequencyText = config.show_cpu_frequency and metrics.cpuFrequency and string.format(" · %.0f MHz", metrics.cpuFrequency) or ""
-        table.insert(children, card("CPU", metrics.cpu and string.format("%.1f%%%s", metrics.cpu, tempText) or "—",
+        table.insert(cards, card("CPU", metrics.cpu and string.format("%.1f%%%s", metrics.cpu, tempText) or "—",
             "Processor load" .. frequencyText .. (metrics.cpuTemp and config.show_cpu_temperature and " · package temperature" or ""),
             history.cpu, config.show_cpu_temperature and metrics.cpuTemp and history.cpuTemp or nil,
             "#65c99b", "#e8ad55"))
@@ -210,7 +211,7 @@ local function render(metrics)
                     ui.label({ text = string.format("%.0f%%", core.usage), fontSize = 9, width = 36, textAlign = "end" }),
                 }))
             end
-            table.insert(children, ui.column({ gap = 4, padding = 7, fill = "surface_container/0.6", radius = 8 }, coreRows))
+            table.insert(cards, ui.column({ gap = 4, padding = 7, fill = "surface_container/0.6", radius = 8 }, coreRows))
         end
     end
     if config.show_gpu then
@@ -231,7 +232,7 @@ local function render(metrics)
             end
         end
         local overlay = config.show_gpu_hotspot and metrics.gpuHotspot or (config.show_gpu_edge and metrics.gpuEdge or nil)
-        table.insert(children, card("GPU", metrics.gpu and string.format("%.0f%%", metrics.gpu) or "—",
+        table.insert(cards, card("GPU", metrics.gpu and string.format("%.0f%%", metrics.gpu) or "—",
             #details > 0 and table.concat(details, " · ") or "Graphics utilization",
             history.gpu, overlay and (config.show_gpu_hotspot and history.gpuHotspot or history.gpuEdge) or nil,
             "#9a8cf2", config.show_gpu_hotspot and "#ef7669" or "#e8ad55"))
@@ -242,10 +243,10 @@ local function render(metrics)
             memoryDetail = memoryDetail .. string.format(" · Swap %s / %s",
                 fmtSize(metrics.swapUsed), fmtSize(metrics.swapTotal))
         end
-        table.insert(children, card("MEMORY", string.format("%.1f%%", metrics.memory),
+        table.insert(cards, card("MEMORY", string.format("%.1f%%", metrics.memory),
             memoryDetail, history.memory, nil, "#e0b85c"))
     elseif config.show_swap then
-        table.insert(children, card("SWAP", fmtSize(metrics.swapUsed),
+        table.insert(cards, card("SWAP", fmtSize(metrics.swapUsed),
             "of " .. fmtSize(metrics.swapTotal), nil, nil, "#e0b85c"))
     end
     if config.show_storage then
@@ -263,16 +264,25 @@ local function render(metrics)
         if metrics.diskTemp and config.show_disk_temperature then
             detail = detail .. string.format(" · Max %.1f°C", metrics.diskTemp)
         end
-        if #driveDetails > 0 and config.show_per_disk and config.density == "detailed" then
+        if #driveDetails > 0 then
             detail = detail .. " · " .. table.concat(driveDetails, ", ")
         end
-        table.insert(children, card("STORAGE", fmtBytes(metrics.read + metrics.write), detail,
+        table.insert(cards, card("STORAGE", fmtBytes(metrics.read + metrics.write), detail,
             history.storage, config.show_disk_temperature and metrics.diskTemp and history.diskTemp or nil,
             "#bf9be6", "#e8ad55"))
     end
     if config.show_network then
-        table.insert(children, card("NETWORK", "↓ " .. fmtBytes(metrics.rx) .. "  ↑ " .. fmtBytes(metrics.tx),
+        table.insert(cards, card("NETWORK", "↓ " .. fmtBytes(metrics.rx) .. "  ↑ " .. fmtBytes(metrics.tx),
             "Inbound / outbound throughput", history.rx, history.tx, "#55b8e5", "#54cdb8"))
+    end
+    if config.layout == "two-column" then
+        for index = 1, #cards, 2 do
+            local row = { cards[index] }
+            if cards[index + 1] then table.insert(row, cards[index + 1]) end
+            table.insert(children, ui.row({ gap = gap, align = "stretch" }, row))
+        end
+    else
+        for _, item in ipairs(cards) do table.insert(children, item) end
     end
     table.insert(children, ui.label({
         text = "Resize and move this tile from Noctalia Desktop Widgets",

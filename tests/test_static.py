@@ -36,10 +36,18 @@ dashboard_installer = Path("modules/noctalia-dashboard/install.sh").read_text()
 module_manifest = tomllib.loads(Path("modules/noctalia-dashboard/module.toml").read_text())
 
 assert dashboard_manifest["plugin_api"] == 56
-assert dashboard_manifest["version"] == "0.1.2"
+assert dashboard_manifest["version"] == "0.1.3"
 assert any(entry["id"] == "dashboard" for entry in dashboard_manifest["panel"])
+assert any(entry["id"] == "monitor" for entry in dashboard_manifest["desktop_widget"])
 assert any(entry["id"] == "control-center" for entry in dashboard_manifest["shortcut"])
 assert "noctalia.runAsync" in dashboard_panel
+monitor_widget = Path("modules/noctalia-dashboard/plugins/hyprdesk/monitor-widget.luau").read_text()
+assert "desktopWidget.render" in monitor_widget
+assert '"hyprdesk", "monitor", "--json"' in monitor_widget
+assert "history.gpuHotspot" in monitor_widget
+assert "history.cpuTemp" in monitor_widget
+assert "history.diskTemp" in monitor_widget
+assert 'desktop_widget' in dashboard_installer
 assert '"hyprdesk", "module", "list", "--json"' in dashboard_panel
 assert '"hyprdesk", "settings"' in Path(
     "modules/noctalia-dashboard/plugins/hyprdesk/shortcut.luau"
@@ -217,6 +225,8 @@ assert "window.set_decorated(False)" in policy_source
 assert 'if title != "HyprDesk":' in policy_source
 assert 'hl.dsp.window.resize({' in policy_source
 assert 'hl.dsp.window.move({' in policy_source
+assert "GLib.timeout_add(120, apply_once)" in policy_source
+assert "Hyprland dispatch is asynchronous" in policy_source
 assert 'relative = false' in policy_source
 assert ".set_show_close_button(True)" not in settings_source
 print("Frameless windows and in-app close controls passed.")
@@ -517,7 +527,7 @@ monitor_backend = Path("core/system_monitor.py").read_text()
 monitor_gui = Path("core/embedded_pages.py").read_text()
 settings_source = Path("core/settings_gui.py").read_text()
 cli_source = Path("hyprdesk").read_text()
-assert "def collect_snapshot()" in monitor_backend
+assert "def collect_snapshot(" in monitor_backend
 assert "def terminate_process(pid: int)" in monitor_backend
 assert "signal.SIGTERM" in monitor_backend
 assert "st_uid!=os.getuid()" in monitor_backend
@@ -525,6 +535,9 @@ assert "def _desktop_apps()" in monitor_backend
 assert "def _network()" in monitor_backend
 assert "def _disk_io()" in monitor_backend
 assert "def _sensors()" in monitor_backend
+assert "def _attach_thermal_telemetry" in monitor_backend
+assert "def load_widget_config()" in monitor_backend
+assert "def save_widget_config(" in monitor_backend
 assert "cpu_ticks" in monitor_backend and "memory_bytes" in monitor_backend
 assert "Applications" in monitor_gui and "Hardware" in monitor_gui
 assert "GLib.timeout_add_seconds(2, self.refresh)" in monitor_gui
@@ -534,6 +547,12 @@ assert '("disk_write", "DISK WRITE", "Storage throughput", "throughput")' in mon
 assert "def _draw_chart(self, widget, cr, key)" in monitor_gui
 assert "self._select_metric(metric)" in monitor_gui
 assert "def _draw_main_chart(self, widget, cr)" in monitor_gui
+assert "def _temperature_series(self, key)" in monitor_gui
+assert "def _build_widget_settings(self, Gtk)" in monitor_gui
+assert '"gpu_hotspot"' in monitor_gui
+assert '"cpu_temp"' in monitor_gui
+assert '"disk_temp"' in monitor_gui
+assert "main_chart_legend" in monitor_gui
 assert "hd-monitor-tile" in monitor_gui
 assert "hd-monitor-detail" in monitor_gui
 assert "self._update_services(snapshot)" in monitor_gui
@@ -717,3 +736,8 @@ for token in (
 ):
     assert token in theme_source, f"Missing dashboard theme rule: {token}"
 print("Netdata-inspired Activity Center dashboard checks passed.")
+
+
+# Desktop widget telemetry must avoid the heavyweight process and service inventory.
+assert 'sub.add_parser("monitor"' in cli_source
+assert 'collect_snapshot(include_processes=False, include_services=False)' in cli_source

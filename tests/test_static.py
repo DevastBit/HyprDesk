@@ -658,7 +658,7 @@ monitor_source = Path("core/embedded_pages.py").read_text().split(
     "def create_system_monitor_page", 1
 )[1].split("def create_audio_network_page", 1)[0]
 for feature in (
-    '("cpu", "CPU UTILIZATION", "Processor load", "percent")',
+    '("cpu", "CPU UTILIZATION", "Load + package temperature", "percent")',
     '("memory", "MEMORY PRESSURE", "Physical memory", "percent")',
     '("network", "NETWORK INBOUND", "Download throughput", "throughput")',
     '("network_tx", "NETWORK OUTBOUND", "Upload throughput", "throughput")',

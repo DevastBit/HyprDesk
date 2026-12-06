@@ -78,6 +78,18 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("#0A84FF", noctalia_palette.read_text(encoding="utf-8"))
 
 
+    def test_apply_installs_separate_noctalia_override_and_preserves_main_config(self):
+        theme = self.builtin / "macos"
+        (theme / "macos.toml").write_text('[dock]\nicon_size = 52\n', encoding="utf-8")
+        noctalia = self.config / "noctalia"
+        noctalia.mkdir(parents=True)
+        main_config = noctalia / "config.toml"
+        main_config.write_text('[bar]\nthickness = 28\n', encoding="utf-8")
+        theme_studio.apply_theme("macos", "dark")
+        override = noctalia / "99-hyprdesk-macos.toml"
+        self.assertEqual(override.read_text(encoding="utf-8"), '[dock]\nicon_size = 52\n')
+        self.assertEqual(main_config.read_text(encoding="utf-8"), '[bar]\nthickness = 28\n')
+
     def test_create_theme_creates_independent_user_package(self):
         theme_id = theme_studio.create_theme("Ocean Blue")
         self.assertEqual(theme_id, "ocean-blue")

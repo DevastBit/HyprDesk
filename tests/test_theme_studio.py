@@ -73,6 +73,9 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertIn("#0A84FF", gtk3.read_text(encoding="utf-8"))
         self.assertEqual(result["mode"], "dark")
         self.assertEqual(theme_studio.active_theme(), {"theme": "macos", "mode": "dark"})
+        noctalia_palette = self.config / "noctalia" / "palettes" / "macOS.json"
+        self.assertTrue(noctalia_palette.is_file())
+        self.assertIn("#0A84FF", noctalia_palette.read_text(encoding="utf-8"))
 
 
     def test_create_theme_creates_independent_user_package(self):

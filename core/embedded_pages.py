@@ -2943,6 +2943,14 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             density.set_active_id(self.widget_config["density"])
             density.connect("changed", self._widget_choice_changed, "density")
             self.widget_setting_controls["density"] = density
+            layout_label = Gtk.Label(label="Card arrangement")
+            layout_label.set_xalign(0)
+            layout_choice = Gtk.ComboBoxText()
+            for value, label in (("stacked", "Single column"), ("two-column", "Two columns")):
+                layout_choice.append(value, label)
+            layout_choice.set_active_id(self.widget_config["layout"])
+            layout_choice.connect("changed", self._widget_choice_changed, "layout")
+            self.widget_setting_controls["layout"] = layout_choice
             interval_label = Gtk.Label(label="Refresh interval")
             interval_label.set_xalign(0)
             interval = Gtk.SpinButton.new_with_range(1, 10, 1)
@@ -2965,12 +2973,14 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.widget_setting_controls["background_opacity"] = opacity
             layout_grid.attach(density_label, 0, 0, 1, 1)
             layout_grid.attach(density, 1, 0, 1, 1)
-            layout_grid.attach(interval_label, 0, 1, 1, 1)
-            layout_grid.attach(interval, 1, 1, 1, 1)
-            layout_grid.attach(height_label, 0, 2, 1, 1)
-            layout_grid.attach(graph_height, 1, 2, 1, 1)
-            layout_grid.attach(opacity_label, 0, 3, 1, 1)
-            layout_grid.attach(opacity, 1, 3, 1, 1)
+            layout_grid.attach(layout_label, 0, 1, 1, 1)
+            layout_grid.attach(layout_choice, 1, 1, 1, 1)
+            layout_grid.attach(interval_label, 0, 2, 1, 1)
+            layout_grid.attach(interval, 1, 2, 1, 1)
+            layout_grid.attach(height_label, 0, 3, 1, 1)
+            layout_grid.attach(graph_height, 1, 3, 1, 1)
+            layout_grid.attach(opacity_label, 0, 4, 1, 1)
+            layout_grid.attach(opacity, 1, 4, 1, 1)
             layout_card.pack_start(layout_grid, False, False, 0)
             page.pack_start(layout_card, False, False, 0)
 

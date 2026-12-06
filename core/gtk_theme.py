@@ -108,9 +108,35 @@ def load_noctalia_palette() -> dict | None:
         return None
 
 
+
+def _active_hyprdesk_palette() -> dict | None:
+    """Prefer the explicitly applied Theme Studio palette for HyprDesk's own windows."""
+    data_home = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+    state = data_home / "hyprdesk" / "active-theme.json"
+    try:
+        active = json.loads(state.read_text(encoding="utf-8"))
+        theme_id, mode = active.get("theme"), active.get("mode")
+        if mode not in ("dark", "light") or not isinstance(theme_id, str):
+            return None
+        roots = [
+            data_home / "hyprdesk" / "themes" / theme_id,
+            Path(__file__).resolve().parents[1] / "theme" / theme_id,
+        ]
+        for root in roots:
+            palettes = sorted((root / "palettes").glob("*.json"))
+            if not palettes:
+                continue
+            package = json.loads(palettes[0].read_text(encoding="utf-8"))
+            palette = package.get(mode)
+            if isinstance(palette, dict):
+                return _normalize_palette({**palette, "dark": mode == "dark"})
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+    return None
+
 def apply_noctalia_theme(Gtk, Gdk) -> bool:
     global _STYLE_PROVIDER, _STYLE_SCREEN
-    palette = load_noctalia_palette()
+    palette = _active_hyprdesk_palette() or load_noctalia_palette()
     # Never let a missing bridge file expose GTK's white Adwaita list, menu,
     # tree, or input surfaces. This emergency palette is replaced as soon as
     # the Noctalia plugin sends its actual roles.

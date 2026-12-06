@@ -3616,9 +3616,9 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
 
         def set_editor_theme(self, mode):
             if mode == "dark":
-                css = "textview { background: #0d1117; color: #e6edf3; caret-color: #e6edf3; selection-background-color: #264f78; }"
+                css = "textview { background: #0d1117; color: #e6edf3; caret-color: #e6edf3; } textview text selection { background-color: #264f78; color: #ffffff; }"
             else:
-                css = "textview { background: #ffffff; color: #1f2328; caret-color: #1f2328; selection-background-color: #b6e3ff; }"
+                css = "textview { background: #ffffff; color: #1f2328; caret-color: #1f2328; } textview text selection { background-color: #b6e3ff; color: #1f2328; }"
             provider = Gtk.CssProvider()
             provider.load_from_data(css.encode("utf-8"))
             for view in (self.palette_view, self.file_view):

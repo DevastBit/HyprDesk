@@ -80,6 +80,7 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertEqual(theme_id, "ocean-blue")
         self.assertTrue((self.user_themes / theme_id / "palettes" / "macOS.json").is_file())
         self.assertEqual(theme_studio.list_themes()[-1]["source"], "User")
+        self.assertEqual(theme_studio.list_themes()[-1]["name"], "Ocean Blue")
         self.assertEqual(theme_studio.load_theme_palette(theme_id, "dark")["primary"], "#0A84FF")
 
     def test_duplicate_builtin_theme_creates_independent_copy(self):
@@ -102,8 +103,13 @@ class ThemeStudioTests(unittest.TestCase):
             theme_studio.read_theme_file("macos", "../outside.json")
         with self.assertRaises(theme_studio.ThemeStudioError):
             theme_studio.save_theme_file("macos", "palettes/macOS.json", "{invalid")
+        theme_dir = self.builtin / "macos"
+        (theme_dir / "settings.toml").write_text("enabled = true\\n", encoding="utf-8")
+        (theme_dir / "style.css").write_text("button { color: red; }\\n", encoding="utf-8")
         with self.assertRaises(theme_studio.ThemeStudioError):
-            theme_studio.save_theme_file("macos", "palettes/macOS.json", "x = [")
+            theme_studio.save_theme_file("macos", "settings.toml", "enabled = [")
+        with self.assertRaises(theme_studio.ThemeStudioError):
+            theme_studio.save_theme_file("macos", "style.css", "button { color: red;")
 
 
 if __name__ == "__main__":

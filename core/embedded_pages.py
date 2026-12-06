@@ -2558,7 +2558,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._previous = None
             self._last_time = time.monotonic()
             self._process_rates = {}
-            self._history = {"cpu": [], "memory": [], "gpu": [], "temperature": [], "network": []}
+            self._history = {"cpu": [], "memory": [], "gpu": [], "temperature": [], "network": [], "network_tx": [], "disk_read": [], "disk_write": []}
             self._metric_charts = {}
 
             top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -2655,7 +2655,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             chart_grid = Gtk.Grid()
             chart_grid.set_column_spacing(8)
             chart_grid.set_row_spacing(8)
-            for index, (key, title_text) in enumerate((("cpu","CPU LOAD"),("memory","MEMORY"),("gpu","GPU LOAD"),("temperature","GPU TEMPERATURE"),("network","NETWORK RX"))):
+            for index, (key, title_text) in enumerate((("cpu","CPU LOAD"),("memory","MEMORY PRESSURE"),("gpu","GPU LOAD"),("temperature","GPU HOTSPOT"),("network","NETWORK DOWNLOAD"),("network_tx","NETWORK UPLOAD"),("disk_read","DISK READ"),("disk_write","DISK WRITE"))):
                 tile = Gtk.EventBox()
                 tile.set_visible_window(True)
                 tile.get_style_context().add_class("hd-card")
@@ -2669,7 +2669,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 value.set_xalign(0)
                 value.get_style_context().add_class("hd-metric")
                 drawing = Gtk.DrawingArea()
-                drawing.set_size_request(130, 58)
+                drawing.set_size_request(190, 88)
                 drawing.connect("draw", self._draw_chart, key)
                 tile_box.pack_start(label, False, False, 0)
                 tile_box.pack_start(value, False, False, 0)
@@ -2678,6 +2678,20 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 chart_grid.attach(tile, index % 3, index // 3, 1, 1)
                 self._metric_charts[key] = {"drawing":drawing,"value":value}
             page.pack_start(chart_grid, False, False, 0)
+            core_heading = Gtk.Label(label="PER-CORE CPU UTILIZATION")
+            core_heading.set_xalign(0)
+            core_heading.get_style_context().add_class("hd-muted")
+            page.pack_start(core_heading, False, False, 4)
+            self.core_grid = Gtk.Grid()
+            self.core_grid.set_column_spacing(8)
+            self.core_grid.set_row_spacing(7)
+            self.core_meters = {}
+            page.pack_start(self.core_grid, False, False, 0)
+            self.io_summary = Gtk.Label(label="Disk and network throughput will appear after the second sample.")
+            self.io_summary.set_xalign(0)
+            self.io_summary.set_line_wrap(True)
+            self.io_summary.get_style_context().add_class("hd-muted")
+            page.pack_start(self.io_summary, False, False, 0)
             self.activity_history = Gtk.Label(label="Recent activity\nCPU  ·  waiting for samples\nRAM  ·  waiting for samples\nGPU  ·  waiting for samples")
             self.activity_history.set_xalign(0)
             self.activity_history.set_yalign(0)
@@ -2906,18 +2920,52 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     f'Load {", ".join(f"{x:.2f}" for x in snapshot["load_average"])}')
                 gpu_temp = max((g.get("hotspot_c", g.get("temperature_c", 0)) for g in gpu), default=0)
                 rx_rate = sum(item.get("rx_rate",0) for item in snapshot["network"]) / 1024**2
+                tx_rate = sum(item.get("tx_rate", 0) for item in snapshot["network"]) / 1024**2
+                disk_read = sum(item.get("read_rate", 0) for item in snapshot["disk_io"]) / 1024**2
+                disk_write = sum(item.get("write_rate", 0) for item in snapshot["disk_io"]) / 1024**2
                 chart_values = {
                     "cpu": f'{cpu_value:.1f}%' if cpu_value is not None else "—",
                     "memory": f'{mem_pct:.1f}%',
                     "gpu": f'{gpu_load:.0f}%' if gpu_load is not None else "—",
                     "temperature": f'{gpu_temp:.1f}°C' if gpu_temp else "—",
                     "network": f'{rx_rate:.2f} MiB/s',
+                    "network_tx": f'{tx_rate:.2f} MiB/s',
+                    "disk_read": f'{disk_read:.2f} MiB/s',
+                    "disk_write": f'{disk_write:.2f} MiB/s',
                 }
                 self._history["cpu"].append(cpu_value or 0)
                 self._history["memory"].append(mem_pct)
                 self._history["gpu"].append(gpu_load or 0)
                 self._history["temperature"].append(gpu_temp)
                 self._history["network"].append(rx_rate)
+                self._history["network_tx"].append(tx_rate)
+                self._history["disk_read"].append(disk_read)
+                self._history["disk_write"].append(disk_write)
+                for index, core in enumerate(cpu.get("cores", [])):
+                    if index not in self.core_meters:
+                        tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+                        tile.get_style_context().add_class("hd-card")
+                        tile.set_border_width(7)
+                        label = Gtk.Label(label=core["core"])
+                        label.set_xalign(0)
+                        value = Gtk.Label(label="—")
+                        value.set_xalign(0)
+                        meter = Gtk.LevelBar.new_for_interval(0, 100)
+                        meter.set_min_value(0)
+                        meter.set_max_value(100)
+                        tile.pack_start(label, False, False, 0)
+                        tile.pack_start(value, False, False, 0)
+                        tile.pack_start(meter, False, False, 0)
+                        self.core_grid.attach(tile, index % 4, index // 4, 1, 1)
+                        self.core_meters[index] = (value, meter)
+                    value, meter = self.core_meters[index]
+                    usage = core.get("usage_percent")
+                    value.set_text(f'{usage:.0f}%' if usage is not None else "Sampling…")
+                    meter.set_value(usage or 0)
+                self.core_grid.show_all()
+                self.io_summary.set_text(
+                    f'Network  ↓ {rx_rate:.2f} MiB/s  ·  ↑ {tx_rate:.2f} MiB/s     '
+                    f'Disk  Read {disk_read:.2f} MiB/s  ·  Write {disk_write:.2f} MiB/s')
                 for key, value in chart_values.items():
                     self._metric_charts[key]["value"].set_text(value)
                     self._metric_charts[key]["drawing"].queue_draw()
@@ -2961,20 +3009,36 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 return False
             context = widget.get_style_context()
             color = context.get_color(Gtk.StateFlags.NORMAL)
-            cr.set_source_rgba(color.red, color.green, color.blue, 0.18)
             cr.set_line_width(1)
-            cr.move_to(0, height-2)
-            cr.line_to(width, height-2)
+            cr.set_source_rgba(color.red, color.green, color.blue, 0.10)
+            for fraction in (0.25, 0.5, 0.75):
+                y = height * fraction
+                cr.move_to(0, y)
+                cr.line_to(width, y)
             cr.stroke()
-            maximum = max(1.0, max(values))
-            cr.set_source_rgba(color.red, color.green, color.blue, 0.95)
-            cr.set_line_width(2)
+            maximum = 100.0 if key in ("cpu", "memory", "gpu") else max(1.0, max(values) * 1.15)
+            points = []
             for index, value in enumerate(values):
-                x = 2 + (width-4) * index / max(1, len(values)-1)
-                y = height-4 - (height-8) * max(0,value) / maximum
-                if index == 0: cr.move_to(x,y)
-                else: cr.line_to(x,y)
-            cr.stroke()
+                x = 3 + (width-6) * index / max(1, len(values)-1)
+                y = height-5 - (height-10) * max(0, min(maximum, value)) / maximum
+                points.append((x, y))
+            if points:
+                cr.set_source_rgba(color.red, color.green, color.blue, 0.14)
+                cr.move_to(points[0][0], height-3)
+                for x, y in points:
+                    cr.line_to(x, y)
+                cr.line_to(points[-1][0], height-3)
+                cr.close_path()
+                cr.fill()
+                cr.set_source_rgba(color.red, color.green, color.blue, 0.95)
+                cr.set_line_width(2.2)
+                for index, (x, y) in enumerate(points):
+                    if index == 0: cr.move_to(x, y)
+                    else: cr.line_to(x, y)
+                cr.stroke()
+                cr.set_source_rgba(color.red, color.green, color.blue, 0.9)
+                cr.arc(points[-1][0], points[-1][1], 2.7, 0, 6.28318)
+                cr.fill()
             return False
 
         def _show_metric_detail(self, key):
@@ -2995,9 +3059,13 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             elif key == "temperature":
                 detail = "\n".join(f'{item["device"]}: edge {item.get("temperature_c","—")}°C · hotspot {item.get("hotspot_c","—")}°C · memory {item.get("memory_temperature_c","—")}°C'
                     for item in gpu) or "GPU temperature sensors are not exposed."
-            else:
+            elif key in ("network", "network_tx"):
                 detail = "\n".join(f'{item["interface"]}: RX {self._format_bytes(item.get("rx_rate",0))}/s · TX {self._format_bytes(item.get("tx_rate",0))}/s'
                     for item in network) or "No network interfaces reported."
+            else:
+                field = "read_rate" if key == "disk_read" else "write_rate"
+                detail = "\n".join(f'{item["device"]}: {self._format_bytes(item.get(field, 0))}/s'
+                    for item in snapshot.get("disk_io", [])[:20]) or "No disk I/O devices reported."
             self.chart_details.set_text(detail)
             self.notebook.set_current_page(0)
 

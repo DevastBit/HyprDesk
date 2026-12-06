@@ -239,22 +239,37 @@ def _user_services() -> list[dict[str, Any]]:
         )
     except (OSError, subprocess.TimeoutExpired):
         return []
-    rows = []
+    units = []
     for line in listed.stdout.splitlines():
         fields = line.split(None, 4)
-        if len(fields) < 4:
-            continue
-        unit, load, active, sub = fields[:4]
-        description = fields[4] if len(fields) > 4 else ""
-        try:
-            shown = subprocess.run(
-                ["systemctl", "--user", "show", unit,
-                 "--property=MainPID,MemoryCurrent,CPUUsageNSec,TasksCurrent,ControlGroup"],
-                capture_output=True, text=True, timeout=2, check=False,
-            )
-            props = dict(line.split("=", 1) for line in shown.stdout.splitlines() if "=" in line)
-        except (OSError, subprocess.TimeoutExpired):
-            props = {}
+        if len(fields) >= 4:
+            units.append({
+                "unit": fields[0], "load": fields[1], "active": fields[2],
+                "sub": fields[3], "description": fields[4] if len(fields) > 4 else "",
+            })
+    if not units:
+        return []
+    properties = {}
+    try:
+        shown = subprocess.run(
+            ["systemctl", "--user", "show", *[item["unit"] for item in units],
+             "--property=Id,MainPID,MemoryCurrent,CPUUsageNSec,TasksCurrent,ControlGroup"],
+            capture_output=True, text=True, timeout=4, check=False,
+        )
+        current = {}
+        for line in shown.stdout.splitlines() + [""]:
+            if not line.strip():
+                if current.get("Id"):
+                    properties[current["Id"]] = current
+                current = {}
+            elif "=" in line:
+                key, value = line.split("=", 1)
+                current[key] = value
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    rows = []
+    for item in units:
+        props = properties.get(item["unit"], {})
         def number(key):
             try:
                 value = int(props.get(key, "0"))
@@ -262,8 +277,7 @@ def _user_services() -> list[dict[str, Any]]:
             except ValueError:
                 return 0
         rows.append({
-            "unit": unit, "load": load, "active": active, "sub": sub,
-            "description": description, "main_pid": number("MainPID"),
+            **item, "main_pid": number("MainPID"),
             "memory_bytes": number("MemoryCurrent"), "cpu_ns": number("CPUUsageNSec"),
             "tasks": number("TasksCurrent"), "control_group": props.get("ControlGroup", ""),
         })

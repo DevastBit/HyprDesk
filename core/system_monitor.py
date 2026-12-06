@@ -211,6 +211,7 @@ def _disk_io():
     for line in _read(PROC/"diskstats").splitlines():
         p=line.split()
         if len(p)<14 or p[2].startswith(("loop","ram","zram")): continue
+        if (SYS / "class/block" / p[2] / "partition").exists(): continue
         try: rows.append({"device":p[2],"reads":int(p[3]),"read_sectors":int(p[5]),"read_ms":int(p[6]),
                           "writes":int(p[7]),"write_sectors":int(p[9]),"write_ms":int(p[10]),
                           "in_flight":int(p[11]),"io_ms":int(p[12])})

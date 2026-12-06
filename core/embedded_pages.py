@@ -2581,45 +2581,103 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             return box
 
         def _build_overview(self, Gtk):
-            page = self._tab("Graphs")
-            chart_grid = Gtk.Grid()
-            chart_grid.set_column_spacing(10)
-            chart_grid.set_row_spacing(10)
-            chart_grid.set_column_homogeneous(True)
-            chart_grid.set_row_homogeneous(True)
+            page = self._tab("Overview")
+            page.set_spacing(10)
+            page.set_border_width(10)
+
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            heading = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            title = Gtk.Label(label="SYSTEM OVERVIEW")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-monitor-title")
+            subtitle = Gtk.Label(label="Live telemetry · 2 second sampling")
+            subtitle.set_xalign(0)
+            subtitle.get_style_context().add_class("hd-muted")
+            heading.pack_start(title, False, False, 0)
+            heading.pack_start(subtitle, False, False, 0)
+            header.pack_start(heading, True, True, 0)
+            self.overview_live = Gtk.Label(label="●  LIVE")
+            self.overview_live.get_style_context().add_class("hd-live")
+            header.pack_end(self.overview_live, False, False, 4)
+            page.pack_start(header, False, False, 0)
+
+            self._main_metric = "cpu"
+            self._metric_charts = {}
             metrics = (
-                ("cpu", "CPU LOAD"), ("memory", "MEMORY PRESSURE"),
-                ("gpu", "GPU LOAD"), ("temperature", "GPU HOTSPOT"),
-                ("network", "NETWORK DOWNLOAD"), ("network_tx", "NETWORK UPLOAD"),
-                ("disk_read", "DISK READ"), ("disk_write", "DISK WRITE"),
+                ("cpu", "CPU UTILIZATION", "Processor load", "percent"),
+                ("memory", "MEMORY PRESSURE", "Physical memory", "percent"),
+                ("gpu", "GPU UTILIZATION", "Graphics load", "percent"),
+                ("temperature", "GPU HOTSPOT", "Thermal telemetry", "temperature"),
+                ("network", "NETWORK INBOUND", "Download throughput", "throughput"),
+                ("network_tx", "NETWORK OUTBOUND", "Upload throughput", "throughput"),
+                ("disk_read", "DISK READ", "Storage throughput", "throughput"),
+                ("disk_write", "DISK WRITE", "Storage throughput", "throughput"),
             )
-            for index, (key, title_text) in enumerate(metrics):
+            self._metric_meta = {key: (label, hint, kind) for key, label, hint, kind in metrics}
+            chart_grid = Gtk.Grid()
+            chart_grid.set_column_spacing(9)
+            chart_grid.set_row_spacing(9)
+            chart_grid.set_column_homogeneous(True)
+            for index, (key, label_text, hint_text, kind) in enumerate(metrics):
                 tile = Gtk.EventBox()
                 tile.set_visible_window(True)
-                tile.get_style_context().add_class("hd-card")
-                tile.connect("button-release-event", lambda _w, _e, metric=key: self._show_metric_detail(metric))
-                tile_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-                tile_box.set_border_width(12)
-                label = Gtk.Label(label=title_text)
+                tile.get_style_context().add_class("hd-monitor-tile")
+                tile.connect("button-release-event", lambda _w, _e, metric=key: self._select_metric(metric))
+                content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                content.set_border_width(10)
+                top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+                label = Gtk.Label(label=label_text)
                 label.set_xalign(0)
-                label.get_style_context().add_class("hd-muted")
+                label.get_style_context().add_class("hd-monitor-label")
+                top.pack_start(label, True, True, 0)
+                marker = Gtk.Label(label="●")
+                marker.get_style_context().add_class("hd-monitor-marker-" + key.replace("_", "-"))
+                top.pack_end(marker, False, False, 0)
                 value = Gtk.Label(label="—")
                 value.set_xalign(0)
-                value.get_style_context().add_class("hd-metric")
+                value.get_style_context().add_class("hd-monitor-value")
+                hint = Gtk.Label(label=hint_text)
+                hint.set_xalign(0)
+                hint.get_style_context().add_class("hd-muted")
                 drawing = Gtk.DrawingArea()
-                drawing.set_size_request(260, 145)
-                drawing.set_tooltip_text("Live history · click for device-level details")
+                drawing.set_size_request(150, 54)
+                drawing.set_tooltip_text("Select this metric to inspect its full history")
                 drawing.connect("draw", self._draw_chart, key)
-                tile_box.pack_start(label, False, False, 0)
-                tile_box.pack_start(value, False, False, 0)
-                tile_box.pack_start(drawing, True, True, 0)
-                tile.add(tile_box)
-                chart_grid.attach(tile, index % 2, index // 2, 1, 1)
-                self._metric_charts[key] = {"drawing": drawing, "value": value}
-            chart_scroll = Gtk.ScrolledWindow()
-            chart_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            chart_scroll.add(chart_grid)
-            page.pack_start(chart_scroll, True, True, 0)
+                content.pack_start(top, False, False, 0)
+                content.pack_start(value, False, False, 0)
+                content.pack_start(hint, False, False, 0)
+                content.pack_start(drawing, True, True, 0)
+                tile.add(content)
+                chart_grid.attach(tile, index % 3, index // 3, 1, 1)
+                self._metric_charts[key] = {
+                    "drawing": drawing, "value": value, "tile": tile,
+                    "label": label_text, "kind": kind,
+                }
+            page.pack_start(chart_grid, False, False, 0)
+
+            detail_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            detail_card.get_style_context().add_class("hd-monitor-detail")
+            detail_card.set_border_width(12)
+            detail_header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.main_chart_title = Gtk.Label(label="CPU UTILIZATION")
+            self.main_chart_title.set_xalign(0)
+            self.main_chart_title.get_style_context().add_class("hd-monitor-detail-title")
+            self.main_chart_value = Gtk.Label(label="—")
+            self.main_chart_value.set_xalign(1)
+            self.main_chart_value.get_style_context().add_class("hd-monitor-value")
+            detail_header.pack_start(self.main_chart_title, True, True, 0)
+            detail_header.pack_end(self.main_chart_value, False, False, 0)
+            self.main_chart = Gtk.DrawingArea()
+            self.main_chart.set_size_request(-1, 210)
+            self.main_chart.connect("draw", self._draw_main_chart)
+            detail_card.pack_start(detail_header, False, False, 0)
+            detail_card.pack_start(self.main_chart, True, True, 0)
+            page.pack_start(detail_card, True, True, 0)
+
+            self.overview_status = Gtk.Label(label="Waiting for telemetry…")
+            self.overview_status.set_xalign(0)
+            self.overview_status.get_style_context().add_class("hd-muted")
+            page.pack_start(self.overview_status, False, False, 0)
 
         def _make_tree(self, Gtk, columns, icon_column=False):
             store = Gtk.ListStore(int, str, str, float, GObject.TYPE_UINT64, str, str, GObject.TYPE_UINT64, GObject.TYPE_UINT64, int, int)
@@ -2943,6 +3001,12 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 for key, value in chart_values.items():
                     self._metric_charts[key]["value"].set_text(value)
                     self._metric_charts[key]["drawing"].queue_draw()
+                self.main_chart_value.set_text(chart_values.get(self._main_metric, "—"))
+                self.main_chart.queue_draw()
+                self.overview_status.set_text(
+                    f'{len(self.process_rows)} processes · {len(snapshot["network"])} interfaces · '
+                    f'{len(snapshot["disk_io"])} storage devices · Updated {time.strftime("%H:%M:%S")}'
+                )
                 for values in self._history.values():
                     del values[:-60]
                 self._update_app_rows()
@@ -2960,44 +3024,121 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             note.set_text(detail)
             level.set_value(max(0, min(100, percent)))
 
+        def _chart_color(self, key):
+            return {
+                "cpu": (0.35, 0.78, 0.61),
+                "memory": (0.88, 0.72, 0.25),
+                "gpu": (0.62, 0.55, 0.96),
+                "temperature": (0.96, 0.48, 0.35),
+                "network": (0.32, 0.72, 0.91),
+                "network_tx": (0.32, 0.82, 0.75),
+                "disk_read": (0.78, 0.62, 0.92),
+                "disk_write": (0.94, 0.62, 0.36),
+            }.get(key, (0.42, 0.72, 0.86))
+
         def _draw_chart(self, widget, cr, key):
             values = self._history.get(key, [])
             width, height = widget.get_allocated_width(), widget.get_allocated_height()
-            if width < 4 or height < 4 or not values:
+            if width < 4 or height < 4:
                 return False
-            context = widget.get_style_context()
-            color = context.get_color(Gtk.StateFlags.NORMAL)
+            red, green, blue = self._chart_color(key)
             cr.set_line_width(1)
-            cr.set_source_rgba(color.red, color.green, color.blue, 0.10)
+            cr.set_source_rgba(0.65, 0.72, 0.76, 0.12)
             for fraction in (0.25, 0.5, 0.75):
                 y = height * fraction
                 cr.move_to(0, y)
                 cr.line_to(width, y)
             cr.stroke()
-            maximum = 100.0 if key in ("cpu", "memory", "gpu") else max(1.0, max(values) * 1.15)
+            if not values:
+                return False
+            maximum = 100.0 if key in ("cpu", "memory", "gpu") else max(1.0, max(values) * 1.18)
             points = []
             for index, value in enumerate(values):
-                x = 3 + (width-6) * index / max(1, len(values)-1)
-                y = height-5 - (height-10) * max(0, min(maximum, value)) / maximum
+                x = 2 + (width - 4) * index / max(1, len(values) - 1)
+                y = height - 3 - (height - 7) * max(0, min(maximum, value)) / maximum
                 points.append((x, y))
-            if points:
-                cr.set_source_rgba(color.red, color.green, color.blue, 0.14)
-                cr.move_to(points[0][0], height-3)
-                for x, y in points:
-                    cr.line_to(x, y)
-                cr.line_to(points[-1][0], height-3)
-                cr.close_path()
-                cr.fill()
-                cr.set_source_rgba(color.red, color.green, color.blue, 0.95)
-                cr.set_line_width(2.2)
-                for index, (x, y) in enumerate(points):
-                    if index == 0: cr.move_to(x, y)
-                    else: cr.line_to(x, y)
-                cr.stroke()
-                cr.set_source_rgba(color.red, color.green, color.blue, 0.9)
-                cr.arc(points[-1][0], points[-1][1], 2.7, 0, 6.28318)
-                cr.fill()
+            cr.set_source_rgba(red, green, blue, 0.13)
+            cr.move_to(points[0][0], height)
+            for x, y in points:
+                cr.line_to(x, y)
+            cr.line_to(points[-1][0], height)
+            cr.close_path()
+            cr.fill()
+            cr.set_source_rgba(red, green, blue, 0.98)
+            cr.set_line_width(1.8)
+            cr.set_line_join(1)
+            for index, (x, y) in enumerate(points):
+                cr.move_to(x, y) if index == 0 else cr.line_to(x, y)
+            cr.stroke()
+            cr.set_source_rgb(red, green, blue)
+            cr.arc(points[-1][0], points[-1][1], 2.2, 0, 6.28318)
+            cr.fill()
             return False
+
+        def _draw_main_chart(self, widget, cr):
+            key = self._main_metric
+            values = self._history.get(key, [])
+            width, height = widget.get_allocated_width(), widget.get_allocated_height()
+            if width < 8 or height < 8:
+                return False
+            left, right, top, bottom = 42, width - 10, 12, height - 24
+            plot_width, plot_height = max(1, right - left), max(1, bottom - top)
+            red, green, blue = self._chart_color(key)
+            maximum = 100.0 if key in ("cpu", "memory", "gpu") else max(1.0, max(values, default=0) * 1.2)
+            cr.set_line_width(1)
+            cr.set_source_rgba(0.68, 0.74, 0.78, 0.14)
+            cr.select_font_face("Sans", 0, 0)
+            cr.set_font_size(9)
+            for tick in range(5):
+                fraction = tick / 4
+                y = bottom - plot_height * fraction
+                cr.move_to(left, y)
+                cr.line_to(right, y)
+                cr.stroke()
+                cr.set_source_rgba(0.68, 0.74, 0.78, 0.62)
+                cr.move_to(2, y + 3)
+                cr.show_text(f"{maximum * fraction:.0f}")
+                cr.set_source_rgba(0.68, 0.74, 0.78, 0.14)
+            if len(values) < 2:
+                cr.set_source_rgba(0.68, 0.74, 0.78, 0.7)
+                cr.move_to(left + 8, top + 18)
+                cr.show_text("Collecting live samples…")
+                return False
+            points = []
+            for index, value in enumerate(values):
+                x = left + plot_width * index / max(1, len(values) - 1)
+                y = bottom - plot_height * max(0, min(maximum, value)) / maximum
+                points.append((x, y))
+            cr.set_source_rgba(red, green, blue, 0.16)
+            cr.move_to(points[0][0], bottom)
+            for x, y in points:
+                cr.line_to(x, y)
+            cr.line_to(points[-1][0], bottom)
+            cr.close_path()
+            cr.fill()
+            cr.set_source_rgb(red, green, blue)
+            cr.set_line_width(2.4)
+            cr.set_line_join(1)
+            cr.move_to(*points[0])
+            for point in points[1:]:
+                cr.line_to(*point)
+            cr.stroke()
+            cr.set_source_rgb(red, green, blue)
+            cr.arc(points[-1][0], points[-1][1], 3.2, 0, 6.28318)
+            cr.fill()
+            return False
+
+        def _select_metric(self, key):
+            self._main_metric = key
+            label = self._metric_meta[key][0]
+            self.main_chart_title.set_text(label)
+            self.main_chart.queue_draw()
+            for metric, data in self._metric_charts.items():
+                context = data["tile"].get_style_context()
+                if metric == key:
+                    context.add_class("hd-monitor-selected")
+                else:
+                    context.remove_class("hd-monitor-selected")
 
         def _show_metric_detail(self, key):
             snapshot = getattr(self, "snapshot", {})

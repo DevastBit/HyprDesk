@@ -4,9 +4,10 @@ local previous = nil
 local pending = false
 local config = {
     show_cpu = true, show_gpu = true, show_memory = true, show_storage = true,
-    show_network = true, show_cpu_temperature = true, show_gpu_edge = true,
-    show_gpu_hotspot = true, show_disk_temperature = true, show_cores = false,
-    show_vram = true, show_clock = false, show_graphs = true,
+    show_network = true, show_cpu_temperature = true, show_cpu_frequency = true,
+    show_gpu_edge = true, show_gpu_hotspot = true, show_disk_temperature = true,
+    show_cores = false, show_vram = true, show_gpu_clocks = true,
+    show_gpu_fans = true, show_per_disk = true, show_graphs = true,
     density = "balanced", refresh_seconds = 2, graph_height = 56,
 }
 local history = {
@@ -85,6 +86,13 @@ local function calculate(snapshot)
     local diskUsed = memory.used or 0
     local memPercent = (memory.total or 0) > 0 and 100 * diskUsed / memory.total or 0
     local cpuTemp = cpu.temperature_c
+    local cpuFrequency = nil
+    local frequencyTotal, frequencyCount = 0, 0
+    for _, frequency in ipairs(cpu.frequencies_mhz or {}) do
+        frequencyTotal = frequencyTotal + frequency
+        frequencyCount = frequencyCount + 1
+    end
+    if frequencyCount > 0 then cpuFrequency = frequencyTotal / frequencyCount end
     local storageRate = readRate + writeRate
     append(history.cpu, cpuLoad and cpuLoad / 100 or nil)
     append(history.cpuTemp, cpuTemp and cpuTemp / 110 or nil)
@@ -98,7 +106,7 @@ local function calculate(snapshot)
     append(history.tx, tx / (128 * 1024 * 1024))
     previous = snapshot
     return {
-        cpu = cpuLoad, cpuTemp = cpuTemp, gpu = gpuLoad, gpuEdge = gpuEdge,
+        cpu = cpuLoad, cpuTemp = cpuTemp, cpuFrequency = cpuFrequency, gpu = gpuLoad, gpuEdge = gpuEdge,
         gpuHotspot = gpuHotspot, gpuItem = gpuItem, memory = memPercent,
         rx = rx, tx = tx, read = readRate, write = writeRate,
         diskTemp = diskTemperature, disks = snapshot.disk_io or {},
@@ -170,8 +178,9 @@ local function render(metrics)
     end
     if config.show_cpu then
         local tempText = config.show_cpu_temperature and metrics.cpuTemp and string.format(" · %.1f°C", metrics.cpuTemp) or ""
+        local frequencyText = config.show_cpu_frequency and metrics.cpuFrequency and string.format(" · %.0f MHz", metrics.cpuFrequency) or ""
         table.insert(children, card("CPU", metrics.cpu and string.format("%.1f%%%s", metrics.cpu, tempText) or "—",
-            "Processor load" .. (metrics.cpuTemp and config.show_cpu_temperature and " · package temperature" or ""),
+            "Processor load" .. frequencyText .. (metrics.cpuTemp and config.show_cpu_temperature and " · package temperature" or ""),
             history.cpu, config.show_cpu_temperature and metrics.cpuTemp and history.cpuTemp or nil,
             "#65c99b", "#e8ad55"))
         if config.show_cores and #coreUsage > 0 then
@@ -194,10 +203,14 @@ local function render(metrics)
         if config.show_vram and gpuItem.vram_used_mb and gpuItem.vram_total_mb then
             table.insert(details, string.format("VRAM %d / %d MiB", gpuItem.vram_used_mb, gpuItem.vram_total_mb))
         end
-        if config.show_clock then
+        if config.show_gpu_clocks then
             if gpuItem.sclk_mhz then table.insert(details, string.format("SCLK %d MHz", gpuItem.sclk_mhz)) end
             if gpuItem.mclk_mhz then table.insert(details, string.format("MCLK %d MHz", gpuItem.mclk_mhz)) end
-            if gpuItem.fan_rpm then table.insert(details, string.format("Fan %d RPM", gpuItem.fan_rpm)) end
+        end
+        if config.show_gpu_fans then
+            for _, fan in ipairs(gpuItem.fans or {}) do
+                table.insert(details, string.format("%s %d RPM", fan.label, fan.rpm))
+            end
         end
         local overlay = config.show_gpu_hotspot and metrics.gpuHotspot or (config.show_gpu_edge and metrics.gpuEdge or nil)
         table.insert(children, card("GPU", metrics.gpu and string.format("%.0f%%", metrics.gpu) or "—",
@@ -220,7 +233,7 @@ local function render(metrics)
         if metrics.diskTemp and config.show_disk_temperature then
             detail = detail .. string.format(" · Max %.1f°C", metrics.diskTemp)
         end
-        if #driveDetails > 0 and config.density == "detailed" then
+        if #driveDetails > 0 and config.show_per_disk and config.density == "detailed" then
             detail = detail .. " · " .. table.concat(driveDetails, ", ")
         end
         table.insert(children, card("STORAGE", fmtBytes(metrics.read + metrics.write), detail,

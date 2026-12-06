@@ -36,7 +36,7 @@ dashboard_installer = Path("modules/noctalia-dashboard/install.sh").read_text()
 module_manifest = tomllib.loads(Path("modules/noctalia-dashboard/module.toml").read_text())
 
 assert dashboard_manifest["plugin_api"] == 56
-assert dashboard_manifest["version"] == "0.1.3"
+assert dashboard_manifest["version"] == "0.1.4"
 assert any(entry["id"] == "dashboard" for entry in dashboard_manifest["panel"])
 assert any(entry["id"] == "monitor" for entry in dashboard_manifest["desktop_widget"])
 assert any(entry["id"] == "control-center" for entry in dashboard_manifest["shortcut"])
@@ -285,7 +285,7 @@ theme_bridge = Path("modules/noctalia-dashboard/plugins/hyprdesk/theme.luau").re
 theme_service = Path("modules/noctalia-dashboard/plugins/hyprdesk/theme-service.luau").read_text()
 theme_manifest = tomllib.loads(Path("modules/noctalia-dashboard/plugins/hyprdesk/plugin.toml").read_text())
 assert any(entry["id"] == "theme-sync" for entry in theme_manifest["service"])
-assert theme_manifest["version"] == "0.1.3"
+assert theme_manifest["version"] == "0.1.4"
 assert 'require("./theme.luau")' in theme_service
 assert "noctalia.setUpdateInterval(2000)" in theme_service
 assert "theme.encode()" in theme_service

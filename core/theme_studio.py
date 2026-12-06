@@ -364,8 +364,8 @@ def _system_options(theme_id: str) -> dict:
         for key in ("font_family", "icon_theme", "cursor_theme"):
             if not isinstance(values[key], str) or len(values[key]) > 128 or any(c in values[key] for c in "\r\n\x00"):
                 raise ThemeStudioError(f"Invalid {key} in system.toml.")
-        if values["qt_platform_theme"] not in ("", "qt5ct", "qt6ct"):
-            raise ThemeStudioError("qt.platform_theme must be empty, qt5ct or qt6ct.")
+        if values["qt_platform_theme"] not in ("", "qt5ct", "qt6ct", "qt5ct:qt6ct"):
+            raise ThemeStudioError("qt.platform_theme must be empty, qt5ct, qt6ct or qt5ct:qt6ct.")
         return values
     except (OSError, ValueError, TypeError) as error:
         if isinstance(error, ThemeStudioError):
@@ -490,15 +490,14 @@ def _apply_toolkit_settings(options: dict, mode: str, palette: dict) -> list[str
     written.append(str(qt_scheme))
     for version in ("qt5ct", "qt6ct"):
         config = _CONFIG / version / f"{version}.conf"
-        if shutil.which(version) or config.exists():
-            appearance = {"custom_palette": "true", "color_scheme_path": str(qt_scheme)}
-            if options["icon_theme"]:
-                appearance["icon_theme"] = options["icon_theme"]
-            _update_ini(config, "Appearance", appearance)
-            font = options["font_family"].replace(",", " ")
-            qt_font = f'"{font},{options["font_size"]},-1,5,50,0,0,0,0,0,0,0,0,0,0,1"'
-            _update_ini(config, "Fonts", {"general": qt_font, "fixed": qt_font})
-            written.append(str(config))
+        appearance = {"custom_palette": "true", "color_scheme_path": str(qt_scheme)}
+        if options["icon_theme"]:
+            appearance["icon_theme"] = options["icon_theme"]
+        _update_ini(config, "Appearance", appearance)
+        font = options["font_family"].replace(",", " ")
+        qt_font = f'"{font},{options["font_size"]},-1,5,50,0,0,0,0,0,0,0,0,0,0,1"'
+        _update_ini(config, "Fonts", {"general": qt_font, "fixed": qt_font})
+        written.append(str(config))
     return written
 
 

@@ -122,6 +122,9 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertEqual(options["border_size"], 20)
         self.assertEqual(options["rounding"], 100)
 
+    def test_default_qt_platform_theme_supports_both_qt_majors(self):
+        self.assertEqual(theme_studio._system_options("macos")["qt_platform_theme"], "qt5ct:qt6ct")
+
     def test_apply_writes_managed_hyprland_theme_block(self):
         config = self.config / "hypr" / "hyprland.lua"
         config.parent.mkdir(parents=True)

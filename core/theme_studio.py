@@ -76,9 +76,14 @@ def list_themes() -> list[dict]:
     themes = []
     for theme_id, path in _theme_dirs().items():
         manifest = path / "macos-plugin.toml"
+        metadata_path = path / "theme.json"
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.is_file() else {}
+        except (OSError, json.JSONDecodeError):
+            metadata = {}
         themes.append({
             "id": theme_id,
-            "name": "macOS" if theme_id == "macos" else theme_id.replace("-", " ").title(),
+            "name": str(metadata.get("name") or ("macOS" if theme_id == "macos" else theme_id.replace("-", " ").title())),
             "source": "Built-in" if path.is_relative_to(_BUILTIN) else "User",
             "palette": str(_palette_file(path)),
             "manifest": str(manifest) if manifest.is_file() else "",

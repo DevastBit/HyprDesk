@@ -4,6 +4,7 @@ import os
 import re
 import signal
 import shutil
+import subprocess
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -229,6 +230,46 @@ def _sensors():
                 rows.append({"chip":chip,"label":label,"sensor":path.name,key:round(value,1)})
     return rows
 
+def _user_services() -> list[dict[str, Any]]:
+    """Return user systemd services with their live resource counters."""
+    try:
+        listed = subprocess.run(
+            ["systemctl", "--user", "list-units", "--type=service", "--all", "--no-legend", "--plain", "--no-pager"],
+            capture_output=True, text=True, timeout=3, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    rows = []
+    for line in listed.stdout.splitlines():
+        fields = line.split(None, 4)
+        if len(fields) < 4:
+            continue
+        unit, load, active, sub = fields[:4]
+        description = fields[4] if len(fields) > 4 else ""
+        try:
+            shown = subprocess.run(
+                ["systemctl", "--user", "show", unit,
+                 "--property=MainPID,MemoryCurrent,CPUUsageNSec,TasksCurrent,ControlGroup"],
+                capture_output=True, text=True, timeout=2, check=False,
+            )
+            props = dict(line.split("=", 1) for line in shown.stdout.splitlines() if "=" in line)
+        except (OSError, subprocess.TimeoutExpired):
+            props = {}
+        def number(key):
+            try:
+                value = int(props.get(key, "0"))
+                return value if value >= 0 else 0
+            except ValueError:
+                return 0
+        rows.append({
+            "unit": unit, "load": load, "active": active, "sub": sub,
+            "description": description, "main_pid": number("MainPID"),
+            "memory_bytes": number("MemoryCurrent"), "cpu_ns": number("CPUUsageNSec"),
+            "tasks": number("TasksCurrent"), "control_group": props.get("ControlGroup", ""),
+        })
+    return rows
+
+
 def collect_snapshot() -> dict[str, Any]:
     try: load=tuple(os.getloadavg())
     except OSError: load=()
@@ -239,7 +280,7 @@ def collect_snapshot() -> dict[str, Any]:
     return {"timestamp":time.time(),"hostname":os.uname().nodename,"kernel":os.uname().release,
             "uptime_seconds":uptime,"memory":_memory(),"cpu":_cpu(),"load_average":load,
             "disk":{"total":disk.total,"used":disk.used,"free":disk.free},"disk_io":_disk_io(),
-            "network":_network(),"sensors":_sensors(),"gpu":_gpu(),"processes":_processes()}
+            "network":_network(),"sensors":_sensors(),"gpu":_gpu(),"processes":_processes(),"user_services":_user_services()}
 
 
 def terminate_process(pid: int) -> str:

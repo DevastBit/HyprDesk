@@ -590,3 +590,14 @@ assert "create_theme_studio_page(Gtk, Gdk, GLib)" in settings_gui_source
 assert "def refresh(self):" in embedded_pages_source[embedded_pages_source.index("def create_theme_studio_page"):]
 assert "Battery &amp; Power" in embedded_pages_source
 print("Theme Studio GTK page wiring and markup checks passed.")
+
+assert "def create_theme(" in theme_studio
+assert "def duplicate_theme(" in theme_studio
+assert "def list_theme_files(" in theme_studio
+assert "def save_theme_file(" in theme_studio
+assert "_THEME_EXTENSIONS = {".replace(" ", "") in theme_studio.replace(" ", "")
+assert "GitHub Dark" in theme_page and "GitHub Light" in theme_page
+assert "def create_new_theme" in theme_page and "def duplicate_selected" in theme_page
+assert "theme.json" in theme_studio
+print("Theme creation, duplication, full package file editor and GitHub code themes checks passed.")
+

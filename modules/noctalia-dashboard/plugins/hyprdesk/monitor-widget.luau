@@ -126,7 +126,7 @@ local function card(title, value, detail, values, values2, color, color2, showGr
     if config.show_graphs then
         local graphProps = {
             values = values or { 0 }, color = color or "#66c7a0",
-            width = "100%", height = config.graph_height,
+            flexGrow = 1, height = config.graph_height,
             lineWidth = 2, fillOpacity = 0.12,
         }
         if values2 ~= nil then
@@ -138,7 +138,7 @@ local function card(title, value, detail, values, values2, color, color2, showGr
         table.insert(children, ui.progress({
             progress = clamp(tonumber(value:match("[%d%.]+")) or 0, 0, 100) / 100,
             fill = color or "primary", track = "surface_container_high",
-            width = "100%", height = 6,
+            flexGrow = 1, height = 6,
         }))
     end
     return ui.column({

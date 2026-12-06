@@ -3082,8 +3082,10 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             gpu_items = snapshot["gpu"]
             cpu_card = self.hardware_cards["cpu"]
             for key in list(cpu_card["values"]):
-                if key.startswith("core:"):
-                    cpu_card["values"][key].get_parent().destroy()
+                if key.startswith("core-row:"):
+                    cpu_card["values"][key].destroy()
+                    del cpu_card["values"][key]
+                elif key.startswith("core:"):
                     del cpu_card["values"][key]
             self._set_visual_value(Gtk, "cpu", "Processor", cpu.get("model") or "Unknown CPU")
             self._set_visual_value(Gtk, "cpu", "Logical cores", cpu.get("logical_cores", "—"))

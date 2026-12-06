@@ -6,6 +6,7 @@ This module adds a HyprDesk dashboard to Noctalia without changing Noctalia's so
 
 - A HyprDesk shortcut tile in Noctalia's Control Center shortcuts.
 - A floating panel listing the installed HyprDesk modules.
+- A configurable **HyprDesk Monitor** desktop widget with live CPU, GPU, memory, storage and network charts, including temperature overlays.
 - Direct **Keybinds**, **Windows** and **Utilities** actions for the visual keybind editor, window/workspace manager, and clipboard/screenshot tools.
 - Enable and disable actions for each module.
 - In-panel controls for each module's declared boolean, integer, choice and text settings.
@@ -21,6 +22,7 @@ The panel reads module status by invoking `hyprdesk module list --json` only whe
 ## Requirements
 
 - Noctalia Shell with plugin API 56 (Noctalia 5.6.0).
+- The `hyprdesk monitor --json` command (installed by the current HyprDesk release).
 - The `noctalia` IPC command.
 - HyprDesk installed and `hyprdesk` available in PATH.
 

@@ -3451,9 +3451,12 @@ def create_power_page(Gtk, Gdk, GLib):
 
 def create_theme_studio_page(Gtk, Gdk, GLib):
     from theme_studio import (
-        ThemeStudioError, active_theme, apply_theme, list_themes,
-        load_theme_palette, save_theme_palette,
+        ThemeStudioError, active_theme, apply_theme, create_theme,
+        duplicate_theme, list_theme_files, list_themes, load_theme_palette,
+        read_theme_file, save_theme_file, save_theme_palette,
     )
+    import json
+    import re
 
     class ThemeStudioPage(Gtk.Box):
         roles = (
@@ -3469,27 +3472,36 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
         )
 
         def __init__(self):
-            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
             self.set_border_width(12)
+            active = active_theme()
             self.themes = list_themes()
             self.theme_ids = [item["id"] for item in self.themes]
-            active = active_theme()
-            self.theme_id = active["theme"] if active["theme"] in self.theme_ids else (self.theme_ids[0] if self.theme_ids else "")
-            self.mode = active["mode"]
+            self.theme_id = active["theme"] if active["theme"] in self.theme_ids else (
+                "macos" if "macos" in self.theme_ids else (self.theme_ids[0] if self.theme_ids else "")
+            )
+            self.mode = active.get("mode", "dark")
             self.palette = {}
+            self.current_file = ""
+            self._loading_editor = False
             self._build()
-            self.load_selected()
+            self.refresh()
+
+        def _button(self, label, callback, style=None):
+            button = Gtk.Button(label=label)
+            if style:
+                button.get_style_context().add_class(style)
+            button.connect("clicked", callback)
+            return button
 
         def _build(self):
-            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
             self.theme_combo = Gtk.ComboBoxText()
-            for item in self.themes:
-                self.theme_combo.append(item["id"], f'{item["name"]}  ·  {item["source"]}')
-            if self.theme_id:
-                self.theme_combo.set_active_id(self.theme_id)
+            self.theme_combo.set_hexpand(True)
             self.theme_combo.connect("changed", self._theme_changed)
             top.pack_start(self.theme_combo, True, True, 0)
-
+            top.pack_start(self._button("＋ New", self.create_new_theme), False, False, 0)
+            top.pack_start(self._button("Duplicate", self.duplicate_selected), False, False, 0)
             self.mode_combo = Gtk.ComboBoxText()
             self.mode_combo.append("dark", "Dark")
             self.mode_combo.append("light", "Light")
@@ -3498,29 +3510,29 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             top.pack_start(self.mode_combo, False, False, 0)
             self.pack_start(top, False, False, 0)
 
-            intro = Gtk.Label(label="Edit the macOS theme visually or directly as JSON. Changes are saved as a user copy; applying currently targets GTK 3 and GTK 4 applications.")
+            intro = Gtk.Label(label="Create, duplicate and edit complete theme packages. Built-in themes are never modified; saving creates a user copy.")
             intro.set_xalign(0)
             intro.set_line_wrap(True)
             intro.get_style_context().add_class("hd-muted")
             self.pack_start(intro, False, False, 0)
 
-            switch = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            visual = Gtk.Button(label="Visual editor")
-            visual.connect("clicked", lambda *_: self.editor_stack.set_visible_child_name("visual"))
-            code = Gtk.Button(label="JSON code")
-            code.connect("clicked", lambda *_: self.editor_stack.set_visible_child_name("code"))
-            switch.pack_start(visual, False, False, 0)
-            switch.pack_start(code, False, False, 0)
-            self.pack_start(switch, False, False, 0)
+            tabs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            for label, page in (("Visual", "visual"), ("Palette JSON", "palette"), ("Theme files", "files")):
+                tabs.pack_start(self._button(label, lambda _b, p=page: self.editor_stack.set_visible_child_name(p)), False, False, 0)
+            self.pack_start(tabs, False, False, 0)
 
             self.editor_stack = Gtk.Stack()
             self.editor_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
             self.editor_stack.set_vexpand(True)
 
             visual_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            visual_note = Gtk.Label(label="Color roles for the selected appearance mode. Other theme parameters are editable in Theme files.")
+            visual_note.set_xalign(0)
+            visual_note.get_style_context().add_class("hd-muted")
+            visual_page.pack_start(visual_note, False, False, 0)
             self.swatches = Gtk.Grid()
-            self.swatches.set_column_spacing(12)
-            self.swatches.set_row_spacing(8)
+            self.swatches.set_column_spacing(14)
+            self.swatches.set_row_spacing(9)
             self.color_buttons = {}
             for index, (role, label) in enumerate(self.roles):
                 row, col = divmod(index, 2)
@@ -3538,42 +3550,155 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             visual_page.pack_start(visual_scroll, True, True, 0)
             self.editor_stack.add_named(visual_page, "visual")
 
-            code_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            code_hint = Gtk.Label(label="Edit the complete selected light/dark palette object. Required roles must be valid #RRGGBB colors.")
-            code_hint.set_xalign(0)
-            code_hint.set_line_wrap(True)
-            code_hint.get_style_context().add_class("hd-muted")
-            code_page.pack_start(code_hint, False, False, 0)
-            self.code_view = Gtk.TextView()
-            self.code_view.set_monospace(True)
-            self.code_view.set_wrap_mode(Gtk.WrapMode.NONE)
-            self.code_buffer = self.code_view.get_buffer()
-            code_scroll = Gtk.ScrolledWindow()
-            code_scroll.add(self.code_view)
-            code_page.pack_start(code_scroll, True, True, 0)
-            self.editor_stack.add_named(code_page, "code")
+            palette_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+            hint = Gtk.Label(label="Edit the selected light/dark palette object. Save validates the JSON and preserves the other appearance mode.")
+            hint.set_xalign(0)
+            hint.set_line_wrap(True)
+            hint.get_style_context().add_class("hd-muted")
+            palette_page.pack_start(hint, False, False, 0)
+            self.palette_view, self.palette_buffer = self._make_editor()
+            palette_scroll = Gtk.ScrolledWindow()
+            palette_scroll.add(self.palette_view)
+            palette_page.pack_start(palette_scroll, True, True, 0)
+            self.editor_stack.add_named(palette_page, "palette")
+
+            files_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+            file_toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
+            self.file_combo = Gtk.ComboBoxText()
+            self.file_combo.set_hexpand(True)
+            self.file_combo.connect("changed", self._file_changed)
+            file_toolbar.pack_start(self.file_combo, True, True, 0)
+            file_toolbar.pack_start(self._button("GitHub Dark", lambda *_: self.set_editor_theme("dark")), False, False, 0)
+            file_toolbar.pack_start(self._button("GitHub Light", lambda *_: self.set_editor_theme("light")), False, False, 0)
+            files_page.pack_start(file_toolbar, False, False, 0)
+            file_hint = Gtk.Label(label="Simple code editor · JSON / TOML / CSS · automatic syntax colors · 1 MiB file limit")
+            file_hint.set_xalign(0)
+            file_hint.get_style_context().add_class("hd-muted")
+            files_page.pack_start(file_hint, False, False, 0)
+            self.file_view, self.file_buffer = self._make_editor()
+            file_scroll = Gtk.ScrolledWindow()
+            file_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            file_scroll.add(self.file_view)
+            files_page.pack_start(file_scroll, True, True, 0)
+            self.editor_stack.add_named(files_page, "files")
             self.pack_start(self.editor_stack, True, True, 0)
 
-            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            bottom = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
             self.status = Gtk.Label(label="Ready")
             self.status.set_xalign(0)
             self.status.set_line_wrap(True)
-            actions.pack_start(self.status, True, True, 0)
-            reload_button = Gtk.Button(label="Reload")
-            reload_button.connect("clicked", lambda *_: self.load_selected())
-            actions.pack_start(reload_button, False, False, 0)
-            save_button = Gtk.Button(label="Save palette")
-            save_button.connect("clicked", self.save_palette)
-            actions.pack_start(save_button, False, False, 0)
-            apply_button = Gtk.Button(label="Apply to GTK")
-            apply_button.get_style_context().add_class("suggested-action")
-            apply_button.connect("clicked", self.apply_selected)
-            actions.pack_start(apply_button, False, False, 0)
-            self.pack_start(actions, False, False, 0)
+            bottom.pack_start(self.status, True, True, 0)
+            bottom.pack_start(self._button("Reload", lambda *_: self.load_selected()), False, False, 0)
+            bottom.pack_start(self._button("Save palette", self.save_palette), False, False, 0)
+            bottom.pack_start(self._button("Save file", self.save_file), False, False, 0)
+            apply = self._button("Apply to GTK", self.apply_selected, "suggested-action")
+            bottom.pack_start(apply, False, False, 0)
+            self.pack_start(bottom, False, False, 0)
+            self.set_editor_theme("dark")
+
+        def _make_editor(self):
+            view = Gtk.TextView()
+            view.set_monospace(True)
+            view.set_wrap_mode(Gtk.WrapMode.NONE)
+            view.set_left_margin(12)
+            view.set_right_margin(12)
+            view.set_top_margin(10)
+            view.set_bottom_margin(10)
+            buffer = view.get_buffer()
+            for name, color in (
+                ("keyword", "#ff7b72"), ("string", "#a5d6ff"),
+                ("number", "#79c0ff"), ("comment", "#8b949e"),
+                ("key", "#d2a8ff"), ("selector", "#7ee787"),
+            ):
+                buffer.create_tag(name, foreground=color)
+            buffer.connect("changed", self._highlight_buffer, buffer)
+            return view, buffer
+
+        def set_editor_theme(self, mode):
+            if mode == "dark":
+                css = "textview { background: #0d1117; color: #e6edf3; caret-color: #e6edf3; selection-background-color: #264f78; }"
+            else:
+                css = "textview { background: #ffffff; color: #1f2328; caret-color: #1f2328; selection-background-color: #b6e3ff; }"
+            provider = Gtk.CssProvider()
+            provider.load_from_data(css.encode("utf-8"))
+            for view in (self.palette_view, self.file_view):
+                view.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            self.editor_theme = mode
+
+        def _highlight_buffer(self, buffer, _changed, _data=None):
+            if self._loading_editor:
+                return
+            start, end = buffer.get_bounds()
+            source = buffer.get_text(start, end, True)
+            for tag in ("keyword", "string", "number", "comment", "key", "selector"):
+                buffer.remove_tag_by_name(tag, start, end)
+            patterns = (
+                ("comment", r"(?m)#.*$|/\\*.*?\\*/"),
+                ("string", r'"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\''),
+                ("key", r'(?m)^\\s*[\\"\\']?[A-Za-z_][\\w.-]*[\\"\\']?\\s*(?=:|=)'),
+                ("selector", r"(?m)(?<=^)[.#][A-Za-z_][\\w-]*"),
+                ("number", r"(?<![\\w])(?:#[0-9A-Fa-f]{3,8}|\\b\\d+(?:\\.\\d+)?\\b)"),
+                ("keyword", r"\\b(?:true|false|null|None|enabled|disabled)\\b"),
+            )
+            for tag, pattern in patterns:
+                for match in re.finditer(pattern, source):
+                    a = buffer.get_iter_at_offset(match.start())
+                    b = buffer.get_iter_at_offset(match.end())
+                    buffer.apply_tag_by_name(tag, a, b)
+
+        def _set_buffer(self, buffer, content):
+            self._loading_editor = True
+            buffer.set_text(content)
+            self._loading_editor = False
+            self._highlight_buffer(buffer, None)
+
+        def _prompt(self, title, placeholder):
+            dialog = Gtk.Dialog(title=title, transient_for=self.get_toplevel(), modal=True)
+            dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Create", Gtk.ResponseType.OK)
+            entry = Gtk.Entry()
+            entry.set_placeholder_text(placeholder)
+            entry.set_activates_default(True)
+            dialog.set_default_response(Gtk.ResponseType.OK)
+            area = dialog.get_content_area()
+            area.set_spacing(8)
+            area.set_border_width(12)
+            area.pack_start(entry, False, False, 0)
+            dialog.show_all()
+            response = dialog.run()
+            value = entry.get_text().strip()
+            dialog.destroy()
+            return value if response == Gtk.ResponseType.OK else ""
+
+        def create_new_theme(self, _button):
+            name = self._prompt("Create theme", "Theme name")
+            if not name:
+                return
+            try:
+                new_id = create_theme(name)
+                self.theme_id = new_id
+                self.refresh()
+                self.status.set_text(f"Created editable theme: {new_id}")
+            except (ThemeStudioError, OSError) as error:
+                self.status.set_text(f"Could not create theme: {error}")
+
+        def duplicate_selected(self, _button):
+            if not self.theme_id:
+                return
+            name = self._prompt("Duplicate theme", "Name for the copy")
+            if not name:
+                return
+            try:
+                new_id = duplicate_theme(self.theme_id, name)
+                self.theme_id = new_id
+                self.refresh()
+                self.status.set_text(f"Duplicated theme as {new_id}")
+            except (ThemeStudioError, OSError) as error:
+                self.status.set_text(f"Could not duplicate theme: {error}")
 
         def _theme_changed(self, combo):
             selected = combo.get_active_id()
-            if selected:
+            if selected and selected != self.theme_id:
                 self.theme_id = selected
                 self.load_selected()
 
@@ -3586,8 +3711,15 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
         def refresh(self):
             self.themes = list_themes()
             self.theme_ids = [item["id"] for item in self.themes]
-            if self.theme_id not in self.theme_ids and self.theme_ids:
-                self.theme_id = self.theme_ids[0]
+            self.theme_combo.remove_all()
+            for item in self.themes:
+                self.theme_combo.append(item["id"], f'{item["name"]} · {item["source"]}')
+            if self.theme_id not in self.theme_ids:
+                active = active_theme()
+                self.theme_id = active["theme"] if active["theme"] in self.theme_ids else (
+                    "macos" if "macos" in self.theme_ids else (self.theme_ids[0] if self.theme_ids else "")
+                )
+            if self.theme_id:
                 self.theme_combo.set_active_id(self.theme_id)
             self.load_selected()
 
@@ -3601,18 +3733,57 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                     rgba = Gdk.RGBA()
                     rgba.parse(self.palette[role])
                     picker.set_rgba(rgba)
-                import json
-                self.code_buffer.set_text(json.dumps(self.palette, indent=2, ensure_ascii=False))
+                self._set_buffer(self.palette_buffer, json.dumps(self.palette, indent=2, ensure_ascii=False) + "\n")
+                self.refresh_files()
                 self.status.set_text(f"Loaded {self.theme_id} · {self.mode}")
-            except (ThemeStudioError, KeyError) as error:
+            except (ThemeStudioError, KeyError, OSError) as error:
                 self.status.set_text(str(error))
 
+        def refresh_files(self):
+            try:
+                files = list_theme_files(self.theme_id)
+                previous = self.current_file
+                self.file_combo.remove_all()
+                for item in files:
+                    self.file_combo.append(item, item)
+                self.current_file = previous if previous in files else (files[0] if files else "")
+                if self.current_file:
+                    self.file_combo.set_active_id(self.current_file)
+                else:
+                    self._set_buffer(self.file_buffer, "")
+            except (ThemeStudioError, OSError) as error:
+                self.status.set_text(str(error))
+
+        def _file_changed(self, combo):
+            selected = combo.get_active_id()
+            if not selected or selected == self.current_file:
+                return
+            self.current_file = selected
+            try:
+                self._set_buffer(self.file_buffer, read_theme_file(self.theme_id, selected))
+                self.status.set_text(f"Editing {selected}")
+            except (ThemeStudioError, OSError) as error:
+                self.status.set_text(str(error))
+
+        def _current_text(self, buffer):
+            start, end = buffer.get_bounds()
+            return buffer.get_text(start, end, True)
+
+        def save_file(self, _button):
+            if not self.current_file:
+                self.status.set_text("Select a theme file first.")
+                return
+            try:
+                path = save_theme_file(self.theme_id, self.current_file, self._current_text(self.file_buffer))
+                self.status.set_text(f"Saved {self.current_file} · backup created · {path}")
+                self.refresh()
+            except (ThemeStudioError, OSError) as error:
+                self.status.set_text(f"Save failed: {error}")
+
         def _current_palette(self):
-            if self.editor_stack.get_visible_child_name() == "code":
-                start, end = self.code_buffer.get_bounds()
-                source = self.code_buffer.get_text(start, end, True)
+            if self.editor_stack.get_visible_child_name() == "palette":
+                source = self._current_text(self.palette_buffer)
             else:
-                import json
                 updated = dict(self.palette)
                 for role, picker in self.color_buttons.items():
                     rgba = picker.get_rgba()
@@ -3625,20 +3796,27 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
         def save_palette(self, _button):
             try:
                 saved = save_theme_palette(self.theme_id, self.mode, self._current_palette())
-                self.status.set_text(f"Saved with backup: {saved}")
+                self.status.set_text(f"Palette saved · backup created · {saved}")
                 self.load_selected()
                 return True
             except (ThemeStudioError, OSError) as error:
-                self.status.set_text(f"Save failed: {error}")
+                self.status.set_text(f"Palette save failed: {error}")
                 return False
 
         def apply_selected(self, _button):
             try:
-                if not self.save_palette(_button):
+                if self.editor_stack.get_visible_child_name() == "files":
+                    if self.current_file.endswith(".json") and "palettes/" in self.current_file:
+                        self.save_file(_button)
+                    else:
+                        self.status.set_text("Save the palette first, then select Visual or Palette JSON before applying.")
+                        return
+                elif not self.save_palette(_button):
                     return
-                result = apply_theme(self.theme_id, self.mode)
+                apply_theme(self.theme_id, self.mode)
                 self.status.set_text("Applied to GTK 3 and GTK 4. Restart GTK apps to reload styles.")
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Apply failed: {error}")
 
     return ThemeStudioPage()
+

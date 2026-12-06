@@ -3493,7 +3493,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.pack_start(intro, False, False, 0)
 
             tabs = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-            for label, page in (("Visual", "visual"), ("Palette JSON", "palette"), ("Theme files", "files")):
+            for label, page in (("Visual", "visual"), ("All parameters", "properties"), ("Palette JSON", "palette"), ("Theme files", "files")):
                 tabs.pack_start(self._button(label, lambda _b, p=page: self.editor_stack.set_visible_child_name(p)), False, False, 0)
             self.pack_start(tabs, False, False, 0)
 
@@ -3525,6 +3525,27 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             visual_scroll.add(self.swatches)
             visual_page.pack_start(visual_scroll, True, True, 0)
             self.editor_stack.add_named(visual_page, "visual")
+
+            properties_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+            properties_note = Gtk.Label(label="Every scalar setting in the theme TOML files is exposed below with a type-aware control. Colors, dimensions, sizes, toggles, text and lists can be edited here.")
+            properties_note.set_xalign(0)
+            properties_note.set_line_wrap(True)
+            properties_note.get_style_context().add_class("hd-muted")
+            properties_page.pack_start(properties_note, False, False, 0)
+            self.property_file_combo = Gtk.ComboBoxText()
+            self.property_file_combo.connect("changed", self._property_file_changed)
+            properties_page.pack_start(self.property_file_combo, False, False, 0)
+            self.property_grid = Gtk.Grid()
+            self.property_grid.set_column_spacing(14)
+            self.property_grid.set_row_spacing(8)
+            self.property_scroll = Gtk.ScrolledWindow()
+            self.property_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            self.property_scroll.add(self.property_grid)
+            properties_page.pack_start(self.property_scroll, True, True, 0)
+            self.property_widgets = {}
+            self.property_files = []
+            self._property_loading = False
+            self.editor_stack.add_named(properties_page, "properties")
 
             palette_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
             hint = Gtk.Label(label="Edit the selected light/dark palette object. Save validates the JSON and preserves the other appearance mode.")
@@ -3566,6 +3587,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             bottom.pack_start(self.status, True, True, 0)
             bottom.pack_start(self._button("Cancel", self.cancel_changes), False, False, 0)
             bottom.pack_start(self._button("Reload", lambda *_: self.load_selected()), False, False, 0)
+            bottom.pack_start(self._button("Save properties", self.save_properties), False, False, 0)
             bottom.pack_start(self._button("Save palette", self.save_palette), False, False, 0)
             bottom.pack_start(self._button("Save file", self.save_file), False, False, 0)
             apply = self._button("Apply", self.apply_selected, "suggested-action")
@@ -3723,6 +3745,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                     picker.set_rgba(rgba)
                 self._set_buffer(self.palette_buffer, json.dumps(self.palette, indent=2, ensure_ascii=False) + "\n")
                 self.refresh_files()
+                self.refresh_properties()
                 self.status.set_text(f"Loaded {self.theme_id} · {self.mode}")
             except (ThemeStudioError, KeyError, OSError) as error:
                 self.status.set_text(str(error))
@@ -3742,6 +3765,142 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                     self._set_buffer(self.file_buffer, "")
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(str(error))
+
+        def _flatten_toml(self, value, prefix=""):
+            rows = []
+            for key, item in value.items():
+                path = f"{prefix}.{key}" if prefix else str(key)
+                if isinstance(item, dict):
+                    rows.extend(self._flatten_toml(item, path))
+                else:
+                    rows.append((path, item))
+            return rows
+
+        def refresh_properties(self):
+            try:
+                self._property_loading = True
+                files = [name for name in list_theme_files(self.theme_id) if name.endswith(".toml")]
+                self.property_files = files
+                self.property_file_combo.remove_all()
+                for name in files:
+                    self.property_file_combo.append(name, name)
+                if files:
+                    selected = self.current_property_file if getattr(self, "current_property_file", "") in files else files[0]
+                    self.property_file_combo.set_active_id(selected)
+                    self._load_property_controls(selected)
+                else:
+                    self._clear_property_controls()
+                self._property_loading = False
+            except (ThemeStudioError, OSError, ValueError) as error:
+                self._property_loading = False
+                self.status.set_text(f"Could not load visual properties: {error}")
+
+        def _clear_property_controls(self):
+            for child in self.property_grid.get_children():
+                self.property_grid.remove(child)
+            self.property_widgets = {}
+
+        def _property_file_changed(self, combo):
+            selected = combo.get_active_id()
+            if not selected or self._property_loading:
+                return
+            self._load_property_controls(selected)
+
+        def _load_property_controls(self, relative_path):
+            import tomllib
+            self.current_property_file = relative_path
+            source = read_theme_file(self.theme_id, relative_path)
+            parsed = tomllib.loads(source)
+            self._clear_property_controls()
+            for row, (path, value) in enumerate(self._flatten_toml(parsed)):
+                label = Gtk.Label(label=path)
+                label.set_xalign(0)
+                label.set_selectable(True)
+                self.property_grid.attach(label, 0, row, 1, 1)
+                if isinstance(value, bool):
+                    widget = Gtk.Switch()
+                    widget.set_active(value)
+                    kind = "bool"
+                elif isinstance(value, (int, float)):
+                    adjustment = Gtk.Adjustment(value=float(value), lower=-1000000000, upper=1000000000, step_increment=1, page_increment=10)
+                    widget = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=3 if isinstance(value, float) else 0)
+                    kind = "float" if isinstance(value, float) else "int"
+                elif isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+                    widget = Gtk.ColorButton()
+                    rgba = Gdk.RGBA()
+                    rgba.parse(value)
+                    widget.set_rgba(rgba)
+                    kind = "color"
+                elif isinstance(value, list):
+                    widget = Gtk.Entry()
+                    widget.set_text(json.dumps(value, ensure_ascii=False))
+                    widget.set_tooltip_text("Edit as a JSON-style list")
+                    kind = "list"
+                else:
+                    widget = Gtk.Entry()
+                    widget.set_text(str(value))
+                    kind = "string"
+                widget.set_hexpand(True)
+                self.property_grid.attach(widget, 1, row, 1, 1)
+                self.property_widgets[path] = (widget, kind, value)
+            self.property_grid.show_all()
+
+        def _toml_value(self, value):
+            if isinstance(value, bool):
+                return "true" if value else "false"
+            if isinstance(value, str):
+                return json.dumps(value, ensure_ascii=False)
+            if isinstance(value, (int, float)):
+                return repr(value)
+            if isinstance(value, list):
+                return json.dumps(value, ensure_ascii=False)
+            raise ThemeStudioError("Unsupported TOML value type.")
+
+        def save_properties(self, _button=None):
+            if not getattr(self, "current_property_file", ""):
+                self.status.set_text("Select a TOML theme file first.")
+                return False
+            try:
+                source = read_theme_file(self.theme_id, self.current_property_file)
+                lines = source.splitlines()
+                section = ""
+                values = {}
+                for path, (widget, kind, original) in self.property_widgets.items():
+                    if kind == "bool":
+                        value = widget.get_active()
+                    elif kind in ("int", "float"):
+                        value = widget.get_value_as_int() if kind == "int" else widget.get_value()
+                    elif kind == "color":
+                        rgba = widget.get_rgba()
+                        value = "#{:02X}{:02X}{:02X}".format(round(rgba.red*255), round(rgba.green*255), round(rgba.blue*255))
+                    elif kind == "list":
+                        value = json.loads(widget.get_text())
+                        if not isinstance(value, list):
+                            raise ThemeStudioError(f"{path} must remain a list.")
+                    else:
+                        value = widget.get_text()
+                    values[path] = self._toml_value(value)
+                import re
+                for index, line in enumerate(lines):
+                    header = re.match(r"^\s*\[([^]]+)\]\s*(?:#.*)?$", line)
+                    if header:
+                        section = header.group(1).strip()
+                        continue
+                    assignment = re.match(r"^(\s*)([A-Za-z0-9_-]+)(\s*=\s*)(.*?)(\s+#.*)?$", line)
+                    if not assignment:
+                        continue
+                    key = assignment.group(2)
+                    path = f"{section}.{key}" if section else key
+                    if path in values:
+                        comment = assignment.group(5) or ""
+                        lines[index] = assignment.group(1) + key + assignment.group(3) + values[path] + comment
+                saved = save_theme_file(self.theme_id, self.current_property_file, "\n".join(lines) + "\n")
+                self.status.set_text(f"Saved all visual properties · backup created · {saved}")
+                self.refresh_properties()
+                return True
+            except (ThemeStudioError, OSError, ValueError, json.JSONDecodeError) as error:
+                self.status.set_text(f"Property save failed: {error}")
+                return False
 
         def _file_changed(self, combo):
             selected = combo.get_active_id()
@@ -3798,11 +3957,15 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
 
         def apply_selected(self, _button):
             try:
-                if self.editor_stack.get_visible_child_name() == "files":
+                visible_page = self.editor_stack.get_visible_child_name()
+                if visible_page == "files":
                     if self.current_file.endswith(".json") and "palettes/" in self.current_file:
                         self.save_file(_button)
                     else:
-                        self.status.set_text("Save the palette first, then select Visual or Palette JSON before applying.")
+                        self.status.set_text("Save theme files before applying.")
+                        return
+                elif visible_page == "properties":
+                    if not self.save_properties(_button):
                         return
                 elif not self.save_palette(_button):
                     return

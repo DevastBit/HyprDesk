@@ -2670,6 +2670,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 value.get_style_context().add_class("hd-metric")
                 drawing = Gtk.DrawingArea()
                 drawing.set_size_request(190, 88)
+                drawing.set_tooltip_text("Live history · click for device-level details")
                 drawing.connect("draw", self._draw_chart, key)
                 tile_box.pack_start(label, False, False, 0)
                 tile_box.pack_start(value, False, False, 0)
@@ -2980,9 +2981,9 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     alerts.append(f"Home filesystem is nearly full ({disk_pct:.0f}%)")
                 self.alerts_label.set_text("Resource alerts · " + ("  |  ".join(alerts) if alerts else "No threshold exceeded"))
                 for values in self._history.values():
-                    del values[:-30]
+                    del values[:-60]
                 self.activity_history.set_text(
-                    "Recent activity · last 30 samples (about 1 minute)\n" +
+                    "Recent activity · last 60 samples (about 2 minutes)\n" +
                     "\n".join(f'{name.upper():6}  {self._spark(values)}' for name, values in self._history.items()))
                 top = sorted(self.process_rows, key=lambda x:x["memory_bytes"], reverse=True)[:8]
                 self.top_apps.set_text("Top memory consumers\n" + "\n".join(

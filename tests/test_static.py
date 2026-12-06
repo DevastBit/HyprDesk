@@ -547,7 +547,7 @@ assert "CellRendererPixbuf" in monitor_gui
 assert '("cpu", "CPU UTILIZATION", "Load + package temperature", "percent")' in monitor_gui
 assert '("disk_write", "DISK WRITE", "Storage throughput", "throughput")' in monitor_gui
 assert "def _draw_chart(self, widget, cr, key)" in monitor_gui
-assert "self._select_metric(metric)" in monitor_gui
+assert "self._metric_clicked" in monitor_gui and "self._select_metric(key)" in monitor_gui
 assert "def _draw_main_chart(self, widget, cr)" in monitor_gui
 assert "def _temperature_series(self, key)" in monitor_gui
 assert "def _build_widget_settings(self, Gtk)" in monitor_gui

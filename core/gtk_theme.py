@@ -289,6 +289,11 @@ def apply_noctalia_theme(Gtk, Gdk) -> bool:
         font-weight: 800;
         font-family: "Inter", "Cantarell", sans-serif;
     }
+    .hd-monitor-summary {
+        color: %(on_surface_variant)s;
+        font-size: 10px;
+        font-weight: 500;
+    }
     .hd-monitor-detail {
         background-color: %(surface_container_low)s;
         border: 1px solid %(outline_variant)s;

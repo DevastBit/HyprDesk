@@ -2624,7 +2624,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 tile.set_visible_window(True)
                 tile.get_style_context().add_class("hd-monitor-tile")
                 tile.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
-                tile.connect("button-release-event", lambda _w, _e, metric=key: self._select_metric(metric))
+                tile.connect("button-release-event", self._metric_clicked, key)
                 content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
                 content.set_border_width(10)
                 top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
@@ -2648,12 +2648,17 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 drawing.connect("draw", self._draw_chart, key)
                 content.pack_start(top, False, False, 0)
                 content.pack_start(value, False, False, 0)
+                summary = Gtk.Label(label="") if key == "memory" else None
+                if summary is not None:
+                    summary.set_xalign(0)
+                    summary.get_style_context().add_class("hd-monitor-summary")
+                    content.pack_start(summary, False, False, 0)
                 content.pack_start(hint, False, False, 0)
                 content.pack_start(drawing, True, True, 0)
                 tile.add(content)
                 chart_grid.attach(tile, index % 3, index // 3, 1, 1)
                 self._metric_charts[key] = {
-                    "drawing": drawing, "value": value, "tile": tile,
+                    "drawing": drawing, "value": value, "summary": summary, "tile": tile,
                     "label": label_text, "kind": kind,
                 }
             page.pack_start(chart_grid, False, False, 0)
@@ -2676,7 +2681,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.main_chart.connect("draw", self._draw_main_chart)
             detail_card.pack_start(detail_header, False, False, 0)
             detail_card.pack_start(self.main_chart, True, True, 0)
-            self.main_chart_legend = Gtk.Label(label="● Load     ● Temperature")
+            self.main_chart_legend = Gtk.Label(label="")
+            self.main_chart_legend.set_use_markup(True)
             self.main_chart_legend.set_xalign(0)
             self.main_chart_legend.get_style_context().add_class("hd-muted")
             detail_card.pack_start(self.main_chart_legend, False, False, 0)
@@ -2687,6 +2693,13 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.overview_status.set_xalign(0)
             self.overview_status.get_style_context().add_class("hd-muted")
             page.pack_start(self.overview_status, False, False, 0)
+
+        def _metric_clicked(self, _widget, event, key):
+            self._select_metric(key)
+            if event.type == Gdk.EventType.DOUBLE_BUTTON_PRESS:
+                self._show_metric_detail(key)
+                return True
+            return False
 
         def _make_tree(self, Gtk, columns, icon_column=False):
             store = Gtk.ListStore(int, str, str, float, GObject.TYPE_UINT64, str, str, GObject.TYPE_UINT64, GObject.TYPE_UINT64, int, int)
@@ -3162,9 +3175,13 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 for key, value in chart_values.items():
                     self._metric_charts[key]["value"].set_text(value)
                     self._metric_charts[key]["drawing"].queue_draw()
+                memory_summary = self._metric_charts["memory"].get("summary")
+                if memory_summary is not None:
+                    memory_summary.set_text(
+                        f'Used {self._format_bytes(memory["used"])}  ·  Available {self._format_bytes(memory["available"])}  ·  Total {self._format_bytes(memory["total"])}'
+                    )
                 self.main_chart_value.set_text(chart_values.get(self._main_metric, "—"))
-                series_labels = [label for label, values, _color in self._temperature_series(self._main_metric) if any(value is not None for value in values)]
-                self.main_chart_legend.set_text("● Load     " + "     ".join("● " + label for label in series_labels) if series_labels else "● Temperature" if self._main_metric == "disk_temp" else "● Load")
+                self.main_chart_legend.set_markup(self._legend_markup(self._main_metric))
                 self.main_chart.queue_draw()
                 self.overview_status.set_text(
                     f'{len(self.process_rows)} processes · {len(snapshot["network"])} interfaces · '
@@ -3362,6 +3379,24 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 for _label, temperature_values, color in self._temperature_series(key):
                     draw(temperature_values, 110.0, color, 2.0)
             return False
+
+        def _legend_markup(self, key):
+            def hex_color(color):
+                return "#{:02X}{:02X}{:02X}".format(*(round(max(0, min(1, channel)) * 255) for channel in color))
+            if key == "disk_temp":
+                items = [("Drive temperature", self._chart_color("disk_temp"))]
+            else:
+                base_names = {
+                    "cpu": "CPU load", "memory": "RAM used", "gpu": "GPU load",
+                    "network": "Download", "network_tx": "Upload",
+                    "disk_read": "Disk read", "disk_write": "Disk write",
+                }
+                items = [(base_names.get(key, "Usage"), self._chart_color(key))]
+                items.extend((label, color) for label, values, color in self._temperature_series(key)
+                             if any(value is not None for value in values))
+            return "     ".join(
+                f'<span foreground="{hex_color(color)}">●</span> {label}' for label, color in items
+            )
 
         def _select_metric(self, key):
             self._main_metric = key

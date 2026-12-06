@@ -748,3 +748,22 @@ print("Netdata-inspired Activity Center dashboard checks passed.")
 # Desktop widget telemetry must avoid the heavyweight process and service inventory.
 assert 'sub.add_parser("monitor"' in cli_source
 assert 'collect_snapshot(include_processes=False, include_services=False)' in cli_source
+
+
+# Activity Center explains every plotted series with its actual line color and
+# exposes RAM used/available/total figures above the memory sparkline.
+assert "def _legend_markup(self, key)" in embedded_pages
+assert "self.main_chart_legend.set_markup(self._legend_markup(self._main_metric))" in embedded_pages
+assert "Used {self._format_bytes(memory[\"used\"])}" in embedded_pages
+assert "DOUBLE_BUTTON_PRESS" in embedded_pages
+
+# Theme Studio applies GTK/GDK, Qt QPalette and Hyprland decoration settings.
+theme_backend = Path("core/theme_studio.py").read_text()
+gtk_theme_backend = Path("core/gtk_theme.py").read_text()
+for token in ("def _qt_color_scheme", "def _apply_toolkit_settings", "qt5ct", "qt6ct",
+              "def _apply_hyprland_theme", "general = {", "decoration = {",
+              "gtk-font-name"):
+    assert token in theme_backend, token
+assert "_active_hyprdesk_palette() or load_noctalia_palette()" in gtk_theme_backend
+assert 'source.name == "system.toml"' in theme_backend
+print("Activity Center legend/RAM details and multi-toolkit theme adapter checks passed.")

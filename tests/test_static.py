@@ -227,7 +227,8 @@ assert "window.set_decorated(False)" in policy_source
 assert 'if title != "HyprDesk" or address in configured:' in policy_source
 assert 'hl.dsp.window.resize({' in policy_source
 assert 'hl.dsp.window.move({' in policy_source
-assert "GLib.timeout_add(120, apply_once)" in policy_source
+assert "threading.Thread(target=worker" in policy_source
+assert "GLib.idle_add(finish)" in policy_source
 assert "Hyprland dispatch is asynchronous" in policy_source
 assert 'relative = false' in policy_source
 assert ".set_show_close_button(True)" not in settings_source
@@ -786,3 +787,10 @@ assert "def _apply_noctalia_runtime(mode: str)" in theme_backend
 assert "color-scheme-set" in theme_backend and "theme-mode-set" in theme_backend
 assert "result.get(\"noctalia\", \"\")" in embedded_pages_source
 print("Noctalia live theme activation IPC checks passed.")
+
+
+assert 'self._built_pages = {"overview"}' in settings_gui_source
+assert "def _ensure_page(self, page_id):" in settings_gui_source
+assert "self._ensure_page(page_id)" in settings_gui_source
+assert 'self.build_overview()\n            self._built_pages' in settings_gui_source
+print("Lazy page construction and non-blocking Hyprland IPC checks passed.")

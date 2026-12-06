@@ -1,0 +1,27 @@
+id = "devastbit/hyprdesk"
+name = "HyprDesk"
+version = "0.1.4"
+plugin_api = 56
+author = "DevastBit"
+license = "MIT"
+icon = "settings"
+description = "HyprDesk settings, system telemetry panel and configurable desktop monitor widget."
+
+[[panel]]
+id = "dashboard"
+entry = "panel.luau"
+width = 460
+height = 720
+placement = "floating"
+
+[[desktop_widget]]
+id = "monitor"
+entry = "monitor-widget.luau"
+
+[[shortcut]]
+id = "control-center"
+entry = "shortcut.luau"
+
+[[service]]
+id = "theme-sync"
+entry = "theme-service.luau"

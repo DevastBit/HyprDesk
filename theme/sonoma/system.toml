@@ -1,0 +1,17 @@
+# Cross-toolkit theme settings managed by HyprDesk.
+# Empty icon/cursor values preserve the user's existing choice.
+[appearance]
+font_family = "Inter"
+font_size = 10
+icon_theme = ""
+cursor_theme = ""
+cursor_size = 24
+
+[qt]
+# Qt's platform-theme plugin lookup falls back between Qt 5 and Qt 6.
+# Set to an empty string to preserve the current session value.
+platform_theme = "qt5ct:qt6ct"
+
+[hyprland]
+border_size = 2
+rounding = 12

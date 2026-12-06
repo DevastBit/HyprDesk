@@ -1,0 +1,233 @@
+# NoctaliaPanel — macOS theme for Noctalia v5.x (written against the v5.5.0 docs)
+#
+# Drop this file into ~/.config/noctalia/ (every *.toml there is merged
+# alphabetically; this name sorts after config.toml so it wins over it).
+# Values saved from the Settings GUI live in ~/.local/state/noctalia/settings.toml
+# and still win over everything here.
+#
+# Pair it with palettes/macOS.json  ->  ~/.config/noctalia/palettes/macOS.json
+
+# ───────────────────────────── Theme / colors ─────────────────────────────
+[theme]
+mode              = "auto"      # dark | light | auto (auto needs [location]; falls back to light)
+shell_mode        = "follow"
+source            = "custom"
+custom_palette    = "macOS"     # palettes/macOS.json
+pure_black_dark   = false
+sync_color_scheme = true        # GTK/Qt/browsers follow dark/light
+
+# ───────────────────────────── Global shell look ──────────────────────────
+[shell]
+corner_radius_scale = 1.6       # big continuous-looking corners
+button_borders      = false
+input_borders       = true
+popup_borders       = true
+card_borders        = false     # flat grouped cards, no outlines
+show_close_buttons  = false     # panels close on outside click / Escape, like macOS popovers
+popup_shadows       = true
+font_family         = "Inter"   # closest free match to SF Pro; use "SF Pro Display" if you have it
+time_format         = "{:%-I:%M %p}"
+date_format         = "%A, %B %-d"
+circular_avatar     = true
+
+[shell.animation]
+enabled = true
+speed   = 1.0
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.45
+
+[shell.screen_corners]          # rounded display corners
+enabled = true
+size    = 12
+
+# ───────────────────────────── Panels (popovers) ──────────────────────────
+[shell.panel]
+transparency_mode    = "glass"
+borders              = true
+border_color         = "outline_variant"
+border_width         = 1.0
+shadow               = true
+floating_layer       = "overlay"
+list_item_background = false
+floating_offset      = 6
+
+control_center_placement = "floating"    # drops down from the menu bar, top-right
+control_center_position  = "top_right"
+open_near_click_control_center = false
+
+launcher_placement  = "floating"         # Spotlight: upper-middle of the screen
+launcher_position   = "top_center"
+clipboard_placement = "floating"
+clipboard_position  = "center"
+session_placement   = "floating"         # Shut Down dialog: centered
+session_position    = "center"
+wallpaper_placement = "floating"
+wallpaper_position  = "center"
+
+# ───────────────────────────── Menu bar ───────────────────────────────────
+[bar]
+order = ["main"]
+
+[bar.default]
+position           = "top"
+enabled            = true
+reserve_space      = true
+layer              = "top"
+thickness          = 28
+background_opacity = 0.60          # translucent menu bar
+compositor_blur    = true          # real blur needs ext-background-effect-v1 in your compositor
+border_width       = 0.0
+shadow             = false
+radius             = 0
+concave_edge_corners = false
+margin_ends        = 0
+margin_edge        = 0
+padding            = 12
+widget_spacing     = 4
+hover_highlight    = true
+font_weight        = 500
+capsule            = false
+
+start  = ["apple", "active_window"]
+center = []
+end    = ["tray", "bluetooth", "battery", "network", "spotlight", "control-center", "clock"]
+
+# Apple-menu slot: opens the session panel (Sleep / Restart / Shut Down)
+[widget.apple]
+type  = "launcher"
+glyph = "brand-apple"
+
+[widget.apple.actions]
+left = "panel-toggle session"
+
+# Spotlight slot: opens the launcher
+[widget.spotlight]
+type  = "launcher"
+glyph = "search"
+
+# Bold "app name" slot. Noctalia shows the focused window TITLE (not the app
+# name) — that is the closest built-in equivalent.
+[widget.active_window]
+display          = "text_only"
+max_length       = 260
+title_scroll     = "none"
+font_weight      = 700
+show_empty_label = true
+empty_label      = "Finder"
+
+[widget.control-center]
+glyph = "adjustments-horizontal"
+
+[widget.clock]
+format         = "{:%a %b %-d  %-I:%M %p}"
+tooltip_format = "{:%A, %B %-d, %Y}"
+
+[widget.network]
+peek = true                        # icon only, value on hover
+
+[widget.bluetooth]
+peek = true
+
+# ───────────────────────────── Dock ───────────────────────────────────────
+[dock]
+enabled              = true
+position             = "bottom"
+layer                = "top"
+reserve_space        = true
+auto_hide            = false
+
+icon_size            = 52
+main_axis_padding    = 12
+cross_axis_padding   = 8
+item_spacing         = 6
+background_opacity   = 0.55
+compositor_blur      = true
+border               = "outline_variant"
+border_width         = 1.0
+shadow               = true
+radius               = 22          # rounded glass shelf
+concave_edge_corners = false
+margin_edge          = 8           # floats above the bottom edge
+margin_ends          = 0
+
+magnification        = true        # the macOS genie-style hover zoom
+magnification_scale  = 1.8
+active_scale         = 1.0
+inactive_scale       = 1.0
+active_opacity       = 1.0
+inactive_opacity     = 1.0
+show_dots            = true        # running-app indicator dot
+show_instance_count  = false
+show_running         = true
+
+launcher_position    = "start"     # Launchpad button
+launcher_icon        = "layout-grid"
+
+# Unmatched entries reserve an empty slot, so list only apps you have installed,
+# e.g. ["firefox", "kitty", "org.gnome.Nautilus"]
+pinned = []
+
+# ───────────────────────────── Spotlight (launcher) ───────────────────────
+[shell.launcher]
+layout     = "simple"              # one search field + results, no tabs
+categories = false
+show_icons = true
+compact    = false
+track_usage   = true
+sort_by_usage = true
+
+# ───────────────────────────── Cmd+Tab (window switcher) ──────────────────
+[shell.window_switcher]
+style        = "icons"             # flat row of app icons
+mru          = true                # most-recently-used order
+show_caption = true
+show_count   = false
+
+# ───────────────────────────── Hot corners (off by default) ───────────────
+[hot_corners]
+enabled  = false
+delay_ms = 150
+
+[hot_corners.bottom_right]
+action = "window-switcher"
+
+# ───────────────────────────── Notification banners ───────────────────────
+[notification]
+position              = "top_right"
+width                 = 360
+offset_x              = 12
+offset_y              = 8
+background_opacity    = 0.85
+border                = false
+show_app_name         = true
+show_actions          = true
+show_progress_bar     = false
+newest_on_edge        = true       # newest banner sits at the top
+collapse_on_dismiss   = true
+group_by_app          = true
+max_visible           = 3
+
+# ───────────────────────────── Volume / brightness HUD ────────────────────
+[osd]
+position           = "bottom_center"
+orientation        = "horizontal"
+offset_y           = 100
+hide_delay_ms      = 1400
+background_opacity = 0.80
+border             = false
+
+# ───────────────────────────── Shut Down dialog ───────────────────────────
+[shell.session]
+grid           = false
+show_shortcuts = false
+
+# ───────────────────────────── Lock screen ────────────────────────────────
+[lockscreen]
+enabled             = true
+blur_intensity      = 0.6
+tint_intensity      = 0.15
+tint_color          = "surface"
+transition          = ["fade"]
+transition_duration = 600

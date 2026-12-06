@@ -1,0 +1,34 @@
+id = "window-zoom"
+name = "Window Switcher Zoom"
+description = "Integrates Noctalia's native switcher with Hyprland maximize and restore."
+category = "Window management"
+version = "0.2.0"
+enabled_by_default = true
+enabled_marker = "{state}/noctalia-window-zoom/installed"
+enable = ["bash", "{root}/install.sh", "install"]
+disable = ["bash", "{root}/install.sh", "uninstall"]
+
+[[settings]]
+key = "switcher_timeout_ms"
+label = "Switcher timeout"
+description = "Automatically cancel a pending switcher selection after this many milliseconds."
+type = "integer"
+default = 120000
+min = 5000
+max = 180000
+step = 5000
+
+[[settings]]
+key = "maximize_on_selection"
+label = "Maximize selected window"
+description = "Maximize the selected window after the Noctalia switcher commits the selection."
+type = "boolean"
+default = true
+
+[[settings]]
+key = "restore_keybind"
+label = "Restore shortcut"
+description = "Shortcut used to restore a maximized window."
+type = "choice"
+default = "SUPER + M"
+choices = ["SUPER + M", "SUPER + SHIFT + M", "SUPER + ALT + M"]

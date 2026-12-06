@@ -501,6 +501,31 @@ def _apply_toolkit_settings(options: dict, mode: str, palette: dict) -> list[str
     return written
 
 
+
+
+def _apply_noctalia_runtime(mode: str) -> str:
+    """Ask a running Noctalia shell to persist and activate the selected palette."""
+    if not shutil.which("noctalia"):
+        return "Noctalia CLI unavailable; its theme override is staged for the next shell start."
+    commands = (
+        ["noctalia", "msg", "color-scheme-set", "custom", "macOS"],
+        ["noctalia", "msg", "theme-mode-set", mode],
+        ["noctalia", "msg", "config-reload"],
+    )
+    failures = []
+    for command in commands:
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=5, check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            failures.append(str(error))
+            continue
+        if result.returncode:
+            failures.append((result.stderr or result.stdout).strip() or f"{command[2]} failed")
+    if failures:
+        return "Noctalia override files were written; live shell activation needs attention: " + "; ".join(failures)
+    return "Noctalia palette and mode activated live through its settings IPC."
+
+
 def apply_theme(theme_id: str, mode: str = "dark") -> dict:
     palette = load_theme_palette(theme_id, mode)
     options = _system_options(theme_id)
@@ -538,12 +563,14 @@ def apply_theme(theme_id: str, mode: str = "dark") -> dict:
         _backup(palette_target)
     _atomic_write(palette_target, palette_source.read_text(encoding="utf-8"))
     written.append(str(palette_target))
+    noctalia_status = _apply_noctalia_runtime(mode)
 
     state = _DATA / "active-theme.json"
     _atomic_write(state, json.dumps({"theme": theme_id, "mode": mode}, indent=2) + "\n")
     return {
         "theme": theme_id, "mode": mode, "files": written, "state": str(state),
         "hyprland": hyprland_status,
+        "noctalia": noctalia_status,
         "qt_note": "Qt widgets use QPalette through qt5ct/qt6ct; applications need the matching platform-theme plugin and a restart.",
         "restart_note": "Restart GTK/Qt applications; reload or restart Noctalia to load its override TOML and palette.",
     }

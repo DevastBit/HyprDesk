@@ -2883,6 +2883,113 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.thermal_summary.set_line_wrap(True)
             page.pack_start(self.thermal_summary, False, False, 0)
 
+        def _build_widget_settings(self, Gtk):
+            page = self._tab("Desktop Widget")
+            self.widget_config = load_widget_config()
+            title = Gtk.Label(label="DESKTOP MONITOR WIDGET")
+            title.set_xalign(0)
+            title.get_style_context().add_class("hd-monitor-title")
+            page.pack_start(title, False, False, 0)
+            note = Gtk.Label(label="Configure the live Noctalia desktop widget here. Enable the HyprDesk plugin, then add “HyprDesk Monitor” from Noctalia → Desktop Widgets. Position and resize the tile in Noctalia; the controls below manage its content and density.")
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("hd-muted")
+            page.pack_start(note, False, False, 0)
+
+            options_card = self._visual_card(Gtk, "VISIBLE RESOURCES", "Choose which telemetry groups appear on the desktop")
+            options_grid = Gtk.Grid()
+            options_grid.set_column_spacing(16)
+            options_grid.set_row_spacing(8)
+            toggles = (
+                ("show_cpu", "CPU usage"),
+                ("show_gpu", "GPU usage"),
+                ("show_memory", "Memory pressure"),
+                ("show_storage", "Storage activity"),
+                ("show_network", "Network throughput"),
+                ("show_cpu_temperature", "CPU package temperature"),
+                ("show_gpu_edge", "GPU edge temperature"),
+                ("show_gpu_hotspot", "GPU hotspot temperature"),
+                ("show_disk_temperature", "Drive temperatures"),
+                ("show_cores", "Per-core CPU activity"),
+                ("show_vram", "GPU VRAM usage"),
+                ("show_clock", "GPU clocks and cooling"),
+                ("show_graphs", "Mini history graphs"),
+            )
+            for index, (key, label) in enumerate(toggles):
+                control = Gtk.CheckButton(label=label)
+                control.set_active(bool(self.widget_config.get(key, False)))
+                control.connect("toggled", self._widget_toggle_changed, key)
+                options_grid.attach(control, index % 2, index // 2, 1, 1)
+            options_card.pack_start(options_grid, False, False, 0)
+            page.pack_start(options_card, False, False, 0)
+
+            layout_card = self._visual_card(Gtk, "LAYOUT & PERFORMANCE", "Tune the widget's information density and sampling cost")
+            layout_grid = Gtk.Grid()
+            layout_grid.set_column_spacing(14)
+            layout_grid.set_row_spacing(10)
+            density_label = Gtk.Label(label="Layout density")
+            density_label.set_xalign(0)
+            density = Gtk.ComboBoxText()
+            for value, label in (("compact", "Compact"), ("balanced", "Balanced"), ("detailed", "Detailed")):
+                density.append(value, label)
+            density.set_active_id(self.widget_config["density"])
+            density.connect("changed", self._widget_choice_changed, "density")
+            interval_label = Gtk.Label(label="Refresh interval")
+            interval_label.set_xalign(0)
+            interval = Gtk.SpinButton.new_with_range(1, 10, 1)
+            interval.set_value(self.widget_config["refresh_seconds"])
+            interval.connect("value-changed", self._widget_number_changed, "refresh_seconds")
+            interval.set_tooltip_text("Sampling interval in seconds; higher values reduce background work")
+            height_label = Gtk.Label(label="Graph height")
+            height_label.set_xalign(0)
+            graph_height = Gtk.SpinButton.new_with_range(32, 120, 4)
+            graph_height.set_value(self.widget_config["graph_height"])
+            graph_height.connect("value-changed", self._widget_number_changed, "graph_height")
+            layout_grid.attach(density_label, 0, 0, 1, 1)
+            layout_grid.attach(density, 1, 0, 1, 1)
+            layout_grid.attach(interval_label, 0, 1, 1, 1)
+            layout_grid.attach(interval, 1, 1, 1, 1)
+            layout_grid.attach(height_label, 0, 2, 1, 1)
+            layout_grid.attach(graph_height, 1, 2, 1, 1)
+            layout_card.pack_start(layout_grid, False, False, 0)
+            page.pack_start(layout_card, False, False, 0)
+
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            reset = Gtk.Button(label="Restore defaults")
+            reset.connect("clicked", self._reset_widget_settings)
+            actions.pack_start(reset, False, False, 0)
+            self.widget_settings_status = Gtk.Label(label="Settings are shared with the Noctalia desktop widget.")
+            self.widget_settings_status.set_xalign(0)
+            self.widget_settings_status.get_style_context().add_class("hd-muted")
+            actions.pack_start(self.widget_settings_status, True, True, 0)
+            page.pack_start(actions, False, False, 0)
+
+        def _save_widget_settings(self):
+            try:
+                self.widget_config = save_widget_config(self.widget_config)
+                self.widget_settings_status.set_text("Saved · Noctalia widget will use these settings on its next refresh")
+            except (ModuleError, OSError, ValueError) as error:
+                self.widget_settings_status.set_text(f"Could not save widget settings: {error}")
+
+        def _widget_toggle_changed(self, control, key):
+            self.widget_config[key] = control.get_active()
+            self._save_widget_settings()
+
+        def _widget_choice_changed(self, control, key):
+            value = control.get_active_id()
+            if value:
+                self.widget_config[key] = value
+                self._save_widget_settings()
+
+        def _widget_number_changed(self, control, key):
+            self.widget_config[key] = int(control.get_value())
+            self._save_widget_settings()
+
+        def _reset_widget_settings(self, *_args):
+            self.widget_config = save_widget_config({})
+            self.notebook.remove_page(self.notebook.page_num(self.widget_settings_status.get_parent().get_parent()))
+            self.widget_settings_status.set_text("Defaults restored. Reopen this tab to refresh the controls.")
+
         def _build_hardware(self, Gtk):
             page = self._tab("Hardware")
             self.hardware_grid = Gtk.Grid()

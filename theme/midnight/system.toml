@@ -1,0 +1,16 @@
+# Cross-toolkit theme settings managed by HyprDesk.
+# Empty icon/cursor/platform-theme values preserve the user's existing choice.
+[appearance]
+font_family = "Inter"
+font_size = 10
+icon_theme = ""
+cursor_theme = ""
+cursor_size = 24
+
+[qt]
+# qt5ct or qt6ct; empty leaves QT_QPA_PLATFORMTHEME untouched.
+platform_theme = ""
+
+[hyprland]
+border_size = 2
+rounding = 12

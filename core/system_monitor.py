@@ -264,6 +264,9 @@ def _user_services() -> list[dict[str, Any]]:
                 current = {}
             elif "=" in line:
                 key, value = line.split("=", 1)
+                if key == "Id" and current.get("Id"):
+                    properties[current["Id"]] = current
+                    current = {}
                 current[key] = value
     except (OSError, subprocess.TimeoutExpired):
         pass

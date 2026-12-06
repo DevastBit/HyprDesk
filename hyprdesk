@@ -125,7 +125,7 @@ def install_manager() -> None:
     APPS_HOME.mkdir(parents=True, exist_ok=True)
     INSTALLED_ROOT.mkdir(parents=True, exist_ok=True)
     if ROOT.resolve() != INSTALLED_ROOT.resolve():
-        for relative in ("core", "modules", "settings", "applications"):
+        for relative in ("core", "modules", "settings", "applications", "theme"):
             source = ROOT / relative
             if source.exists():
                 target = INSTALLED_ROOT / relative

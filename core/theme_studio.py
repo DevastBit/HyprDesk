@@ -301,6 +301,17 @@ def _gtk_css(palette: dict) -> str:
 @define-color theme_text %(on_surface)s;
 @define-color theme_selected_bg_color %(primary)s;
 @define-color theme_selected_fg_color %(on_primary)s;
+@define-color accent_color %(primary)s;
+@define-color accent_bg_color %(primary)s;
+@define-color accent_fg_color %(on_primary)s;
+@define-color window_bg_color %(surface)s;
+@define-color window_fg_color %(on_surface)s;
+@define-color view_bg_color %(surface_container)s;
+@define-color view_fg_color %(on_surface)s;
+@define-color headerbar_bg_color %(surface_container)s;
+@define-color headerbar_fg_color %(on_surface)s;
+@define-color card_bg_color %(surface_container)s;
+@define-color card_fg_color %(on_surface)s;
 @define-color theme_unfocused_bg_color %(surface)s;
 @define-color theme_unfocused_fg_color %(on_surface_variant)s;
 * { color: %(on_surface)s; caret-color: %(primary)s; }

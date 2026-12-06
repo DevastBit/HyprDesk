@@ -387,6 +387,7 @@ WIDGET_DEFAULTS = {
     "show_cpu": True,
     "show_gpu": True,
     "show_memory": True,
+    "show_swap": True,
     "show_storage": True,
     "show_network": True,
     "show_cpu_temperature": True,
@@ -403,6 +404,7 @@ WIDGET_DEFAULTS = {
     "density": "balanced",
     "refresh_seconds": 2,
     "graph_height": 56,
+    "background_opacity": 88,
 }
 
 
@@ -425,6 +427,8 @@ def load_widget_config() -> dict[str, Any]:
             result[key] = max(1, min(10, value))
         elif key == "graph_height" and isinstance(value, int) and not isinstance(value, bool):
             result[key] = max(32, min(120, value))
+        elif key == "background_opacity" and isinstance(value, int) and not isinstance(value, bool):
+            result[key] = max(35, min(100, value))
     return result
 
 
@@ -452,6 +456,10 @@ def save_widget_config(values: dict[str, Any]) -> dict[str, Any]:
             if isinstance(value, bool) or not isinstance(value, int):
                 raise ModuleError("Widget graph height must be an integer.")
             result[key] = max(32, min(120, value))
+        elif key == "background_opacity":
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ModuleError("Widget background opacity must be an integer.")
+            result[key] = max(35, min(100, value))
     path = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hyprdesk" / "monitor-widget.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".json.tmp")

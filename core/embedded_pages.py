@@ -2546,10 +2546,15 @@ def create_display_settings_page(Gtk, Gdk, GLib):
 
 
 def create_system_monitor_page(Gtk, Gdk, GLib):
-    from system_monitor import collect_snapshot, load_widget_config, save_widget_config, terminate_process
+    from system_monitor import (
+        collect_snapshot, load_alert_config, load_widget_config,
+        save_alert_config, save_widget_config, terminate_process,
+    )
     from gi.repository import GObject
     import os
     import time
+    import shutil
+    import subprocess
 
     class ActivityPage(Gtk.Box):
         def __init__(self):
@@ -2570,6 +2575,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._build_processes(Gtk)
             self._build_hardware(Gtk)
             self._build_thermals(Gtk)
+            self._build_alerts(Gtk)
             self._build_widget_settings(Gtk)
 
             self.refresh()
@@ -2898,6 +2904,101 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.thermal_summary.set_line_wrap(True)
             page.pack_start(self.thermal_summary, False, False, 0)
 
+
+        def _build_alerts(self, Gtk):
+            page = self._tab("Alerts")
+            self.alert_config = load_alert_config()
+            self._alert_last_sent = {}
+            intro = Gtk.Label(label="Resource alerts run only while Activity Center is open. Notifications are rate-limited and unavailable sensors are ignored.")
+            intro.set_xalign(0)
+            intro.set_line_wrap(True)
+            intro.get_style_context().add_class("hd-muted")
+            page.pack_start(intro, False, False, 0)
+            card = self._visual_card(Gtk, "ALERT THRESHOLDS", "Notify when a live resource reaches its configured limit")
+            enabled_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            enabled_label = Gtk.Label(label="Enable resource notifications")
+            enabled_label.set_xalign(0)
+            self.alert_enabled = Gtk.Switch()
+            self.alert_enabled.set_active(self.alert_config["enabled"])
+            enabled_row.pack_start(enabled_label, True, True, 0)
+            enabled_row.pack_end(self.alert_enabled, False, False, 0)
+            card.pack_start(enabled_row, False, False, 0)
+            self.alert_controls = {}
+            for key, label, minimum, maximum in (
+                ("cpu_percent", "CPU utilization (%)", 5, 100),
+                ("memory_percent", "RAM utilization (%)", 5, 100),
+                ("gpu_hotspot_c", "GPU hotspot (°C)", 10, 120),
+                ("disk_temperature_c", "Drive temperature (°C)", 10, 120),
+                ("cooldown_seconds", "Repeat notification after (seconds)", 10, 600),
+            ):
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                title = Gtk.Label(label=label)
+                title.set_xalign(0)
+                adjustment = Gtk.Adjustment.new(self.alert_config[key], minimum, maximum, 1, 5, 0)
+                control = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=0)
+                control.set_width_chars(6)
+                row.pack_start(title, True, True, 0)
+                row.pack_end(control, False, False, 0)
+                card.pack_start(row, False, False, 0)
+                self.alert_controls[key] = control
+            page.pack_start(card, False, False, 0)
+            actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            save = Gtk.Button(label="Save alert settings")
+            save.get_style_context().add_class("suggested-action")
+            save.connect("clicked", self._save_alerts)
+            actions.pack_start(save, False, False, 0)
+            self.alert_status = Gtk.Label(label="No alert has fired in this session.")
+            self.alert_status.set_xalign(0)
+            self.alert_status.get_style_context().add_class("hd-muted")
+            actions.pack_start(self.alert_status, True, True, 0)
+            page.pack_start(actions, False, False, 0)
+
+        def _save_alerts(self, *_):
+            values = {"enabled": self.alert_enabled.get_active()}
+            values.update({key: control.get_value_as_int() for key, control in self.alert_controls.items()})
+            try:
+                self.alert_config = save_alert_config(values)
+                self.alert_status.set_text("Alert thresholds saved.")
+            except ModuleError as error:
+                self.alert_status.set_text(str(error))
+
+        def _check_alerts(self, snapshot):
+            config = getattr(self, "alert_config", {})
+            if not config.get("enabled") or not shutil.which("notify-send"):
+                return
+            cpu = snapshot.get("cpu", {}).get("usage_percent")
+            memory = snapshot.get("memory", {})
+            memory_percent = (memory.get("used", 0) / memory.get("total", 1) * 100
+                              if memory.get("total") else None)
+            gpu_hotspot = max((item.get("hotspot_c") for item in snapshot.get("gpu", [])
+                               if item.get("hotspot_c") is not None), default=None)
+            disk_temperature = max((item.get("temperature_c") for item in snapshot.get("disk_io", [])
+                                    if item.get("temperature_c") is not None), default=None)
+            metrics = (
+                ("cpu_percent", cpu, "CPU utilization"),
+                ("memory_percent", memory_percent, "RAM utilization"),
+                ("gpu_hotspot_c", gpu_hotspot, "GPU hotspot"),
+                ("disk_temperature_c", disk_temperature, "Drive temperature"),
+            )
+            now = time.monotonic()
+            cooldown = config.get("cooldown_seconds", 60)
+            for key, value, label in metrics:
+                if value is None or value < config.get(key, 100):
+                    continue
+                if now - self._alert_last_sent.get(key, -cooldown) < cooldown:
+                    continue
+                message = f"{label} reached {value:.1f} (limit {config[key]})."
+                try:
+                    subprocess.run(
+                        ["notify-send", "--app-name=HyprDesk", "--urgency=critical",
+                         "System resource alert", message],
+                        capture_output=True, text=True, timeout=3, check=False,
+                    )
+                    self._alert_last_sent[key] = now
+                    self.alert_status.set_text(message)
+                except (OSError, subprocess.TimeoutExpired):
+                    self.alert_status.set_text("Could not deliver a desktop notification.")
+
         def _build_widget_settings(self, Gtk):
             page = self._tab("Desktop Widget")
             self.widget_config = load_widget_config()
@@ -3193,6 +3294,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 self._update_services(snapshot)
                 self._filter_processes()
                 self._update_hardware(snapshot)
+                self._check_alerts(snapshot)
                 self.status.set_text(f'{len(self.process_rows)} user processes · refreshed at {time.strftime("%H:%M:%S")} · 2s sampling')
             except (ModuleError, OSError, KeyError, ValueError) as error:
                 self.status.set_text(f"Telemetry error: {error}")

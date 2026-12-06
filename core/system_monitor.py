@@ -7,6 +7,7 @@ import signal
 import shutil
 import subprocess
 import time
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -473,6 +474,69 @@ def save_widget_config(values: dict[str, Any]) -> dict[str, Any]:
     temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.chmod(temporary, 0o600)
     os.replace(temporary, path)
+    return result
+
+
+
+ALERT_DEFAULTS = {
+    "enabled": True,
+    "cpu_percent": 90,
+    "memory_percent": 90,
+    "gpu_hotspot_c": 90,
+    "disk_temperature_c": 65,
+    "cooldown_seconds": 60,
+}
+
+
+def load_alert_config() -> dict[str, Any]:
+    path = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hyprdesk" / "monitor-alerts.json"
+    result = dict(ALERT_DEFAULTS)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return result
+    if not isinstance(data, dict):
+        return result
+    if isinstance(data.get("enabled"), bool):
+        result["enabled"] = data["enabled"]
+    for key, default in ALERT_DEFAULTS.items():
+        if key == "enabled":
+            continue
+        value = data.get(key, default)
+        if isinstance(value, int) and not isinstance(value, bool):
+            low, high = (5, 100) if key.endswith("percent") else (10, 120) if key.endswith("_c") else (10, 600)
+            result[key] = max(low, min(high, value))
+    return result
+
+
+def save_alert_config(values: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(values, dict):
+        raise ModuleError("Alert settings must be an object.")
+    result = dict(ALERT_DEFAULTS)
+    for key, value in values.items():
+        if key not in ALERT_DEFAULTS:
+            raise ModuleError(f"Unknown alert setting: {key}")
+        if key == "enabled":
+            if not isinstance(value, bool):
+                raise ModuleError("Alerts enabled must be true or false.")
+            result[key] = value
+            continue
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ModuleError(f"{key} must be an integer.")
+        low, high = (5, 100) if key.endswith("percent") else (10, 120) if key.endswith("_c") else (10, 600)
+        result[key] = max(low, min(high, value))
+    path = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hyprdesk" / "monitor-alerts.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix="monitor-alerts.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(result, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
     return result
 
 

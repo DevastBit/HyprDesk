@@ -180,6 +180,29 @@ class SystemMonitorTests(unittest.TestCase):
         self.assertEqual(rows[1]["unit"], "other.service")
         self.assertEqual(rows[1]["active"], "inactive")
 
+    def test_alert_config_is_clamped_and_persisted(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, {"XDG_CONFIG_HOME": directory}
+        ):
+            saved = monitor.save_alert_config({
+                "enabled": False,
+                "cpu_percent": 120,
+                "memory_percent": 1,
+                "gpu_hotspot_c": 150,
+                "disk_temperature_c": 2,
+                "cooldown_seconds": 999,
+            })
+            self.assertFalse(saved["enabled"])
+            self.assertEqual(saved["cpu_percent"], 100)
+            self.assertEqual(saved["memory_percent"], 5)
+            self.assertEqual(saved["gpu_hotspot_c"], 120)
+            self.assertEqual(saved["disk_temperature_c"], 10)
+            self.assertEqual(saved["cooldown_seconds"], 600)
+            self.assertEqual(monitor.load_alert_config(), saved)
+            self.assertTrue((Path(directory) / "hyprdesk" / "monitor-alerts.json").is_file())
+            with self.assertRaises(ModuleError):
+                monitor.save_alert_config({"unknown": 1})
+
     def test_rejects_pid_one_and_self(self):
         with self.assertRaises(ModuleError):
             monitor.terminate_process(1)

@@ -773,3 +773,10 @@ assert "apply_noctalia_theme(Gtk, Gdk)" in embedded_pages_source
 assert "this HyprDesk window, GTK 3/4, Qt palette files, Hyprland and Noctalia" in embedded_pages_source
 assert 'for relative in ("core", "modules", "settings", "applications", "theme")' in cli_source
 print("Live Theme Studio apply and installed theme package checks passed.")
+
+
+assert "def _build_alerts(self, Gtk)" in embedded_pages
+assert "def _check_alerts(self, snapshot)" in embedded_pages
+assert "load_alert_config" in embedded_pages and "save_alert_config" in embedded_pages
+assert "monitor-alerts.json" in monitor_backend
+print("Configurable Activity Center resource alerts checks passed.")

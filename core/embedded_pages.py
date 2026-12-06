@@ -3633,12 +3633,12 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             for tag in ("keyword", "string", "number", "comment", "key", "selector"):
                 buffer.remove_tag_by_name(tag, start, end)
             patterns = (
-                ("comment", r"(?m)#.*$|/\\*.*?\\*/"),
-                ("string", r'"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\''),
-                ("key", r'(?m)^\\s*[\\"\\']?[A-Za-z_][\\w.-]*[\\"\\']?\\s*(?=:|=)'),
-                ("selector", r"(?m)(?<=^)[.#][A-Za-z_][\\w-]*"),
-                ("number", r"(?<![\\w])(?:#[0-9A-Fa-f]{3,8}|\\b\\d+(?:\\.\\d+)?\\b)"),
-                ("keyword", r"\\b(?:true|false|null|None|enabled|disabled)\\b"),
+                ("comment", r"(?m)#.*$|/\*.*?\*/"),
+                ("string", r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''),
+                ("key", r'(?m)^\s*["\']?[A-Za-z_][\w.-]*["\']?\s*(?=:|=)'),
+                ("selector", r"(?m)^[.#][A-Za-z_][\w-]*"),
+                ("number", r"(?<![\w])(?:#[0-9A-Fa-f]{3,8}|\b\d+(?:\.\d+)?\b)"),
+                ("keyword", r"\b(?:true|false|null|None|enabled|disabled)\b"),
             )
             for tag, pattern in patterns:
                 for match in re.finditer(pattern, source):

@@ -76,9 +76,14 @@ def list_themes() -> list[dict]:
     themes = []
     for theme_id, path in _theme_dirs().items():
         manifest = path / "macos-plugin.toml"
+        metadata_path = path / "theme.json"
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8")) if metadata_path.is_file() else {}
+        except (OSError, json.JSONDecodeError):
+            metadata = {}
         themes.append({
             "id": theme_id,
-            "name": "macOS" if theme_id == "macos" else theme_id.replace("-", " ").title(),
+            "name": str(metadata.get("name") or ("macOS" if theme_id == "macos" else theme_id.replace("-", " ").title())),
             "source": "Built-in" if path.is_relative_to(_BUILTIN) else "User",
             "palette": str(_palette_file(path)),
             "manifest": str(manifest) if manifest.is_file() else "",
@@ -181,6 +186,7 @@ def create_theme(name: str, theme_id: str | None = None, base_theme: str = "maco
         raise ThemeStudioError(f"Base theme '{base_theme}' was not found.")
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(source, target)
+    _atomic_write(target / "theme.json", json.dumps({"id": new_id, "name": clean_name, "version": 1}, indent=2) + "\\n")
     manifest = target / "macos-plugin.toml"
     if manifest.is_file():
         text = manifest.read_text(encoding="utf-8")
@@ -254,6 +260,7 @@ def duplicate_theme(theme_id: str, name: str | None = None, theme_id_new: str | 
         raise ThemeStudioError(f"Theme '{new_id}' already exists.")
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(source, target)
+    _atomic_write(target / "theme.json", json.dumps({"id": new_id, "name": new_name, "version": 1}, indent=2) + "\\n")
     manifest = target / "macos-plugin.toml"
     if manifest.is_file():
         content = manifest.read_text(encoding="utf-8")

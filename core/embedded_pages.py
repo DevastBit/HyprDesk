@@ -3822,7 +3822,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                     widget.set_active(value)
                     kind = "bool"
                 elif isinstance(value, (int, float)):
-                    adjustment = Gtk.Adjustment(value=float(value), lower=-1000000000, upper=1000000000, step_increment=1, page_increment=10)
+                    adjustment = Gtk.Adjustment.new(float(value), -1000000000, 1000000000, 1, 10, 0)
                     widget = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=3 if isinstance(value, float) else 0)
                     kind = "float" if isinstance(value, float) else "int"
                 elif isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value):

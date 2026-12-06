@@ -86,7 +86,7 @@ local function calculate(snapshot)
     local memPercent = (memory.total or 0) > 0 and 100 * diskUsed / memory.total or 0
     local cpuTemp = cpu.temperature_c
     local storageRate = readRate + writeRate
-    append(history.cpu, cpuLoad)
+    append(history.cpu, cpuLoad and cpuLoad / 100 or nil)
     append(history.cpuTemp, cpuTemp and cpuTemp / 110 or nil)
     append(history.gpu, gpuLoad and gpuLoad / 100 or nil)
     append(history.gpuEdge, gpuEdge and gpuEdge / 110 or nil)

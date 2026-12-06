@@ -3071,7 +3071,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
 
         def _spark(self, values):
             chars = "▁▂▃▄▅▆▇█"
-            return "".join(chars[min(7, int(max(0, min(100, v))/12.51))] for v in values) or "—"
+            maximum = max((abs(float(value)) for value in values), default=0.0) or 1.0
+            return "".join(chars[min(7, int(max(0.0, float(value)) / maximum * 7.99))] for value in values) or "—"
 
         def _update_app_rows(self):
             groups = {}

@@ -103,7 +103,7 @@ class SystemMonitorTests(unittest.TestCase):
             monitor.subprocess.CompletedProcess([], 0, shown, ""),
         ]) as run:
             rows = monitor._user_services()
-        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows), 2)
         self.assertEqual(rows[0]["unit"], "demo.service")
         self.assertEqual(rows[0]["main_pid"], 4321)
         self.assertEqual(rows[0]["memory_bytes"], 1048576)

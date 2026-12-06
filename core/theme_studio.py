@@ -333,7 +333,7 @@ button.suggested-action { background-color: %(primary)s; color: %(on_primary)s; 
 
 def _system_options(theme_id: str) -> dict:
     defaults = {"font_family": "Inter", "font_size": 10, "icon_theme": "",
-                 "cursor_theme": "", "cursor_size": 24, "qt_platform_theme": "",
+                 "cursor_theme": "", "cursor_size": 24, "qt_platform_theme": "qt5ct:qt6ct",
                  "border_size": 2, "rounding": 12}
     path = _theme_dirs()[theme_id] / "system.toml"
     if not path.is_file():

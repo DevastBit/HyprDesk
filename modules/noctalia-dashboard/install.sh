@@ -89,6 +89,13 @@ PY
         die "Noctalia registered the source but did not discover its plugin manifest. Check the Noctalia log for the manifest parse error."
     fi
 
+    # Re-materialize an already enabled local-path plugin so updated
+    # entry scripts (including the desktop widget) are actually reloaded.
+    if grep -Eq "^(${PLUGIN_ID//\\//\\\\/})[[:space:]].*[[:space:]]enabled([[:space:]]|$)" <<< "$plugin_list"; then
+        noctalia msg plugins disable "$PLUGIN_ID" >/dev/null ||
+            die "Could not reload the existing HyprDesk plugin."
+    fi
+
     if ! noctalia msg plugins enable "$PLUGIN_ID"; then
         if (( source_created )); then
             noctalia msg plugins source remove "$SOURCE_ID" >/dev/null 2>&1 || true

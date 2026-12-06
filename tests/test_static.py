@@ -628,6 +628,13 @@ assert "def refresh(self):" in embedded_pages_source[embedded_pages_source.index
 assert "Battery &amp; Power" in embedded_pages_source
 print("Theme Studio GTK page wiring and markup checks passed.")
 assert "def cancel_changes" in embedded_pages_source
+assert 'action_bar.pack_end(self._button("Cancel", self.cancel_changes)' in embedded_pages_source
+assert 'action_bar.pack_end(self._button("Apply", self.apply_selected' in embedded_pages_source
+assert "Commit every edited editor" in embedded_pages_source
+assert "Complete visual control: choose each theme TOML file" in embedded_pages_source
+assert "def _mark_dirty(self, page)" in embedded_pages_source
+assert "splash_spinner.start()" in settings_gui_source
+assert 'Preparing your desktop controls…' in settings_gui_source
 assert '("All parameters", "properties")' in embedded_pages_source
 assert "def refresh_properties" in embedded_pages_source
 assert "def save_properties" in embedded_pages_source

@@ -4127,6 +4127,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.palette = {}
             self.current_file = ""
             self._loading_editor = False
+            self._dirty_pages = set()
             self._build()
             self.refresh()
 
@@ -4152,6 +4153,21 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.mode_combo.connect("changed", self._mode_changed)
             top.pack_start(self.mode_combo, False, False, 0)
             self.pack_start(top, False, False, 0)
+
+            # Primary actions stay pinned above the editor and are visible on
+            # every tab, including on displays with limited vertical space.
+            action_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            action_hint = Gtk.Label(label="Edit any section, then Apply to save and activate the selected theme.")
+            action_hint.set_xalign(0)
+            action_hint.set_line_wrap(True)
+            action_hint.set_hexpand(True)
+            action_hint.get_style_context().add_class("hd-muted")
+            action_bar.pack_start(action_hint, True, True, 0)
+            action_bar.pack_end(self._button("Cancel", self.cancel_changes), False, False, 0)
+            action_bar.pack_end(self._button("Apply", self.apply_selected, "suggested-action"), False, False, 0)
+            action_bar.get_style_context().add_class("hd-card")
+            action_bar.set_border_width(8)
+            self.pack_start(action_bar, False, False, 0)
 
             intro = Gtk.Label(label="Create, duplicate and visually edit complete theme packages. Built-in themes are never modified; saving creates a user copy.")
             intro.set_xalign(0)
@@ -4185,6 +4201,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 picker.set_use_alpha(False)
                 picker.set_title(label)
                 self.color_buttons[role] = picker
+                picker.connect("color-set", lambda *_args: self._mark_dirty("visual"))
                 self.swatches.attach(name, col * 2, row, 1, 1)
                 self.swatches.attach(picker, col * 2 + 1, row, 1, 1)
             visual_scroll = Gtk.ScrolledWindow()
@@ -4194,7 +4211,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.editor_stack.add_named(visual_page, "visual")
 
             properties_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
-            properties_note = Gtk.Label(label="Every scalar setting in the theme TOML files is exposed below with a type-aware control. Colors, dimensions, sizes, toggles, text and lists can be edited here.")
+            properties_note = Gtk.Label(label="Complete visual control: choose each theme TOML file to edit every setting, including fonts, font sizes, icon/cursor themes, cursor size, Qt platform theme, Hyprland borders and rounding, plus all Noctalia bar, dock and widget parameters. Booleans, numbers, colors, lists and text use matching controls.")
             properties_note.set_xalign(0)
             properties_note.set_line_wrap(True)
             properties_note.get_style_context().add_class("hd-muted")
@@ -4221,6 +4238,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             hint.get_style_context().add_class("hd-muted")
             palette_page.pack_start(hint, False, False, 0)
             self.palette_view, self.palette_buffer = self._make_editor()
+            self.palette_buffer.connect("changed", self._editor_changed, "palette")
             palette_scroll = Gtk.ScrolledWindow()
             palette_scroll.add(self.palette_view)
             palette_page.pack_start(palette_scroll, True, True, 0)
@@ -4240,6 +4258,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             file_hint.get_style_context().add_class("hd-muted")
             files_page.pack_start(file_hint, False, False, 0)
             self.file_view, self.file_buffer = self._make_editor()
+            self.file_buffer.connect("changed", self._editor_changed, "files")
             file_scroll = Gtk.ScrolledWindow()
             file_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
             file_scroll.add(self.file_view)
@@ -4252,15 +4271,20 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.status.set_xalign(0)
             self.status.set_line_wrap(True)
             bottom.pack_start(self.status, True, True, 0)
-            bottom.pack_start(self._button("Cancel", self.cancel_changes), False, False, 0)
             bottom.pack_start(self._button("Reload", lambda *_: self.load_selected()), False, False, 0)
-            bottom.pack_start(self._button("Save properties", self.save_properties), False, False, 0)
-            bottom.pack_start(self._button("Save palette", self.save_palette), False, False, 0)
-            bottom.pack_start(self._button("Save file", self.save_file), False, False, 0)
-            apply = self._button("Apply", self.apply_selected, "suggested-action")
-            bottom.pack_start(apply, False, False, 0)
             self.pack_start(bottom, False, False, 0)
             self.set_editor_theme("dark")
+
+        def _mark_dirty(self, page):
+            self._dirty_pages.add(page)
+            if hasattr(self, "status"):
+                names = {"visual": "Visual colors", "palette": "Palette JSON", "properties": "Theme parameters", "files": "Theme files"}
+                pending = ", ".join(names.get(item, item) for item in sorted(self._dirty_pages))
+                self.status.set_text(f"Unsaved changes: {pending} · Apply to save and activate, or Cancel to discard.")
+
+        def _editor_changed(self, _buffer, page):
+            if not self._loading_editor:
+                self._mark_dirty(page)
 
         def _make_editor(self):
             view = Gtk.TextView()
@@ -4376,12 +4400,20 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
         def _theme_changed(self, combo):
             selected = combo.get_active_id()
             if selected and selected != self.theme_id:
+                if self._dirty_pages:
+                    combo.set_active_id(self.theme_id)
+                    self.status.set_text("Apply or Cancel the current edits before switching themes.")
+                    return
                 self.theme_id = selected
                 self.load_selected()
 
         def _mode_changed(self, combo):
             selected = combo.get_active_id()
-            if selected:
+            if selected and selected != self.mode:
+                if self._dirty_pages:
+                    combo.set_active_id(self.mode)
+                    self.status.set_text("Apply or Cancel the current edits before switching appearance modes.")
+                    return
                 self.mode = selected
                 self.load_selected()
 
@@ -4401,6 +4433,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.load_selected()
 
         def load_selected(self):
+            self._dirty_pages.clear()
             if not self.theme_id:
                 self.status.set_text("No theme packages were found.")
                 return
@@ -4446,7 +4479,9 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
         def refresh_properties(self):
             try:
                 self._property_loading = True
-                files = [name for name in list_theme_files(self.theme_id) if name.endswith(".toml")]
+                # Expose every TOML file in the package: system, Hyprland,
+                # Noctalia shell/plugin and user-added theme settings.
+                files = [name for name in list_theme_files(self.theme_id) if name.lower().endswith(".toml")]
                 self.property_files = files
                 self.property_file_combo.remove_all()
                 for name in files:
@@ -4470,6 +4505,12 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
         def _property_file_changed(self, combo):
             selected = combo.get_active_id()
             if not selected or self._property_loading:
+                return
+            if "properties" in self._dirty_pages and selected != self.current_property_file:
+                self._property_loading = True
+                combo.set_active_id(self.current_property_file)
+                self._property_loading = False
+                self.status.set_text("Apply or Cancel the edited parameters before opening another TOML file.")
                 return
             self._load_property_controls(selected)
 
@@ -4510,6 +4551,14 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 widget.set_hexpand(True)
                 self.property_grid.attach(widget, 1, row, 1, 1)
                 self.property_widgets[path] = (widget, kind, value)
+                if kind == "bool":
+                    widget.connect("notify::active", lambda *_args: self._mark_dirty("properties"))
+                elif kind in ("int", "float"):
+                    widget.connect("value-changed", lambda *_args: self._mark_dirty("properties"))
+                elif kind == "color":
+                    widget.connect("color-set", lambda *_args: self._mark_dirty("properties"))
+                else:
+                    widget.connect("changed", lambda *_args: self._mark_dirty("properties"))
             self.property_grid.show_all()
 
         def _toml_value(self, value):
@@ -4562,8 +4611,8 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                         comment = assignment.group(5) or ""
                         lines[index] = assignment.group(1) + key + assignment.group(3) + values[path] + comment
                 saved = save_theme_file(self.theme_id, self.current_property_file, "\n".join(lines) + "\n")
+                self._dirty_pages.discard("properties")
                 self.status.set_text(f"Saved all visual properties · backup created · {saved}")
-                self.refresh_properties()
                 return True
             except (ThemeStudioError, OSError, ValueError, json.JSONDecodeError) as error:
                 self.status.set_text(f"Property save failed: {error}")
@@ -4572,6 +4621,10 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
         def _file_changed(self, combo):
             selected = combo.get_active_id()
             if not selected or selected == self.current_file:
+                return
+            if "files" in self._dirty_pages:
+                combo.set_active_id(self.current_file)
+                self.status.set_text("Apply or Cancel the edited theme file before opening another file.")
                 return
             self.current_file = selected
             try:
@@ -4584,37 +4637,44 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             start, end = buffer.get_bounds()
             return buffer.get_text(start, end, True)
 
-        def save_file(self, _button):
+        def save_file(self, _button=None):
             if not self.current_file:
                 self.status.set_text("Select a theme file first.")
                 return
             try:
                 path = save_theme_file(self.theme_id, self.current_file, self._current_text(self.file_buffer))
+                self._dirty_pages.discard("files")
                 self.status.set_text(f"Saved {self.current_file} · backup created · {path}")
-                self.refresh()
                 return True
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Save failed: {error}")
                 return False
 
         def _current_palette(self):
-            if self.editor_stack.get_visible_child_name() == "palette":
-                source = self._current_text(self.palette_buffer)
-            else:
-                updated = dict(self.palette)
+            updated = dict(self.palette)
+            if "palette" in self._dirty_pages:
+                try:
+                    edited = json.loads(self._current_text(self.palette_buffer))
+                except json.JSONDecodeError as error:
+                    raise ThemeStudioError(f"Invalid palette JSON: {error}") from error
+                if not isinstance(edited, dict):
+                    raise ThemeStudioError("Palette editor expects a JSON object.")
+                updated.update(edited)
+            if "visual" in self._dirty_pages:
                 for role, picker in self.color_buttons.items():
                     rgba = picker.get_rgba()
                     updated[role] = "#{:02X}{:02X}{:02X}".format(
                         round(rgba.red * 255), round(rgba.green * 255), round(rgba.blue * 255)
                     )
-                source = json.dumps(updated, indent=2)
-            return source
+            return json.dumps(updated, indent=2, ensure_ascii=False)
 
         def save_palette(self, _button):
             try:
                 saved = save_theme_palette(self.theme_id, self.mode, self._current_palette())
+                self._dirty_pages.discard("visual")
+                self._dirty_pages.discard("palette")
+                self.palette = load_theme_palette(self.theme_id, self.mode)
                 self.status.set_text(f"Palette saved · backup created · {saved}")
-                self.refresh()
                 return True
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Palette save failed: {error}")
@@ -4622,28 +4682,27 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
 
         def cancel_changes(self, _button):
             self.load_selected()
-            self.status.set_text("Unsaved edits discarded · current theme files reloaded")
+            self.status.set_text("Cancelled · all unsaved visual, palette, parameter and file edits were discarded.")
 
         def apply_selected(self, _button):
             try:
-                visible_page = self.editor_stack.get_visible_child_name()
-                if visible_page == "files":
-                    if not self.save_file(_button):
-                        return
-                elif visible_page == "properties":
-                    if not self.save_properties(_button):
-                        return
-                elif not self.save_palette(_button):
+                # Commit every edited editor, not only the currently visible tab.
+                if "properties" in self._dirty_pages and not self.save_properties():
+                    return
+                if "files" in self._dirty_pages and not self.save_file():
+                    return
+                if {"visual", "palette"} & self._dirty_pages and not self.save_palette():
                     return
                 result = apply_theme(self.theme_id, self.mode)
                 from gtk_theme import apply_noctalia_theme
                 apply_noctalia_theme(Gtk, Gdk)
+                self._dirty_pages.clear()
                 self.status.set_text(
-                    "Applied to this HyprDesk window, GTK 3/4, Qt palette files, Hyprland and Noctalia. "
+                    "Theme applied successfully · GTK 3/4, Qt, Hyprland and Noctalia. "
                     + result.get("hyprland", "") + " " + result.get("qt_note", "") + " "
                     + result.get("restart_note", "") + " " + result.get("noctalia", "")
                 )
-            except (ThemeStudioError, OSError) as error:
+            except (ThemeStudioError, OSError, ValueError) as error:
                 self.status.set_text(f"Apply failed: {error}")
 
     return ThemeStudioPage()

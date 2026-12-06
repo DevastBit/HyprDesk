@@ -1,9 +1,0 @@
-id = "desktop-utilities"
-name = "Desktop Utilities"
-description = "On-demand Wayland clipboard and screenshot tools."
-category = "Utilities"
-version = "0.1.0"
-enabled_by_default = false
-enabled_marker = "{state}/hyprdesk/desktop-utilities.enabled"
-enable = ["bash", "{module_dir}/install.sh", "enable"]
-disable = ["bash", "{module_dir}/install.sh", "disable"]

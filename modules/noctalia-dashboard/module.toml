@@ -1,9 +1,0 @@
-id = "noctalia-dashboard"
-name = "Noctalia Dashboard"
-description = "Adds a HyprDesk module dashboard to Noctalia's control center."
-category = "Desktop integration"
-version = "0.1.3"
-enabled_by_default = true
-enabled_marker = "{state}/hyprdesk/noctalia-dashboard.enabled"
-enable = ["bash", "{module_dir}/install.sh", "enable"]
-disable = ["bash", "{module_dir}/install.sh", "disable"]

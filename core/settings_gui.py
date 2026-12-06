@@ -18,6 +18,32 @@ def main(root: Path, initial_page: str = "overview") -> int:
         print("HyprDesk Settings requires GTK 3 introspection (python-gobject).", file=sys.stderr)
         return 2
 
+    # Show a branded loader immediately, before theme discovery, compositor
+    # policy setup and construction of the first settings page.
+    splash = Gtk.Window(type=Gtk.WindowType.TOPLEVEL)
+    splash.set_title("HyprDesk")
+    splash.set_decorated(False)
+    splash.set_resizable(False)
+    splash.set_position(Gtk.WindowPosition.CENTER)
+    splash.set_default_size(360, 156)
+    splash.set_keep_above(True)
+    splash_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    splash_box.set_border_width(22)
+    splash_title = Gtk.Label()
+    splash_title.set_markup("<b>HyprDesk</b>")
+    splash_title.set_xalign(0.5)
+    splash_subtitle = Gtk.Label(label="Preparing your desktop controls…")
+    splash_subtitle.get_style_context().add_class("hd-muted")
+    splash_spinner = Gtk.Spinner()
+    splash_spinner.start()
+    splash_box.pack_start(splash_title, False, False, 0)
+    splash_box.pack_start(splash_subtitle, False, False, 0)
+    splash_box.pack_start(splash_spinner, False, False, 0)
+    splash.add(splash_box)
+    splash.show_all()
+    while Gtk.events_pending():
+        Gtk.main_iteration_do(False)
+
     from gtk_theme import apply_noctalia_theme, load_noctalia_palette, watch_noctalia_theme
     apply_noctalia_theme(Gtk, Gdk)
     watch_noctalia_theme(Gtk, Gdk, GLib)
@@ -852,6 +878,8 @@ def main(root: Path, initial_page: str = "overview") -> int:
             dialog.destroy()
 
     window = SettingsWindow()
+    window.show_all()
+    splash.destroy()
     Gtk.main()
     return 0
 

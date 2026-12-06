@@ -320,6 +320,7 @@ button.suggested-action { background-color: %(primary)s; color: %(on_primary)s; 
 
 def apply_theme(theme_id: str, mode: str = "dark") -> dict:
     palette = load_theme_palette(theme_id, mode)
+    options = _system_options(theme_id)
     css = _gtk_css(palette)
     targets = [
         _CONFIG / "gtk-3.0" / "gtk.css",
@@ -332,11 +333,17 @@ def apply_theme(theme_id: str, mode: str = "dark") -> dict:
         _atomic_write(target, css)
         written.append(str(target))
 
-    # Install the package as a separate Noctalia override; never replace config.toml.
+    written.extend(_apply_toolkit_settings(options, mode, palette))
+    hyprland_status = _apply_hyprland_theme(options, palette)
+
+    # Noctalia owns shell surfaces; use isolated alphabetical overrides and
+    # never replace the user's config.toml or settings state.
     theme_dir = _theme_dirs()[theme_id]
     noctalia_dir = _CONFIG / "noctalia"
     palette_dir = noctalia_dir / "palettes"
     for source in sorted(theme_dir.glob("*.toml")):
+        if source.name == "system.toml":
+            continue
         target = noctalia_dir / ("99-hyprdesk-" + source.name)
         if target.exists():
             _backup(target)
@@ -351,7 +358,12 @@ def apply_theme(theme_id: str, mode: str = "dark") -> dict:
 
     state = _DATA / "active-theme.json"
     _atomic_write(state, json.dumps({"theme": theme_id, "mode": mode}, indent=2) + "\n")
-    return {"theme": theme_id, "mode": mode, "files": written, "state": str(state)}
+    return {
+        "theme": theme_id, "mode": mode, "files": written, "state": str(state),
+        "hyprland": hyprland_status,
+        "qt_note": "Qt widgets use QPalette through qt5ct/qt6ct; applications need the matching platform-theme plugin and a restart.",
+        "restart_note": "Restart GTK/Qt applications; reload or restart Noctalia to load its override TOML and palette.",
+    }
 
 
 def active_theme() -> dict:

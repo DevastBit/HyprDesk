@@ -2973,8 +2973,16 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 field = "read_rate" if key == "disk_read" else "write_rate"
                 detail = "\n".join(f'{item["device"]}: {self._format_bytes(item.get(field, 0))}/s'
                     for item in snapshot.get("disk_io", [])[:20]) or "No disk I/O devices reported."
-            self.chart_details.set_text(detail)
-            self.notebook.set_current_page(0)
+            dialog = Gtk.MessageDialog(
+                transient_for=self.get_toplevel(),
+                flags=Gtk.DialogFlags.MODAL,
+                message_type=Gtk.MessageType.INFO,
+                buttons=Gtk.ButtonsType.CLOSE,
+                text="Live metric details",
+            )
+            dialog.format_secondary_text(detail)
+            dialog.run()
+            dialog.destroy()
 
         def _spark(self, values):
             chars = "▁▂▃▄▅▆▇█"

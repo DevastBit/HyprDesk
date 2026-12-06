@@ -4,12 +4,12 @@ local previous = nil
 local pending = false
 local lastPoll = 0
 local config = {
-    show_cpu = true, show_gpu = true, show_memory = true, show_storage = true,
+    show_cpu = true, show_gpu = true, show_memory = true, show_swap = true, show_storage = true,
     show_network = true, show_cpu_temperature = true, show_cpu_frequency = true,
     show_gpu_edge = true, show_gpu_hotspot = true, show_disk_temperature = true,
     show_cores = false, show_vram = true, show_gpu_clocks = true,
     show_gpu_fans = true, show_per_disk = true, show_graphs = true,
-    density = "balanced", refresh_seconds = 2, graph_height = 56,
+    density = "balanced", refresh_seconds = 2, graph_height = 56, background_opacity = 88,
 }
 local history = {
     cpu = {}, cpuTemp = {}, gpu = {}, gpuEdge = {}, gpuHotspot = {},
@@ -117,6 +117,7 @@ local function calculate(snapshot)
         gpuHotspot = gpuHotspot, gpuItem = gpuItem, memory = memPercent,
         rx = rx, tx = tx, read = readRate, write = writeRate,
         diskTemp = diskTemperature, disks = diskStats,
+        swapUsed = memory.swap_used or 0, swapTotal = memory.swap_total or 0,
     }
 end
 
@@ -226,8 +227,16 @@ local function render(metrics)
             "#9a8cf2", config.show_gpu_hotspot and "#ef7669" or "#e8ad55"))
     end
     if config.show_memory then
+        local memoryDetail = "Physical memory pressure"
+        if config.show_swap then
+            memoryDetail = memoryDetail .. string.format(" · Swap %s / %s",
+                fmtBytes(metrics.swapUsed), fmtBytes(metrics.swapTotal))
+        end
         table.insert(children, card("MEMORY", string.format("%.1f%%", metrics.memory),
-            "Physical memory pressure", history.memory, nil, "#e0b85c"))
+            memoryDetail, history.memory, nil, "#e0b85c"))
+    elseif config.show_swap then
+        table.insert(children, card("SWAP", fmtBytes(metrics.swapUsed),
+            "of " .. fmtBytes(metrics.swapTotal), nil, nil, "#e0b85c"))
     end
     if config.show_storage then
         local driveDetails = {}
@@ -260,7 +269,7 @@ local function render(metrics)
         color = "on_surface_variant", fontSize = 9,
     }))
     desktopWidget.render(ui.column({
-        gap = gap, padding = 10, fill = "surface/0.88",
+        gap = gap, padding = 10, fill = string.format("surface/%.2f", clamp(config.background_opacity or 88, 35, 100) / 100),
         radius = 12, border = "outline_variant", borderWidth = 1,
     }, children))
 end

@@ -778,7 +778,7 @@ print("Activity Center legend/RAM details and multi-toolkit theme adapter checks
 
 
 assert "apply_noctalia_theme(Gtk, Gdk)" in embedded_pages_source
-assert "this HyprDesk window, GTK 3/4, Qt palette files, Hyprland and Noctalia" in embedded_pages_source
+assert "Theme applied successfully · GTK 3/4, Qt, Hyprland and Noctalia." in embedded_pages_source
 assert 'for relative in ("core", "modules", "settings", "applications", "theme")' in cli_source
 print("Live Theme Studio apply and installed theme package checks passed.")
 

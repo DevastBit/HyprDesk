@@ -3658,10 +3658,11 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.status.set_xalign(0)
             self.status.set_line_wrap(True)
             bottom.pack_start(self.status, True, True, 0)
+            bottom.pack_start(self._button("Cancel", self.cancel_changes), False, False, 0)
             bottom.pack_start(self._button("Reload", lambda *_: self.load_selected()), False, False, 0)
             bottom.pack_start(self._button("Save palette", self.save_palette), False, False, 0)
             bottom.pack_start(self._button("Save file", self.save_file), False, False, 0)
-            apply = self._button("Apply to GTK", self.apply_selected, "suggested-action")
+            apply = self._button("Apply", self.apply_selected, "suggested-action")
             bottom.pack_start(apply, False, False, 0)
             self.pack_start(bottom, False, False, 0)
             self.set_editor_theme("dark")
@@ -3884,6 +3885,10 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Palette save failed: {error}")
                 return False
+
+        def cancel_changes(self, _button):
+            self.load_selected()
+            self.status.set_text("Unsaved edits discarded · current theme files reloaded")
 
         def apply_selected(self, _button):
             try:

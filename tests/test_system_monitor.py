@@ -145,6 +145,7 @@ class SystemMonitorTests(unittest.TestCase):
             saved = monitor.save_widget_config({
                 "show_cpu": False,
                 "density": "detailed",
+                "layout": "two-column",
                 "refresh_seconds": 99,
                 "graph_height": 20,
                 "background_opacity": 10,
@@ -152,6 +153,7 @@ class SystemMonitorTests(unittest.TestCase):
             loaded = monitor.load_widget_config()
             self.assertFalse(loaded["show_cpu"])
             self.assertEqual(loaded["density"], "detailed")
+            self.assertEqual(loaded["layout"], "two-column")
             self.assertEqual(loaded["refresh_seconds"], 10)
             self.assertEqual(loaded["graph_height"], 32)
             self.assertEqual(loaded["background_opacity"], 35)

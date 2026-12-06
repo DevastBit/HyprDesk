@@ -3624,6 +3624,17 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             for view in (self.palette_view, self.file_view):
                 view.get_style_context().add_provider(provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             self.editor_theme = mode
+            colors = (
+                {"keyword": "#ff7b72", "string": "#a5d6ff", "number": "#79c0ff", "comment": "#8b949e", "key": "#d2a8ff", "selector": "#7ee787"}
+                if mode == "dark" else
+                {"keyword": "#cf222e", "string": "#0a3069", "number": "#0550ae", "comment": "#6e7781", "key": "#8250df", "selector": "#116329"}
+            )
+            for view in (self.palette_view, self.file_view):
+                table = view.get_buffer().get_tag_table()
+                for name, color in colors.items():
+                    tag = table.lookup(name)
+                    if tag:
+                        tag.set_property("foreground", color)
 
         def _highlight_buffer(self, buffer, _changed, _data=None):
             if self._loading_editor:
@@ -3633,7 +3644,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             for tag in ("keyword", "string", "number", "comment", "key", "selector"):
                 buffer.remove_tag_by_name(tag, start, end)
             patterns = (
-                ("comment", r"(?m)#.*$|/\*.*?\*/"),
+                ("comment", r"(?m)^\s*#.*$|/\*.*?\*/"),
                 ("string", r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''),
                 ("key", r'(?m)^\s*["\']?[A-Za-z_][\w.-]*["\']?\s*(?=:|=)'),
                 ("selector", r"(?m)^[.#][A-Za-z_][\w-]*"),
@@ -3744,11 +3755,12 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 files = list_theme_files(self.theme_id)
                 previous = self.current_file
                 self.file_combo.remove_all()
+                self.current_file = ""
                 for item in files:
                     self.file_combo.append(item, item)
-                self.current_file = previous if previous in files else (files[0] if files else "")
-                if self.current_file:
-                    self.file_combo.set_active_id(self.current_file)
+                selected = previous if previous in files else (files[0] if files else "")
+                if selected:
+                    self.file_combo.set_active_id(selected)
                 else:
                     self._set_buffer(self.file_buffer, "")
             except (ThemeStudioError, OSError) as error:
@@ -3797,7 +3809,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             try:
                 saved = save_theme_palette(self.theme_id, self.mode, self._current_palette())
                 self.status.set_text(f"Palette saved · backup created · {saved}")
-                self.load_selected()
+                self.refresh()
                 return True
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Palette save failed: {error}")

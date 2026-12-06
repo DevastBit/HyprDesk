@@ -1,11 +1,11 @@
 id = "devastbit/hyprdesk"
 name = "HyprDesk"
-version = "0.1.2"
+version = "0.1.3"
 plugin_api = 56
 author = "DevastBit"
 license = "MIT"
 icon = "settings"
-description = "Launches the standalone HyprDesk system settings application."
+description = "HyprDesk settings, system telemetry panel and configurable desktop monitor widget."
 
 [[panel]]
 id = "dashboard"
@@ -13,6 +13,10 @@ entry = "panel.luau"
 width = 460
 height = 720
 placement = "floating"
+
+[[desktop_widget]]
+id = "monitor"
+entry = "monitor-widget.luau"
 
 [[shortcut]]
 id = "control-center"

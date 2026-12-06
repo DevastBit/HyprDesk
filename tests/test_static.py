@@ -601,3 +601,9 @@ assert "def create_new_theme" in theme_page and "def duplicate_selected" in them
 assert "theme.json" in theme_studio
 print("Theme creation, duplication, full package file editor and GitHub code themes checks passed.")
 
+
+# Theme Studio editor selection colors must use GTK text selection nodes.
+assert "selection-background-color" not in embedded_pages_source
+assert "textview text selection { background-color: #264f78; color: #ffffff; }" in embedded_pages_source
+assert "textview text selection { background-color: #b6e3ff; color: #1f2328; }" in embedded_pages_source
+print("Theme Studio GTK editor selection CSS checks passed.")

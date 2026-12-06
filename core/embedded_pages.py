@@ -2615,7 +2615,10 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 tile.add(tile_box)
                 chart_grid.attach(tile, index % 2, index // 2, 1, 1)
                 self._metric_charts[key] = {"drawing": drawing, "value": value}
-            page.pack_start(chart_grid, True, True, 0)
+            chart_scroll = Gtk.ScrolledWindow()
+            chart_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            chart_scroll.add(chart_grid)
+            page.pack_start(chart_scroll, True, True, 0)
 
         def _make_tree(self, Gtk, columns, icon_column=False):
             store = Gtk.ListStore(int, str, str, float, float, str, str, int, int, int, int)

@@ -645,3 +645,6 @@ for theme_id, palette_name in (
         "error", "on_error", "outline_variant", "hover", "on_hover",
     )), theme_id
 print("Five complete built-in Theme Studio presets validated.")
+
+macos_metadata = json.loads((Path("theme/macos") / "theme.json").read_text())
+assert macos_metadata["name"] == "macOS"

@@ -17,7 +17,7 @@ python3 -c 'import tomllib' >/dev/null 2>&1 || {
 }
 
 mkdir -p "$TARGET" "$BIN_HOME" "$APPS_HOME"
-for directory in core modules settings applications; do
+for directory in core modules settings applications theme; do
     if [[ -d "$ROOT/$directory" ]]; then
         rm -rf -- "${TARGET:?}/$directory"
         cp -a -- "$ROOT/$directory" "$TARGET/$directory"

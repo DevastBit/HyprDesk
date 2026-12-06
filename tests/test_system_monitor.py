@@ -94,6 +94,22 @@ class SystemMonitorTests(unittest.TestCase):
         self.assertEqual(result["model"], "Test CPU")
         self.assertEqual(result["logical_cores"], os.cpu_count() or 0)
 
+    def test_user_service_inventory_includes_live_resource_counters(self):
+        listed = "demo.service loaded active running Demo service\n"
+        shown = "Id=demo.service\nMainPID=4321\nMemoryCurrent=1048576\nCPUUsageNSec=250000000\nTasksCurrent=3\nControlGroup=/user.slice/demo.service\n"
+        with patch.object(monitor.subprocess, "run", side_effect=[
+            monitor.subprocess.CompletedProcess([], 0, listed, ""),
+            monitor.subprocess.CompletedProcess([], 0, shown, ""),
+        ]) as run:
+            rows = monitor._user_services()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["unit"], "demo.service")
+        self.assertEqual(rows[0]["main_pid"], 4321)
+        self.assertEqual(rows[0]["memory_bytes"], 1048576)
+        self.assertEqual(rows[0]["cpu_ns"], 250000000)
+        self.assertEqual(rows[0]["tasks"], 3)
+        self.assertEqual(run.call_count, 2)
+
     def test_rejects_pid_one_and_self(self):
         with self.assertRaises(ModuleError):
             monitor.terminate_process(1)

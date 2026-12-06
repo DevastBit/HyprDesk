@@ -2,6 +2,7 @@
 -- Noctalia desktop widget backed by HyprDesk's read-only telemetry snapshot.
 local previous = nil
 local pending = false
+local lastPoll = 0
 local config = {
     show_cpu = true, show_gpu = true, show_memory = true, show_storage = true,
     show_network = true, show_cpu_temperature = true, show_cpu_frequency = true,
@@ -256,6 +257,9 @@ end
 
 function update()
     if pending then return end
+    local now = os.time()
+    if now - lastPoll < (config.refresh_seconds or 2) then return end
+    lastPoll = now
     pending = true
     local accepted = noctalia.runAsync({ "hyprdesk", "monitor", "--json" }, function(result)
         pending = false
@@ -271,7 +275,6 @@ function update()
             return
         end
         config = payload.widget_config or config
-        noctalia.setUpdateInterval((config.refresh_seconds or 2) * 1000)
         lastError = nil
         last = calculate(payload.snapshot)
         render(last)
@@ -287,4 +290,9 @@ function onConfigChanged()
     update()
 end
 
-noctalia.setUpdateInterval(2000)
+desktopWidget.setWantsSecondTicks(true)
+desktopWidget.render(ui.column({ gap = 6, padding = 10, fill = "surface/0.88", radius = 12 }, {
+    ui.label({ text = "HYPRDESK · SYSTEM", fontSize = 12, fontWeight = "bold" }),
+    ui.label({ text = "Collecting live telemetry…", color = "on_surface_variant", fontSize = 10 }),
+}))
+update()

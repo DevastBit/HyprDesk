@@ -2655,8 +2655,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.app_store = Gtk.TreeStore(int, str, str, float, float, str, str, int, int, int, int)
             self.app_tree = Gtk.TreeView(model=self.app_store)
             for title_text, index, width in (
-                ("Application / Process", 2, 220), ("CPU %", 3, 80), ("Memory MiB", 4, 100),
-                ("GPU", 6, 65), ("Processes", 5, 85), ("Read MiB", 7, 90), ("Write MiB", 8, 95),
+                ("Application / Process", 2, 220), ("CPU %", 3, 80), ("Memory", 4, 100),
+                ("GPU", 6, 65), ("Processes", 5, 85), ("Read", 7, 90), ("Write", 8, 95),
             ):
                 if index == 2:
                     column = Gtk.TreeViewColumn(title_text)
@@ -2668,7 +2668,11 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     column.add_attribute(renderer, "text", index)
                 else:
                     renderer = Gtk.CellRendererText()
-                    column = Gtk.TreeViewColumn(title_text, renderer, text=index)
+                    column = Gtk.TreeViewColumn(title_text, renderer)
+                    if index in (4, 7, 8):
+                        column.set_cell_data_func(renderer, self._format_byte_cell, index)
+                    else:
+                        column.add_attribute(renderer, "text", index)
                 column.set_resizable(True)
                 column.set_min_width(width)
                 column.set_sort_column_id(index)
@@ -2695,7 +2699,11 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 ("Description", 6, 280),
             ):
                 renderer = Gtk.CellRendererText()
-                column = Gtk.TreeViewColumn(title_text, renderer, text=index)
+                column = Gtk.TreeViewColumn(title_text, renderer)
+                if index == 3:
+                    column.set_cell_data_func(renderer, self._format_byte_cell, index)
+                else:
+                    column.add_attribute(renderer, "text", index)
                 column.set_resizable(True)
                 column.set_min_width(width)
                 column.set_sort_column_id(index)
@@ -2791,6 +2799,9 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     return f"{value:.1f} {unit}"
                 value /= 1024
             return f"{value:.1f} TiB"
+
+        def _format_byte_cell(self, _column, renderer, model, iterator, index):
+            renderer.set_property("text", self._format_bytes(model.get_value(iterator, index)))
 
         def _filter_processes(self):
             query = self.process_search.get_text().casefold().strip() if hasattr(self, "process_search") else ""
@@ -2988,13 +2999,13 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 if query and query not in name.casefold() and query not in desktop.casefold() and not any(query in p["cmdline"].casefold() for p in group["items"]):
                     continue
                 parent = self.app_store.append(None, (group["items"][0]["pid"], icon, name, group["cpu"],
-                    group["memory"]/1024**2, f'{len(group["items"])} process(es)', "—",
-                    group["read"]//1048576, group["write"]//1048576, len(group["items"]), 0))
+                    group["memory"], f'{len(group["items"])} process(es)', "—",
+                    group["read"], group["write"], len(group["items"]), 0))
                 visible[name] = group
                 for process in sorted(group["items"], key=lambda p:p.get("cpu_percent",0), reverse=True):
                     self.app_store.append(parent, (process["pid"], process["icon"], f'{process["command"]} · PID {process["pid"]}',
-                        process.get("cpu_percent",0), process["memory_bytes"]/1024**2, process["state"], "—",
-                        process["read_bytes"]//1048576, process["write_bytes"]//1048576, process["fd_count"], process["ppid"]))
+                        process.get("cpu_percent",0), process["memory_bytes"], process["state"], "—",
+                        process["read_bytes"], process["write_bytes"], process["fd_count"], process["ppid"]))
             self._app_groups = groups
             self._visible_app_groups = visible
 

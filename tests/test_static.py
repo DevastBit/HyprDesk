@@ -542,7 +542,7 @@ assert "cpu_ticks" in monitor_backend and "memory_bytes" in monitor_backend
 assert "Applications" in monitor_gui and "Hardware" in monitor_gui
 assert "GLib.timeout_add_seconds(2, self.refresh)" in monitor_gui
 assert "CellRendererPixbuf" in monitor_gui
-assert '("cpu", "CPU UTILIZATION", "Processor load", "percent")' in monitor_gui
+assert '("cpu", "CPU UTILIZATION", "Load + package temperature", "percent")' in monitor_gui
 assert '("disk_write", "DISK WRITE", "Storage throughput", "throughput")' in monitor_gui
 assert "def _draw_chart(self, widget, cr, key)" in monitor_gui
 assert "self._select_metric(metric)" in monitor_gui
@@ -553,6 +553,8 @@ assert '"gpu_hotspot"' in monitor_gui
 assert '"cpu_temp"' in monitor_gui
 assert '"disk_temp"' in monitor_gui
 assert "main_chart_legend" in monitor_gui
+assert '("disk_temp", "DRIVE TEMPERATURE", "Highest reported drive sensor", "temperature")' in monitor_gui
+assert "show_cpu_frequency" in monitor_gui and "show_gpu_fans" in monitor_gui
 assert "hd-monitor-tile" in monitor_gui
 assert "hd-monitor-detail" in monitor_gui
 assert "self._update_services(snapshot)" in monitor_gui

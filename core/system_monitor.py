@@ -451,7 +451,7 @@ def save_widget_config(values: dict[str, Any]) -> dict[str, Any]:
     path = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hyprdesk" / "monitor-widget.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.chmod(temporary, 0o600)
     os.replace(temporary, path)
     return result

@@ -2546,7 +2546,7 @@ def create_display_settings_page(Gtk, Gdk, GLib):
 
 
 def create_system_monitor_page(Gtk, Gdk, GLib):
-    from system_monitor import collect_snapshot, terminate_process
+    from system_monitor import collect_snapshot, load_widget_config, save_widget_config, terminate_process
     from gi.repository import GObject
     import os
     import time
@@ -2559,7 +2559,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._previous = None
             self._last_time = time.monotonic()
             self._process_rates = {}
-            self._history = {"cpu": [], "memory": [], "gpu": [], "temperature": [], "network": [], "network_tx": [], "disk_read": [], "disk_write": []}
+            self._history = {"cpu": [], "cpu_temp": [], "memory": [], "gpu": [], "gpu_edge": [], "gpu_hotspot": [], "disk_temp": [], "network": [], "network_tx": [], "disk_read": [], "disk_write": []}
             self._metric_charts = {}
 
             self.notebook = Gtk.Notebook()
@@ -2570,6 +2570,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._build_processes(Gtk)
             self._build_hardware(Gtk)
             self._build_thermals(Gtk)
+            self._build_widget_settings(Gtk)
 
             self.refresh()
             self.timer_id = GLib.timeout_add_seconds(2, self.refresh)
@@ -2604,10 +2605,10 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._main_metric = "cpu"
             self._metric_charts = {}
             metrics = (
-                ("cpu", "CPU UTILIZATION", "Processor load", "percent"),
+                ("cpu", "CPU UTILIZATION", "Load + package temperature", "percent"),
                 ("memory", "MEMORY PRESSURE", "Physical memory", "percent"),
-                ("gpu", "GPU UTILIZATION", "Graphics load", "percent"),
-                ("temperature", "GPU HOTSPOT", "Thermal telemetry", "temperature"),
+                ("gpu", "GPU UTILIZATION", "Load + edge + hotspot", "percent"),
+                ("disk_temp", "DRIVE TEMPERATURE", "Highest reported drive sensor", "temperature"),
                 ("network", "NETWORK INBOUND", "Download throughput", "throughput"),
                 ("network_tx", "NETWORK OUTBOUND", "Upload throughput", "throughput"),
                 ("disk_read", "DISK READ", "Storage throughput", "throughput"),
@@ -2673,6 +2674,10 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.main_chart.connect("draw", self._draw_main_chart)
             detail_card.pack_start(detail_header, False, False, 0)
             detail_card.pack_start(self.main_chart, True, True, 0)
+            self.main_chart_legend = Gtk.Label(label="● Load     ● Temperature")
+            self.main_chart_legend.set_xalign(0)
+            self.main_chart_legend.get_style_context().add_class("hd-muted")
+            detail_card.pack_start(self.main_chart_legend, False, False, 0)
             page.pack_start(detail_card, True, True, 0)
             self._select_metric("cpu")
 
@@ -2977,25 +2982,35 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 cpu_value = cpu.get("usage_percent")
                 mem_pct = memory["used"] / memory["total"] * 100 if memory["total"] else 0
                 gpu_load = gpu[0].get("busy_percent") if gpu else None
-                gpu_temp = max((g.get("hotspot_c", g.get("temperature_c", 0)) for g in gpu), default=0)
+                gpu_edge = max((item.get("temperature_c") for item in gpu if item.get("temperature_c") is not None), default=None)
+                gpu_hotspot = max((item.get("hotspot_c") for item in gpu if item.get("hotspot_c") is not None), default=None)
+                cpu_temp = cpu.get("temperature_c")
+                disk_temp_values = [item.get("temperature_c") for item in snapshot["disk_io"] if item.get("temperature_c") is not None]
+                disk_temp = max(disk_temp_values, default=None)
                 rx_rate = sum(item.get("rx_rate",0) for item in snapshot["network"]) / 1024**2
                 tx_rate = sum(item.get("tx_rate", 0) for item in snapshot["network"]) / 1024**2
                 disk_read = sum(item.get("read_rate", 0) for item in snapshot["disk_io"]) / 1024**2
                 disk_write = sum(item.get("write_rate", 0) for item in snapshot["disk_io"]) / 1024**2
                 chart_values = {
-                    "cpu": f'{cpu_value:.1f}%' if cpu_value is not None else "—",
+                    "cpu": (f'{cpu_value:.1f}% · {cpu_temp:.1f}°C' if cpu_value is not None and cpu_temp is not None else
+                            f'{cpu_value:.1f}%' if cpu_value is not None else "—"),
                     "memory": f'{mem_pct:.1f}%',
-                    "gpu": f'{gpu_load:.0f}%' if gpu_load is not None else "—",
-                    "temperature": f'{gpu_temp:.1f}°C' if gpu_temp else "—",
+                    "gpu": (f'{gpu_load:.0f}% · E {gpu_edge:.0f}° · H {gpu_hotspot:.0f}°' if gpu_load is not None and gpu_edge is not None and gpu_hotspot is not None else
+                            f'{gpu_load:.0f}% · {gpu_hotspot if gpu_hotspot is not None else gpu_edge:.1f}°C' if gpu_load is not None and (gpu_hotspot is not None or gpu_edge is not None) else
+                            f'{gpu_load:.0f}%' if gpu_load is not None else "—"),
+                    "disk_temp": f'{disk_temp:.1f}°C · {len(disk_temp_values)} drive(s)' if disk_temp is not None else "Not exposed",
                     "network": f'{rx_rate:.2f} MiB/s',
                     "network_tx": f'{tx_rate:.2f} MiB/s',
                     "disk_read": f'{disk_read:.2f} MiB/s',
                     "disk_write": f'{disk_write:.2f} MiB/s',
                 }
-                self._history["cpu"].append(cpu_value or 0)
+                self._history["cpu"].append(cpu_value)
+                self._history["cpu_temp"].append(cpu_temp)
                 self._history["memory"].append(mem_pct)
-                self._history["gpu"].append(gpu_load or 0)
-                self._history["temperature"].append(gpu_temp)
+                self._history["gpu"].append(gpu_load)
+                self._history["gpu_edge"].append(gpu_edge)
+                self._history["gpu_hotspot"].append(gpu_hotspot)
+                self._history["disk_temp"].append(disk_temp)
                 self._history["network"].append(rx_rate)
                 self._history["network_tx"].append(tx_rate)
                 self._history["disk_read"].append(disk_read)
@@ -3004,6 +3019,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     self._metric_charts[key]["value"].set_text(value)
                     self._metric_charts[key]["drawing"].queue_draw()
                 self.main_chart_value.set_text(chart_values.get(self._main_metric, "—"))
+                series_labels = [label for label, values, _color in self._temperature_series(self._main_metric) if any(value is not None for value in values)]
+                self.main_chart_legend.set_text("● Load     " + "     ".join("● " + label for label in series_labels) if series_labels else "● Temperature" if self._main_metric == "disk_temp" else "● Load")
                 self.main_chart.queue_draw()
                 self.overview_status.set_text(
                     f'{len(self.process_rows)} processes · {len(snapshot["network"])} interfaces · '
@@ -3032,18 +3049,71 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 "memory": (0.88, 0.72, 0.25),
                 "gpu": (0.62, 0.55, 0.96),
                 "temperature": (0.96, 0.48, 0.35),
+                "disk_temp": (0.88, 0.61, 0.95),
                 "network": (0.32, 0.72, 0.91),
                 "network_tx": (0.32, 0.82, 0.75),
                 "disk_read": (0.78, 0.62, 0.92),
                 "disk_write": (0.94, 0.62, 0.36),
             }.get(key, (0.42, 0.72, 0.86))
 
+        def _plot_series(self, cr, values, width, height, maximum, color, line_width=1.8, fill=False):
+            if len(values) < 2:
+                return
+            red, green, blue = color
+            points = []
+            for index, value in enumerate(values):
+                if value is None:
+                    points.append(None)
+                    continue
+                x = 2 + (width - 4) * index / max(1, len(values) - 1)
+                y = height - 3 - (height - 7) * max(0, min(maximum, value)) / maximum
+                points.append((x, y))
+            valid = [point for point in points if point is not None]
+            if len(valid) < 2:
+                return
+            if fill and all(point is not None for point in points):
+                cr.set_source_rgba(red, green, blue, 0.10)
+                cr.move_to(points[0][0], height)
+                for x, y in points:
+                    cr.line_to(x, y)
+                cr.line_to(points[-1][0], height)
+                cr.close_path()
+                cr.fill()
+            cr.set_source_rgba(red, green, blue, 0.98)
+            cr.set_line_width(line_width)
+            cr.set_line_join(1)
+            previous = None
+            for point in points:
+                if point is None:
+                    previous = None
+                    continue
+                if previous is None:
+                    cr.move_to(*point)
+                else:
+                    cr.line_to(*point)
+                previous = point
+            cr.stroke()
+            cr.set_source_rgb(red, green, blue)
+            cr.arc(valid[-1][0], valid[-1][1], max(1.8, line_width + 0.4), 0, 6.28318)
+            cr.fill()
+
+        def _temperature_series(self, key):
+            if key == "cpu":
+                return [("CPU package", self._history.get("cpu_temp", []), (0.94, 0.68, 0.28))]
+            if key == "gpu":
+                return [
+                    ("GPU edge", self._history.get("gpu_edge", []), (0.96, 0.69, 0.30)),
+                    ("GPU hotspot", self._history.get("gpu_hotspot", []), (0.96, 0.39, 0.34)),
+                ]
+            if key in ("disk_read", "disk_write"):
+                return [("Drive temperature", self._history.get("disk_temp", []), (0.88, 0.61, 0.95))]
+            return []
+
         def _draw_chart(self, widget, cr, key):
             values = self._history.get(key, [])
             width, height = widget.get_allocated_width(), widget.get_allocated_height()
             if width < 4 or height < 4:
                 return False
-            red, green, blue = self._chart_color(key)
             cr.set_line_width(1)
             cr.set_source_rgba(0.65, 0.72, 0.76, 0.12)
             for fraction in (0.25, 0.5, 0.75):
@@ -3053,28 +3123,15 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             cr.stroke()
             if not values:
                 return False
-            maximum = 100.0 if key in ("cpu", "memory", "gpu") else max(1.0, max(values) * 1.18)
-            points = []
-            for index, value in enumerate(values):
-                x = 2 + (width - 4) * index / max(1, len(values) - 1)
-                y = height - 3 - (height - 7) * max(0, min(maximum, value)) / maximum
-                points.append((x, y))
-            cr.set_source_rgba(red, green, blue, 0.13)
-            cr.move_to(points[0][0], height)
-            for x, y in points:
-                cr.line_to(x, y)
-            cr.line_to(points[-1][0], height)
-            cr.close_path()
-            cr.fill()
-            cr.set_source_rgba(red, green, blue, 0.98)
-            cr.set_line_width(1.8)
-            cr.set_line_join(1)
-            for index, (x, y) in enumerate(points):
-                cr.move_to(x, y) if index == 0 else cr.line_to(x, y)
-            cr.stroke()
-            cr.set_source_rgb(red, green, blue)
-            cr.arc(points[-1][0], points[-1][1], 2.2, 0, 6.28318)
-            cr.fill()
+            if key == "disk_temp":
+                self._plot_series(cr, values, width, height, 110.0, (0.88, 0.61, 0.95), 1.8, True)
+            else:
+                maximum = 100.0 if key in ("cpu", "memory", "gpu") else max(
+                    1.0, max((value for value in values if value is not None), default=1.0) * 1.18
+                )
+                self._plot_series(cr, values, width, height, maximum, self._chart_color(key), 1.8, True)
+                for _label, temperature_values, color in self._temperature_series(key):
+                    self._plot_series(cr, temperature_values, width, height, 110.0, color, 1.5)
             return False
 
         def _draw_main_chart(self, widget, cr):
@@ -3083,10 +3140,14 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             width, height = widget.get_allocated_width(), widget.get_allocated_height()
             if width < 8 or height < 8:
                 return False
-            left, right, top, bottom = 42, width - 10, 12, height - 24
+            left, right, top, bottom = 42, width - 38, 12, height - 24
             plot_width, plot_height = max(1, right - left), max(1, bottom - top)
-            red, green, blue = self._chart_color(key)
-            maximum = 100.0 if key in ("cpu", "memory", "gpu") else max(1.0, max(values, default=0) * 1.2)
+            if key == "disk_temp":
+                maximum = 110.0
+            elif key in ("cpu", "memory", "gpu"):
+                maximum = 100.0
+            else:
+                maximum = max(1.0, max((value for value in values if value is not None), default=1.0) * 1.2)
             cr.set_line_width(1)
             cr.set_source_rgba(0.68, 0.74, 0.78, 0.14)
             cr.select_font_face("Sans", 0, 0)
@@ -3097,37 +3158,65 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 cr.move_to(left, y)
                 cr.line_to(right, y)
                 cr.stroke()
-                cr.set_source_rgba(0.68, 0.74, 0.78, 0.62)
+                cr.set_source_rgba(0.68, 0.74, 0.78, 0.68)
                 cr.move_to(2, y + 3)
                 cr.show_text(f"{maximum * fraction:.0f}")
                 cr.set_source_rgba(0.68, 0.74, 0.78, 0.14)
+                if key != "disk_temp" and self._temperature_series(key):
+                    cr.set_source_rgba(0.94, 0.68, 0.28, 0.68)
+                    cr.move_to(right + 5, y + 3)
+                    cr.show_text(f"{110 * fraction:.0f}°")
+                    cr.set_source_rgba(0.68, 0.74, 0.78, 0.14)
             if len(values) < 2:
                 cr.set_source_rgba(0.68, 0.74, 0.78, 0.7)
                 cr.move_to(left + 8, top + 18)
                 cr.show_text("Collecting live samples…")
                 return False
-            points = []
-            for index, value in enumerate(values):
-                x = left + plot_width * index / max(1, len(values) - 1)
-                y = bottom - plot_height * max(0, min(maximum, value)) / maximum
-                points.append((x, y))
-            cr.set_source_rgba(red, green, blue, 0.16)
-            cr.move_to(points[0][0], bottom)
-            for x, y in points:
-                cr.line_to(x, y)
-            cr.line_to(points[-1][0], bottom)
-            cr.close_path()
-            cr.fill()
-            cr.set_source_rgb(red, green, blue)
-            cr.set_line_width(2.4)
-            cr.set_line_join(1)
-            cr.move_to(*points[0])
-            for point in points[1:]:
-                cr.line_to(*point)
-            cr.stroke()
-            cr.set_source_rgb(red, green, blue)
-            cr.arc(points[-1][0], points[-1][1], 3.2, 0, 6.28318)
-            cr.fill()
+
+            def draw(values_to_plot, scale, color, line_width=2.4, fill=False):
+                red, green, blue = color
+                points = []
+                for index, value in enumerate(values_to_plot):
+                    if value is None:
+                        points.append(None)
+                        continue
+                    x = left + plot_width * index / max(1, len(values_to_plot) - 1)
+                    y = bottom - plot_height * max(0, min(scale, value)) / scale
+                    points.append((x, y))
+                valid = [point for point in points if point is not None]
+                if len(valid) < 2:
+                    return
+                if fill and all(point is not None for point in points):
+                    cr.set_source_rgba(red, green, blue, 0.14)
+                    cr.move_to(points[0][0], bottom)
+                    for point in points:
+                        cr.line_to(*point)
+                    cr.line_to(points[-1][0], bottom)
+                    cr.close_path()
+                    cr.fill()
+                cr.set_source_rgb(red, green, blue)
+                cr.set_line_width(line_width)
+                cr.set_line_join(1)
+                previous = None
+                for point in points:
+                    if point is None:
+                        previous = None
+                        continue
+                    if previous is None:
+                        cr.move_to(*point)
+                    else:
+                        cr.line_to(*point)
+                    previous = point
+                cr.stroke()
+                cr.arc(valid[-1][0], valid[-1][1], 3.0, 0, 6.28318)
+                cr.fill()
+
+            if key == "disk_temp":
+                draw(values, 110.0, (0.88, 0.61, 0.95), 2.4, True)
+            else:
+                draw(values, maximum, self._chart_color(key), 2.4, True)
+                for _label, temperature_values, color in self._temperature_series(key):
+                    draw(temperature_values, 110.0, color, 2.0)
             return False
 
         def _select_metric(self, key):
@@ -3234,6 +3323,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._set_visual_value(Gtk, "cpu", "Logical cores", cpu.get("logical_cores", "—"))
             frequencies = cpu.get("frequencies_mhz", [])
             self._set_visual_value(Gtk, "cpu", "Clock", (f'{sum(frequencies)/len(frequencies):.0f} MHz average' if frequencies else "Not exposed"))
+            self._set_visual_value(Gtk, "cpu", "Package temperature", f'{cpu["temperature_c"]:.1f} °C' if cpu.get("temperature_c") is not None else "Not exposed")
             for core in cpu.get("cores", []):
                 row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 name = Gtk.Label(label=str(core["core"]))
@@ -3263,7 +3353,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     self._set_visual_value(Gtk, "gpu", prefix, item.get("device", "Unknown GPU"))
                     for label, value in (
                         ("Load", f'{item.get("busy_percent", "—")}%'),
-                        ("Edge / hotspot", f'{item.get("temperature_c", "—")} / {item.get("hotspot_c", "—")} °C'),
+                        ("Edge / hotspot", f'{item.get("temperature_c") if item.get("temperature_c") is not None else "—"} / {item.get("hotspot_c") if item.get("hotspot_c") is not None else "—"} °C'),
                         ("VRAM", f'{item.get("vram_used_mb", "—")} / {item.get("vram_total_mb", "—")} MiB'),
                         ("Core / memory clock", f'{item.get("sclk_mhz", "—")} / {item.get("mclk_mhz", "—")} MHz'),
                         ("Board power", f'{item.get("power_w", "—")} W'),
@@ -3286,8 +3376,9 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 del storage_card["values"][key]
             if snapshot["disk_io"]:
                 for item in snapshot["disk_io"][:16]:
+                    temperature = f' · {item["temperature_c"]:.1f} °C' if item.get("temperature_c") is not None else " · temperature not exposed"
                     self._set_visual_value(Gtk, "storage", item["device"],
-                        f'↓ {self._format_bytes(item["read_rate"])}/s   ↑ {self._format_bytes(item["write_rate"])}/s')
+                        f'↓ {self._format_bytes(item["read_rate"])}/s   ↑ {self._format_bytes(item["write_rate"])}/s{temperature}')
             else:
                 self._set_visual_value(Gtk, "storage", "Disk I/O", "No active block-device counters")
 

@@ -607,3 +607,22 @@ assert "selection-background-color" not in embedded_pages_source
 assert "textview text selection { background-color: #264f78; color: #ffffff; }" in embedded_pages_source
 assert "textview text selection { background-color: #b6e3ff; color: #1f2328; }" in embedded_pages_source
 print("Theme Studio GTK editor selection CSS checks passed.")
+
+
+# Theme packages are part of the installed application tree; otherwise the
+# bundled macOS theme is invisible to Theme Studio after setup.sh runs.
+setup_source = Path("setup.sh").read_text()
+assert "for directory in core modules settings applications theme; do" in setup_source
+
+# Activity Center exposes a real performance dashboard rather than only
+# static summary labels: live per-core meters and independent I/O histories.
+monitor_source = Path("core/embedded_pages.py").read_text().split(
+    "def create_system_monitor_page", 1
+)[1].split("def create_audio_network_page", 1)[0]
+for feature in (
+    "PER-CORE CPU UTILIZATION", "self.core_meters", "NETWORK DOWNLOAD",
+    "NETWORK UPLOAD", "DISK READ", "DISK WRITE", "disk_read", "disk_write",
+    "cr.fill()", "self.io_summary",
+):
+    assert feature in monitor_source, feature
+print("Theme package installation and advanced Activity Center dashboard checks passed.")

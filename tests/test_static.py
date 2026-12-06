@@ -430,7 +430,7 @@ assert "HYPRDESK WINDOW RULES BEGIN" in window_rules_source
 assert "create_window_rules_page" in embedded_pages_source
 assert '("rules", "Window Rules"' in settings_source
 assert "window rules" in settings_source.casefold()
-assert "Gtk.Dialog" not in embedded_pages_source.split("def create_window_rules_page", 1)[1]
+assert "Gtk.Dialog" not in embedded_pages_source.split("def create_window_rules_page", 1)[1].split("def create_theme_studio_page", 1)[0]
 print("Embedded Window Rules manager checks passed.")
 
 

@@ -592,6 +592,13 @@ assert "create_theme_studio_page(Gtk, Gdk, GLib)" in settings_gui_source
 assert "def refresh(self):" in embedded_pages_source[embedded_pages_source.index("def create_theme_studio_page"):]
 assert "Battery &amp; Power" in embedded_pages_source
 print("Theme Studio GTK page wiring and markup checks passed.")
+assert "def cancel_changes" in embedded_pages_source
+assert '("All parameters", "properties")' in embedded_pages_source
+assert "def refresh_properties" in embedded_pages_source
+assert "def save_properties" in embedded_pages_source
+assert "self._button(\"Apply\", self.apply_selected" in embedded_pages_source
+assert "99-hyprdesk-" in theme_studio
+print("Theme Studio Apply/Cancel and visual TOML property controls checks passed.")
 
 assert "def create_theme(" in theme_studio
 assert "def duplicate_theme(" in theme_studio

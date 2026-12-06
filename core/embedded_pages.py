@@ -2886,6 +2886,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
         def _build_widget_settings(self, Gtk):
             page = self._tab("Desktop Widget")
             self.widget_config = load_widget_config()
+            self.widget_setting_controls = {}
             title = Gtk.Label(label="DESKTOP MONITOR WIDGET")
             title.set_xalign(0)
             title.get_style_context().add_class("hd-monitor-title")
@@ -2919,6 +2920,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 control = Gtk.CheckButton(label=label)
                 control.set_active(bool(self.widget_config.get(key, False)))
                 control.connect("toggled", self._widget_toggle_changed, key)
+                self.widget_setting_controls[key] = control
                 options_grid.attach(control, index % 2, index // 2, 1, 1)
             options_card.pack_start(options_grid, False, False, 0)
             page.pack_start(options_card, False, False, 0)
@@ -2934,17 +2936,20 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 density.append(value, label)
             density.set_active_id(self.widget_config["density"])
             density.connect("changed", self._widget_choice_changed, "density")
+            self.widget_setting_controls["density"] = density
             interval_label = Gtk.Label(label="Refresh interval")
             interval_label.set_xalign(0)
             interval = Gtk.SpinButton.new_with_range(1, 10, 1)
             interval.set_value(self.widget_config["refresh_seconds"])
             interval.connect("value-changed", self._widget_number_changed, "refresh_seconds")
+            self.widget_setting_controls["refresh_seconds"] = interval
             interval.set_tooltip_text("Sampling interval in seconds; higher values reduce background work")
             height_label = Gtk.Label(label="Graph height")
             height_label.set_xalign(0)
             graph_height = Gtk.SpinButton.new_with_range(32, 120, 4)
             graph_height.set_value(self.widget_config["graph_height"])
             graph_height.connect("value-changed", self._widget_number_changed, "graph_height")
+            self.widget_setting_controls["graph_height"] = graph_height
             layout_grid.attach(density_label, 0, 0, 1, 1)
             layout_grid.attach(density, 1, 0, 1, 1)
             layout_grid.attach(interval_label, 0, 1, 1, 1)
@@ -2987,8 +2992,15 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
 
         def _reset_widget_settings(self, *_args):
             self.widget_config = save_widget_config({})
-            self.notebook.remove_page(self.notebook.page_num(self.widget_settings_status.get_parent().get_parent()))
-            self.widget_settings_status.set_text("Defaults restored. Reopen this tab to refresh the controls.")
+            for key, control in self.widget_setting_controls.items():
+                value = self.widget_config[key]
+                if key == "density":
+                    control.set_active_id(value)
+                elif key in ("refresh_seconds", "graph_height"):
+                    control.set_value(value)
+                else:
+                    control.set_active(value)
+            self.widget_settings_status.set_text("Default widget settings restored and saved.")
 
         def _build_hardware(self, Gtk):
             page = self._tab("Hardware")

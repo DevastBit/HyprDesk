@@ -637,6 +637,11 @@ assert 'Preparing your desktop controls…' in settings_gui_source
 assert '("All parameters", "properties")' in embedded_pages_source
 assert "def refresh_properties" in embedded_pages_source
 assert "def save_properties" in embedded_pages_source
+assert "self.property_search = Gtk.SearchEntry()" in embedded_pages_source
+assert "def _filter_properties" in embedded_pages_source
+assert "def _update_palette_preview" in embedded_pages_source
+assert "Live appearance preview" in embedded_pages_source
+assert "section_label.get_style_context().add_class(\"hd-section\")" in embedded_pages_source
 assert "name.lower().endswith((\".toml\", \".json\"))" in embedded_pages_source
 assert "def _property_choices" in embedded_pages_source
 assert "Gtk.ComboBoxText()" in embedded_pages_source

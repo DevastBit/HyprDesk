@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 
 
 def _hyprctl_json(*args: str):
@@ -32,21 +33,24 @@ def _dispatch_lua(expression: str) -> None:
 
 
 def install_floating_policy(Gtk, GLib) -> None:
-    """Float HyprDesk windows, then size and center the main control center."""
+    """Float HyprDesk windows without running Hyprland IPC on GTK's UI thread."""
     watched: set[int] = set()
     configured: set[str] = set()
+    pending: set[int] = set()
 
     def apply_policy(_window=None, _event=None):
-        retry_state = {"count": 0}
+        identity = id(_window) if _window is not None else 0
+        if identity in pending:
+            return False
+        pending.add(identity)
 
-        def apply_once():
-            retry_state["count"] += 1
-            needs_retry = False
+        def worker():
+            retry = False
             try:
                 clients = _hyprctl_json("clients")
                 monitors = _hyprctl_json("monitors")
                 if not isinstance(clients, list) or not isinstance(monitors, list):
-                    return False
+                    return
                 own_clients = [
                     client for client in clients
                     if isinstance(client, dict)
@@ -54,7 +58,7 @@ def install_floating_policy(Gtk, GLib) -> None:
                     and client.get("address")
                 ]
                 if not own_clients:
-                    needs_retry = True
+                    retry = True
                 monitor_by_id = {
                     monitor.get("id"): monitor for monitor in monitors
                     if isinstance(monitor, dict)
@@ -67,31 +71,25 @@ def install_floating_policy(Gtk, GLib) -> None:
                             f'window = "address:{address}", action = "set" '
                             "})"
                         )
-                        # Hyprland dispatch is asynchronous. Re-read client state
-                        # before applying geometry; never assume float succeeded.
-                        needs_retry = True
+                        retry = True
                         continue
-
                     title = str(client.get("title") or client.get("initialTitle") or "")
                     if title != "HyprDesk" or address in configured:
                         continue
-
                     monitor = monitor_by_id.get(client.get("monitor"))
                     if monitor is None and monitors:
                         monitor = next((item for item in monitors if isinstance(item, dict)), None)
                     if not monitor:
-                        needs_retry = True
+                        retry = True
                         continue
-
                     scale = float(monitor.get("scale") or 1.0)
                     if scale <= 0:
                         scale = 1.0
                     monitor_width = int(float(monitor.get("width") or 0) / scale)
                     monitor_height = int(float(monitor.get("height") or 0) / scale)
                     if monitor_width < 1 or monitor_height < 1:
-                        needs_retry = True
+                        retry = True
                         continue
-
                     width = max(1, int(monitor_height * 0.70))
                     height = max(1, round(width * 1.10))
                     x = int(monitor.get("x") or 0) + (monitor_width - width) // 2
@@ -107,17 +105,18 @@ def install_floating_policy(Gtk, GLib) -> None:
                         "})"
                     )
                     configured.add(address)
-
-                if needs_retry and retry_state["count"] < 20:
-                    GLib.timeout_add(120, apply_once)
-                return False
             except (OSError, subprocess.SubprocessError, ValueError, TypeError) as error:
                 print(f"HyprDesk: could not enforce floating window policy: {error}", file=sys.stderr)
-                if retry_state["count"] < 20:
-                    GLib.timeout_add(250, apply_once)
-                return False
+                retry = True
+            finally:
+                def finish():
+                    pending.discard(identity)
+                    if retry:
+                        GLib.timeout_add(250, apply_policy)
+                    return False
+                GLib.idle_add(finish)
 
-        GLib.timeout_add(80, apply_once)
+        threading.Thread(target=worker, name="hyprdesk-window-policy", daemon=True).start()
         return False
 
     def discover_toplevels():

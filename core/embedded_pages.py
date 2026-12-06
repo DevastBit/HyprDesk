@@ -2765,23 +2765,54 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.process_detail.set_selectable(True)
             page.pack_start(self.process_detail, False, False, 0)
 
+        def _visual_card(self, Gtk, title, subtitle=""):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            card.get_style_context().add_class("hd-card")
+            card.set_border_width(14)
+            heading = Gtk.Label(label=title)
+            heading.set_xalign(0)
+            heading.get_style_context().add_class("hd-muted")
+            card.pack_start(heading, False, False, 0)
+            if subtitle:
+                hint = Gtk.Label(label=subtitle)
+                hint.set_xalign(0)
+                hint.set_line_wrap(True)
+                hint.get_style_context().add_class("hd-muted")
+                card.pack_start(hint, False, False, 0)
+            return card
+
+        def _value_row(self, Gtk, parent, label, value="—"):
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            name = Gtk.Label(label=label)
+            name.set_xalign(0)
+            name.get_style_context().add_class("hd-muted")
+            result = Gtk.Label(label=str(value))
+            result.set_xalign(1)
+            result.set_selectable(True)
+            result.get_style_context().add_class("hd-metric")
+            row.pack_start(name, True, True, 0)
+            row.pack_end(result, False, False, 0)
+            parent.pack_start(row, False, False, 0)
+            return result
+
         def _build_thermals(self, Gtk):
             page = self._tab("Thermals")
-            note = Gtk.Label(label="Live temperatures, hotspot / junction, VRAM temperature, fan speed and GPU power where exposed by the driver.")
+            note = Gtk.Label(label="Live thermal map · temperature, fan speed and power channels reported by the kernel and GPU driver.")
             note.set_xalign(0)
             note.set_line_wrap(True)
             page.pack_start(note, False, False, 0)
-            self.thermal_store = Gtk.ListStore(str, str, str, str)
-            self.thermal_tree = Gtk.TreeView(model=self.thermal_store)
-            for title_text, index, width in (("Device / Chip",0,180),("Sensor",1,180),("Temperature",2,120),("Fan / Power",3,140)):
-                renderer = Gtk.CellRendererText()
-                column = Gtk.TreeViewColumn(title_text,renderer,text=index)
-                column.set_resizable(True)
-                column.set_min_width(width)
-                self.thermal_tree.append_column(column)
+            self.thermal_grid = Gtk.FlowBox()
+            self.thermal_grid.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.thermal_grid.set_max_children_per_line(3)
+            self.thermal_grid.set_min_children_per_line(1)
+            self.thermal_grid.set_column_spacing(10)
+            self.thermal_grid.set_row_spacing(10)
+            self.thermal_grid.set_homogeneous(True)
             scroll = Gtk.ScrolledWindow()
-            scroll.add(self.thermal_tree)
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.thermal_grid)
             page.pack_start(scroll, True, True, 0)
+            self.thermal_cards = {}
             self.thermal_summary = Gtk.Label(label="Waiting for thermal telemetry…")
             self.thermal_summary.set_xalign(0)
             self.thermal_summary.set_line_wrap(True)
@@ -2789,12 +2820,28 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
 
         def _build_hardware(self, Gtk):
             page = self._tab("Hardware")
-            self.hardware_text = Gtk.Label(label="Hardware telemetry will appear here.")
-            self.hardware_text.set_xalign(0)
-            self.hardware_text.set_yalign(0)
-            self.hardware_text.set_selectable(True)
-            self.hardware_text.set_line_wrap(True)
-            page.pack_start(self.hardware_text, True, True, 0)
+            self.hardware_grid = Gtk.Grid()
+            self.hardware_grid.set_column_spacing(10)
+            self.hardware_grid.set_row_spacing(10)
+            self.hardware_grid.set_column_homogeneous(True)
+            self.hardware_cards = {}
+            definitions = (
+                ("cpu", "PROCESSOR", "CPU model, topology and live per-core activity"),
+                ("gpu", "GRAPHICS", "GPU utilization, clocks, VRAM, power and cooling"),
+                ("memory", "MEMORY", "Physical memory and swap pressure"),
+                ("storage", "STORAGE I/O", "Live throughput for detected block devices"),
+                ("network", "NETWORK", "Interface throughput and transfer totals"),
+            )
+            for index, (key, title, subtitle) in enumerate(definitions):
+                card = self._visual_card(Gtk, title, subtitle)
+                body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
+                card.pack_start(body, False, False, 0)
+                self.hardware_cards[key] = {"card": card, "body": body, "values": {}}
+                self.hardware_grid.attach(card, index % 2, index // 2, 1, 1)
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.hardware_grid)
+            page.pack_start(scroll, True, True, 0)
 
         def _format_bytes(self, value):
             value = float(value)
@@ -3021,57 +3068,148 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self._app_groups = groups
             self._visible_app_groups = visible
 
+        def _set_visual_value(self, Gtk, card_key, label, value):
+            card = self.hardware_cards[card_key]
+            widget = card["values"].get(label)
+            if widget is None:
+                widget = self._value_row(Gtk, card["body"], label)
+                card["values"][label] = widget
+            widget.set_text(str(value))
+
         def _update_hardware(self, snapshot):
-            core_summary = ", ".join("{} {}%".format(x["core"], x.get("usage_percent", "—")) for x in snapshot["cpu"]["cores"])
-            lines = ["CPU", f'  {snapshot["cpu"].get("model") or "Unknown CPU"}',
-                f'  {snapshot["cpu"].get("logical_cores")} logical cores · Per-core: {core_summary} · '
-                f'Frequencies: {", ".join(str(x) for x in snapshot["cpu"].get("frequencies_mhz", [])) or "not exposed"} MHz',
-                "", "GPU"]
-            for item in snapshot["gpu"]:
-                fans = ", ".join(f'{fan["label"]}: {fan["rpm"]} RPM' for fan in item.get("fans",[])) or "fan telemetry unavailable"
-                lines.extend([f'  {item["device"]}: load {item.get("busy_percent", "—")}% · edge {item.get("temperature_c", "—")}°C · '
-                    f'hotspot {item.get("hotspot_c", "—")}°C · memory {item.get("memory_temperature_c", "—")}°C · '
-                    f'{item.get("power_w", "—")} W',
-                    f'  {fans} · VRAM {item.get("vram_used_mb", "—")} / {item.get("vram_total_mb", "—")} MiB · '
-                    f'Core {item.get("sclk_mhz", "—")} MHz · Memory {item.get("mclk_mhz", "—")} MHz'])
-            lines.extend(["", "MEMORY", f'  Total {self._format_bytes(snapshot["memory"]["total"])} · '
-                f'Available {self._format_bytes(snapshot["memory"]["available"])} · '
-                f'Cached {self._format_bytes(snapshot["memory"]["cached"])} · '
-                f'Swap {self._format_bytes(snapshot["memory"]["swap_used"])} / {self._format_bytes(snapshot["memory"]["swap_total"])}',
-                "", "DISK I/O"])
-            for item in snapshot["disk_io"][:12]:
-                lines.append(f'  {item["device"]}: read {self._format_bytes(item["read_rate"])}/s · '
-                    f'write {self._format_bytes(item["write_rate"])}/s · in flight {item["in_flight"]}')
-            lines.extend(["", "NETWORK"])
-            for item in snapshot["network"]:
-                lines.append(f'  {item["interface"]}: ↓ {self._format_bytes(item["rx_rate"])}/s · '
-                    f'↑ {self._format_bytes(item["tx_rate"])}/s · '
-                    f'total RX {self._format_bytes(item["rx_bytes"])} · TX {self._format_bytes(item["tx_bytes"])}')
-            lines.extend(["", "THERMAL SENSORS"])
+            cpu = snapshot["cpu"]
+            memory = snapshot["memory"]
+            gpu_items = snapshot["gpu"]
+            cpu_card = self.hardware_cards["cpu"]
+            for key in list(cpu_card["values"]):
+                if key.startswith("core:"):
+                    cpu_card["values"][key].get_parent().destroy()
+                    del cpu_card["values"][key]
+            self._set_visual_value(Gtk, "cpu", "Processor", cpu.get("model") or "Unknown CPU")
+            self._set_visual_value(Gtk, "cpu", "Logical cores", cpu.get("logical_cores", "—"))
+            frequencies = cpu.get("frequencies_mhz", [])
+            self._set_visual_value(Gtk, "cpu", "Clock", (f'{sum(frequencies)/len(frequencies):.0f} MHz average' if frequencies else "Not exposed"))
+            for core in cpu.get("cores", []):
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                name = Gtk.Label(label=str(core["core"]))
+                name.set_width_chars(5)
+                name.set_xalign(0)
+                bar = Gtk.LevelBar()
+                bar.set_min_value(0)
+                bar.set_max_value(100)
+                usage = core.get("usage_percent")
+                bar.set_value(max(0, min(100, usage or 0)))
+                value = Gtk.Label(label=f"{usage:.0f}%" if usage is not None else "—")
+                value.set_width_chars(5)
+                row.pack_start(name, False, False, 0)
+                row.pack_start(bar, True, True, 0)
+                row.pack_end(value, False, False, 0)
+                cpu_card["body"].pack_start(row, False, False, 0)
+                cpu_card["values"][f'core:{core["core"]}'] = value
+                cpu_card["values"][f'core-row:{core["core"]}'] = row
+
+            gpu_card = self.hardware_cards["gpu"]
+            for key in list(gpu_card["values"]):
+                gpu_card["values"][key].get_parent().destroy()
+                del gpu_card["values"][key]
+            if gpu_items:
+                for index, item in enumerate(gpu_items):
+                    prefix = f'GPU {index + 1}'
+                    self._set_visual_value(Gtk, "gpu", prefix, item.get("device", "Unknown GPU"))
+                    for label, value in (
+                        ("Load", f'{item.get("busy_percent", "—")}%'),
+                        ("Edge / hotspot", f'{item.get("temperature_c", "—")} / {item.get("hotspot_c", "—")} °C'),
+                        ("VRAM", f'{item.get("vram_used_mb", "—")} / {item.get("vram_total_mb", "—")} MiB'),
+                        ("Core / memory clock", f'{item.get("sclk_mhz", "—")} / {item.get("mclk_mhz", "—")} MHz'),
+                        ("Board power", f'{item.get("power_w", "—")} W'),
+                        ("Cooling", ", ".join(f'{fan["label"]} {fan["rpm"]} RPM' for fan in item.get("fans", [])) or "Not exposed"),
+                    ):
+                        self._set_visual_value(Gtk, "gpu", f'{prefix} · {label}', value)
+            else:
+                self._set_visual_value(Gtk, "gpu", "GPU telemetry", "No supported GPU telemetry exposed")
+
+            mem_pct = memory["used"] / memory["total"] * 100 if memory.get("total") else 0
+            self._set_visual_value(Gtk, "memory", "Used", f'{self._format_bytes(memory["used"])} · {mem_pct:.1f}%')
+            self._set_visual_value(Gtk, "memory", "Available", self._format_bytes(memory["available"]))
+            self._set_visual_value(Gtk, "memory", "Cached", self._format_bytes(memory["cached"]))
+            self._set_visual_value(Gtk, "memory", "Total", self._format_bytes(memory["total"]))
+            self._set_visual_value(Gtk, "memory", "Swap", f'{self._format_bytes(memory["swap_used"])} / {self._format_bytes(memory["swap_total"])}')
+
+            storage_card = self.hardware_cards["storage"]
+            for key in list(storage_card["values"]):
+                storage_card["values"][key].get_parent().destroy()
+                del storage_card["values"][key]
+            if snapshot["disk_io"]:
+                for item in snapshot["disk_io"][:16]:
+                    self._set_visual_value(Gtk, "storage", item["device"],
+                        f'↓ {self._format_bytes(item["read_rate"])}/s   ↑ {self._format_bytes(item["write_rate"])}/s')
+            else:
+                self._set_visual_value(Gtk, "storage", "Disk I/O", "No active block-device counters")
+
+            network_card = self.hardware_cards["network"]
+            for key in list(network_card["values"]):
+                network_card["values"][key].get_parent().destroy()
+                del network_card["values"][key]
+            if snapshot["network"]:
+                for item in snapshot["network"]:
+                    self._set_visual_value(Gtk, "network", item["interface"],
+                        f'↓ {self._format_bytes(item["rx_rate"])}/s   ↑ {self._format_bytes(item["tx_rate"])}/s')
+                    self._set_visual_value(Gtk, "network", f'{item["interface"]} totals',
+                        f'RX {self._format_bytes(item["rx_bytes"])} · TX {self._format_bytes(item["tx_bytes"])}')
+            else:
+                self._set_visual_value(Gtk, "network", "Network", "No interfaces reported")
+
+            sensors = []
             for item in snapshot["sensors"]:
-                lines.append(f'  {item["chip"]} · {item["label"]}: '
-                    f'{item.get("temperature_c", str(item.get("fan_rpm")) + " RPM")} '
-                    f'{"°C" if "temperature_c" in item else ""}')
-            if not snapshot["sensors"]:
-                lines.append("  No hwmon sensors exposed by the kernel.")
-            self.hardware_text.set_text("\n".join(lines))
-            self.thermal_store.clear()
-            for item in snapshot["sensors"]:
-                temperature = f'{item["temperature_c"]:.1f} °C' if "temperature_c" in item else "—"
-                fan_power = f'{item["fan_rpm"]:.0f} RPM' if "fan_rpm" in item else "—"
-                self.thermal_store.append((item["chip"],item["label"],temperature,fan_power))
-            for gpu_item in snapshot["gpu"]:
-                for sensor in gpu_item.get("thermal_sensors",[]):
-                    self.thermal_store.append((gpu_item["device"] + " · " + sensor["chip"],sensor["label"],
-                        f'{sensor["temperature_c"]:.1f} °C',"GPU thermal"))
-                for fan in gpu_item.get("fans",[]):
-                    self.thermal_store.append((gpu_item["device"],fan["label"],"—",f'{fan["rpm"]} RPM'))
+                sensors.append((item["chip"], item["label"], item.get("temperature_c"), item.get("fan_rpm"), ""))
+            for gpu_item in gpu_items:
+                for sensor in gpu_item.get("thermal_sensors", []):
+                    sensors.append((gpu_item["device"], sensor["label"], sensor.get("temperature_c"), None, "GPU"))
+                for fan in gpu_item.get("fans", []):
+                    sensors.append((gpu_item["device"], fan["label"], None, fan.get("rpm"), "GPU fan"))
                 if "power_w" in gpu_item:
-                    self.thermal_store.append((gpu_item["device"],"GPU board power","—",f'{gpu_item["power_w"]:.1f} W'))
-            gpu_thermal = []
-            for item in snapshot["gpu"]:
-                gpu_thermal.append(f'{item["device"]} · Edge {item.get("temperature_c","—")}°C · Hotspot/Junction {item.get("hotspot_c","—")}°C · VRAM {item.get("memory_temperature_c","—")}°C')
-            self.thermal_summary.set_text("\n".join(gpu_thermal) if gpu_thermal else "GPU thermal channels are not exposed by this driver. CPU and board sensors are listed above.")
+                    sensors.append((gpu_item["device"], "Board power", None, None, f'{gpu_item["power_w"]:.1f} W'))
+
+            active_keys = set()
+            for chip, label, temperature, fan_rpm, extra in sensors:
+                key = (chip, label)
+                active_keys.add(key)
+                entry = self.thermal_cards.get(key)
+                if entry is None:
+                    card = self._visual_card(Gtk, label, chip)
+                    value = Gtk.Label(label="—")
+                    value.set_xalign(0)
+                    value.get_style_context().add_class("hd-metric")
+                    card.pack_start(value, False, False, 0)
+                    bar = Gtk.LevelBar()
+                    bar.set_min_value(0)
+                    bar.set_max_value(110)
+                    card.pack_start(bar, False, False, 0)
+                    self.thermal_grid.add(card)
+                    entry = {"card": card, "value": value, "bar": bar}
+                    self.thermal_cards[key] = entry
+                if temperature is not None:
+                    entry["value"].set_text(f'{temperature:.1f} °C')
+                    entry["bar"].set_value(max(0, min(110, temperature)))
+                    entry["bar"].show()
+                elif fan_rpm is not None:
+                    entry["value"].set_text(f'{fan_rpm:.0f} RPM')
+                    entry["bar"].hide()
+                else:
+                    entry["value"].set_text(extra or "Telemetry available")
+                    entry["bar"].hide()
+                entry["card"].show_all()
+                if temperature is None and fan_rpm is None:
+                    entry["bar"].hide()
+            for key in list(self.thermal_cards):
+                if key not in active_keys:
+                    self.thermal_cards[key]["card"].destroy()
+                    del self.thermal_cards[key]
+            self.thermal_summary.set_text(
+                f'{sum(1 for item in sensors if item[2] is not None)} temperature channels · '
+                f'{sum(1 for item in sensors if item[3] is not None)} fan channels · '
+                f'{len(sensors)} total hardware telemetry points. Missing channels are not estimated.')
+            self.thermal_grid.show_all()
 
         def process_selected(self, selection):
             model, iterator = selection.get_selected()

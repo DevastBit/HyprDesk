@@ -287,6 +287,7 @@ function update()
 end
 
 function onConfigChanged()
+    lastPoll = 0
     update()
 end
 

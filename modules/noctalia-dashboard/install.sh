@@ -55,6 +55,8 @@ for kind in ("widget", "shortcut", "launcher_provider", "desktop_widget", "panel
 
 if "dashboard" not in {entry.get("id") for entry in data.get("panel", [])}:
     raise SystemExit("The dashboard panel entry is missing.")
+if "monitor" not in {entry.get("id") for entry in data.get("desktop_widget", [])}:
+    raise SystemExit("The desktop monitor widget entry is missing.")
 if "control-center" not in {entry.get("id") for entry in data.get("shortcut", [])}:
     raise SystemExit("The Control Center shortcut entry is missing.")
 PY

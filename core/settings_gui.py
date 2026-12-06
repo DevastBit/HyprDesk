@@ -664,12 +664,58 @@ def main(root: Path, initial_page: str = "overview") -> int:
 
         def _ensure_page(self, page_id):
             if page_id in self._built_pages:
+                page = self.stack.get_child_by_name(page_id)
+                if page is not None:
+                    page.show_all()
                 return
             builder = self._page_builders.get(page_id)
             if builder is None:
                 return
-            builder()
-            self._built_pages.add(page_id)
+            try:
+                builder()
+                page = self.stack.get_child_by_name(page_id)
+                if page is None:
+                    raise RuntimeError(f"Page builder did not register '{page_id}' in the navigation stack.")
+                # Lazy pages are inserted after the main window has already
+                # been shown. GTK does not automatically show newly-added
+                # descendants, so explicitly reveal the complete page tree.
+                page.show_all()
+                self._built_pages.add(page_id)
+            except Exception as error:
+                import traceback
+                from pathlib import Path
+                log_path = Path.home() / ".cache" / "hyprdesk" / "settings.log"
+                try:
+                    log_path.parent.mkdir(parents=True, exist_ok=True)
+                    with log_path.open("a", encoding="utf-8") as log:
+                        log.write(f"\\n[{page_id}] Page construction failed: {error}\\n")
+                        traceback.print_exc(file=log)
+                except OSError:
+                    pass
+                failed = self.page_box()
+                failed.pack_start(self.card(
+                    "This section could not be opened",
+                    f"{page_id}: {error}\\nDetails saved to {log_path}",
+                    "dialog-error-symbolic",
+                ), False, False, 0)
+                retry = Gtk.Button(label="Retry")
+                retry.set_halign(Gtk.Align.START)
+                retry.connect("clicked", lambda *_: self.retry_page(page_id))
+                failed.pack_start(retry, False, False, 0)
+                previous = self.stack.get_child_by_name(page_id)
+                if previous is not None:
+                    self.stack.remove(previous)
+                self.stack.add_named(failed, page_id)
+                failed.show_all()
+                self._built_pages.add(page_id)
+
+        def retry_page(self, page_id):
+            page = self.stack.get_child_by_name(page_id)
+            if page is not None:
+                self.stack.remove(page)
+            self._built_pages.discard(page_id)
+            self._ensure_page(page_id)
+            self.stack.set_visible_child_name(page_id)
 
         def on_navigation(self, _list, row):
             if row is None:

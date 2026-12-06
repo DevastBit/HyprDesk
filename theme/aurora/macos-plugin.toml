@@ -1,0 +1,13 @@
+# Optional — requires the NoctaliaPanel plugin to be enabled:
+#   noctalia msg plugins source add noctaliapanel git https://github.com/majidwat/NoctaliaPanel
+#   noctalia msg plugins enable majidwat/noctalia-panel
+# Copy to ~/.config/noctalia/macos-plugin.toml
+#
+# Menu-bar control-center icon opens the macOS-style tile panel instead of the
+# built-in Control Center; the clock opens the calendar popover.
+
+[widget.control-center.actions]
+left = "panel-toggle majidwat/noctalia-panel:control-center"
+
+[widget.clock.actions]
+left = "panel-toggle majidwat/noctalia-panel:calendar"

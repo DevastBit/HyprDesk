@@ -131,6 +131,16 @@ local function fmtBytes(value)
     return string.format("%.1f %s", value, units[index])
 end
 
+local function fmtSize(value)
+    local units = { "B", "KiB", "MiB", "GiB", "TiB" }
+    local index = 1
+    while value >= 1024 and index < #units do
+        value = value / 1024
+        index = index + 1
+    end
+    return string.format("%.1f %s", value, units[index])
+end
+
 local function card(title, value, detail, values, values2, color, color2, showGraph)
     local children = {
         ui.row({ align = "center", justify = "space_between", gap = 8 }, {
@@ -230,13 +240,13 @@ local function render(metrics)
         local memoryDetail = "Physical memory pressure"
         if config.show_swap then
             memoryDetail = memoryDetail .. string.format(" · Swap %s / %s",
-                fmtBytes(metrics.swapUsed), fmtBytes(metrics.swapTotal))
+                fmtSize(metrics.swapUsed), fmtSize(metrics.swapTotal))
         end
         table.insert(children, card("MEMORY", string.format("%.1f%%", metrics.memory),
             memoryDetail, history.memory, nil, "#e0b85c"))
     elseif config.show_swap then
-        table.insert(children, card("SWAP", fmtBytes(metrics.swapUsed),
-            "of " .. fmtBytes(metrics.swapTotal), nil, nil, "#e0b85c"))
+        table.insert(children, card("SWAP", fmtSize(metrics.swapUsed),
+            "of " .. fmtSize(metrics.swapTotal), nil, nil, "#e0b85c"))
     end
     if config.show_storage then
         local driveDetails = {}

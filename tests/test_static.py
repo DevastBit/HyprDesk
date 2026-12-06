@@ -624,18 +624,21 @@ print("Theme Studio GTK editor selection CSS checks passed.")
 setup_source = Path("setup.sh").read_text()
 assert "for directory in core modules settings applications theme; do" in setup_source
 
-# Activity Center exposes a real performance dashboard rather than only
-# static summary labels: live per-core meters and independent I/O histories.
+# Activity Center landing page is graph-only; app and service inventories
+# expose sortable resource columns and per-application tree expansion.
 monitor_source = Path("core/embedded_pages.py").read_text().split(
     "def create_system_monitor_page", 1
 )[1].split("def create_audio_network_page", 1)[0]
 for feature in (
-    "PER-CORE CPU UTILIZATION", "self.core_meters", "NETWORK DOWNLOAD",
-    "NETWORK UPLOAD", "DISK READ", "DISK WRITE", "disk_read", "disk_write",
-    "cr.fill()", "self.io_summary",
+    '("cpu", "CPU LOAD")', '("memory", "MEMORY PRESSURE")',
+    '("network", "NETWORK DOWNLOAD")', '("network_tx", "NETWORK UPLOAD")',
+    '("disk_read", "DISK READ")', '("disk_write", "DISK WRITE")',
+    "cr.fill()", "def _build_services", "def _update_services",
+    "column.set_sort_column_id(index)", "self._format_byte_cell",
 ):
     assert feature in monitor_source, feature
-print("Theme package installation and advanced Activity Center dashboard checks passed.")
+assert "self.apps_expander" not in monitor_source
+print("Graph-only Activity Center, sortable app/service tables and adaptive units checks passed.")
 
 
 # Bundled selectable themes must be shipped as complete, independently named

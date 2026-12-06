@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import signal
@@ -218,17 +219,73 @@ def _disk_io():
 
 
 def _sensors():
-    rows=[]
-    for hwmon in (SYS/"class/hwmon").glob("hwmon*"):
-        chip=_read(hwmon/"name",hwmon.name)
-        for pattern,suffix,key,divisor in (("temp*_input","_input","temperature_c",1000),
-                                           ("fan*_input","_input","fan_rpm",1)):
+    rows = []
+    for hwmon in (SYS / "class/hwmon").glob("hwmon*"):
+        chip = _read(hwmon / "name", hwmon.name)
+        try:
+            device_path = str((hwmon / "device").resolve())
+        except OSError:
+            device_path = ""
+        device_name = Path(device_path).name if device_path else ""
+        for pattern, suffix, key, divisor in (
+            ("temp*_input", "_input", "temperature_c", 1000),
+            ("fan*_input", "_input", "fan_rpm", 1),
+        ):
             for path in hwmon.glob(pattern):
-                try: value=int(_read(path))/divisor
-                except ValueError: continue
-                label=_read(path.with_name(path.name.replace(suffix,"_label")),path.stem)
-                rows.append({"chip":chip,"label":label,"sensor":path.name,key:round(value,1)})
+                try:
+                    value = int(_read(path)) / divisor
+                except ValueError:
+                    continue
+                label = _read(path.with_name(path.name.replace(suffix, "_label")), path.stem)
+                rows.append({
+                    "chip": chip, "label": label, "sensor": path.name,
+                    "device_name": device_name, "device_path": device_path,
+                    key: round(value, 1),
+                })
     return rows
+
+
+def _attach_thermal_telemetry(cpu, disk_io, sensors):
+    cpu_chips = ("coretemp", "k10temp", "zenpower", "cpu_thermal", "x86_pkg_temp")
+    cpu_sensors = [
+        item for item in sensors
+        if "temperature_c" in item and any(token in item.get("chip", "").casefold() for token in cpu_chips)
+    ]
+    cpu["temperature_sensors"] = [
+        {key: item[key] for key in ("chip", "label", "temperature_c")}
+        for item in cpu_sensors
+    ]
+    if cpu_sensors:
+        preferred = next(
+            (item for item in cpu_sensors if item.get("label", "").casefold() in ("tdie", "package id 0", "cpu package")),
+            None,
+        )
+        cpu["temperature_c"] = (preferred or max(cpu_sensors, key=lambda item: item["temperature_c"]))["temperature_c"]
+
+    for disk in disk_io:
+        try:
+            block_path = (SYS / "class/block" / disk["device"] / "device").resolve()
+        except OSError:
+            block_path = None
+        matched = []
+        if block_path:
+            for sensor in sensors:
+                sensor_path = sensor.get("device_path")
+                if not sensor_path or "temperature_c" not in sensor:
+                    continue
+                try:
+                    target = Path(sensor_path)
+                    related = target == block_path or target in block_path.parents or block_path in target.parents
+                except (OSError, ValueError):
+                    related = False
+                if related and target != Path("/sys/devices"):
+                    matched.append(sensor)
+        disk["temperature_sensors"] = [
+            {key: item[key] for key in ("chip", "label", "temperature_c")}
+            for item in matched
+        ]
+        if matched:
+            disk["temperature_c"] = max(item["temperature_c"] for item in matched)
 
 def _user_services() -> list[dict[str, Any]]:
     """Return user systemd services with their live resource counters."""
@@ -287,17 +344,117 @@ def _user_services() -> list[dict[str, Any]]:
     return rows
 
 
-def collect_snapshot() -> dict[str, Any]:
-    try: load=tuple(os.getloadavg())
-    except OSError: load=()
-    try: disk=shutil.disk_usage(Path.home())
-    except OSError as error: raise ModuleError(f"Could not read home filesystem usage: {error}") from error
-    try: uptime=float(_read(PROC/"uptime").split()[0])
-    except (ValueError,IndexError): uptime=0.0
-    return {"timestamp":time.time(),"hostname":os.uname().nodename,"kernel":os.uname().release,
-            "uptime_seconds":uptime,"memory":_memory(),"cpu":_cpu(),"load_average":load,
-            "disk":{"total":disk.total,"used":disk.used,"free":disk.free},"disk_io":_disk_io(),
-            "network":_network(),"sensors":_sensors(),"gpu":_gpu(),"processes":_processes(),"user_services":_user_services()}
+def collect_snapshot(
+    include_processes: bool = True,
+    include_services: bool = True,
+) -> dict[str, Any]:
+    try:
+        load = tuple(os.getloadavg())
+    except OSError:
+        load = ()
+    try:
+        disk = shutil.disk_usage(Path.home())
+    except OSError as error:
+        raise ModuleError(f"Could not read home filesystem usage: {error}") from error
+    try:
+        uptime = float(_read(PROC / "uptime").split()[0])
+    except (ValueError, IndexError):
+        uptime = 0.0
+    sensors = _sensors()
+    cpu = _cpu()
+    disk_io = _disk_io()
+    _attach_thermal_telemetry(cpu, disk_io, sensors)
+    return {
+        "timestamp": time.time(),
+        "hostname": os.uname().nodename,
+        "kernel": os.uname().release,
+        "uptime_seconds": uptime,
+        "memory": _memory(),
+        "cpu": cpu,
+        "load_average": load,
+        "disk": {"total": disk.total, "used": disk.used, "free": disk.free},
+        "disk_io": disk_io,
+        "network": _network(),
+        "sensors": sensors,
+        "gpu": _gpu(),
+        "processes": _processes() if include_processes else [],
+        "user_services": _user_services() if include_services else [],
+    }
+
+
+WIDGET_DEFAULTS = {
+    "show_cpu": True,
+    "show_gpu": True,
+    "show_memory": True,
+    "show_storage": True,
+    "show_network": True,
+    "show_cpu_temperature": True,
+    "show_gpu_edge": True,
+    "show_gpu_hotspot": True,
+    "show_disk_temperature": True,
+    "show_cores": False,
+    "show_vram": True,
+    "show_clock": False,
+    "show_graphs": True,
+    "density": "balanced",
+    "refresh_seconds": 2,
+    "graph_height": 56,
+}
+
+
+def load_widget_config() -> dict[str, Any]:
+    path = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hyprdesk" / "monitor-widget.json"
+    result = dict(WIDGET_DEFAULTS)
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return result
+    if not isinstance(loaded, dict):
+        return result
+    for key, default in WIDGET_DEFAULTS.items():
+        value = loaded.get(key, default)
+        if isinstance(default, bool) and isinstance(value, bool):
+            result[key] = value
+        elif key == "density" and value in ("compact", "balanced", "detailed"):
+            result[key] = value
+        elif key == "refresh_seconds" and isinstance(value, int) and not isinstance(value, bool):
+            result[key] = max(1, min(10, value))
+        elif key == "graph_height" and isinstance(value, int) and not isinstance(value, bool):
+            result[key] = max(32, min(120, value))
+    return result
+
+
+def save_widget_config(values: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(values, dict):
+        raise ModuleError("Widget settings must be an object.")
+    result = dict(WIDGET_DEFAULTS)
+    for key, value in values.items():
+        if key not in WIDGET_DEFAULTS:
+            raise ModuleError(f"Unknown widget setting: {key}")
+        default = WIDGET_DEFAULTS[key]
+        if isinstance(default, bool):
+            if not isinstance(value, bool):
+                raise ModuleError(f"{key} must be true or false.")
+            result[key] = value
+        elif key == "density":
+            if value not in ("compact", "balanced", "detailed"):
+                raise ModuleError("Widget density must be compact, balanced or detailed.")
+            result[key] = value
+        elif key == "refresh_seconds":
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ModuleError("Widget refresh interval must be an integer.")
+            result[key] = max(1, min(10, value))
+        elif key == "graph_height":
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ModuleError("Widget graph height must be an integer.")
+            result[key] = max(32, min(120, value))
+    path = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hyprdesk" / "monitor-widget.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    os.chmod(temporary, 0o600)
+    os.replace(temporary, path)
+    return result
 
 
 def terminate_process(pid: int) -> str:

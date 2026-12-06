@@ -2812,26 +2812,8 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 memory = snapshot["memory"]
                 gpu = snapshot["gpu"]
                 cpu_value = cpu.get("usage_percent")
-                self._set_card("cpu", f'{cpu_value:.1f}%' if cpu_value is not None else "—",
-                    f'{cpu.get("logical_cores", 0)} logical cores · {cpu.get("model") or "CPU"}',
-                    cpu_value or 0)
                 mem_pct = memory["used"] / memory["total"] * 100 if memory["total"] else 0
-                self._set_card("memory", f'{mem_pct:.1f}%',
-                    f'{self._format_bytes(memory["used"])} / {self._format_bytes(memory["total"])} · '
-                    f'{self._format_bytes(memory["available"])} available', mem_pct)
                 gpu_load = gpu[0].get("busy_percent") if gpu else None
-                gpu_text = f'{gpu_load}%' if gpu_load is not None else "Not exposed"
-                gpu_detail = " · ".join(
-                    [f'{g.get("temperature_c")}°C' for g in gpu if "temperature_c" in g] +
-                    [f'VRAM {g.get("vram_used_mb")}/{g.get("vram_total_mb")} MiB' for g in gpu if "vram_used_mb" in g])
-                self._set_card("gpu", gpu_text, gpu_detail or "GPU telemetry availability depends on driver", gpu_load or 0)
-                disk = snapshot["disk"]
-                disk_pct = disk["used"] / disk["total"] * 100 if disk["total"] else 0
-                self._set_card("disk", f'{disk_pct:.1f}%',
-                    f'{self._format_bytes(disk["used"])} / {self._format_bytes(disk["total"])}', disk_pct)
-                self.identity.set_text(f'{snapshot["hostname"]}  ·  Kernel {snapshot["kernel"]}  ·  '
-                    f'Uptime {int(snapshot["uptime_seconds"]//3600)}h {int(snapshot["uptime_seconds"]%3600//60)}m  ·  '
-                    f'Load {", ".join(f"{x:.2f}" for x in snapshot["load_average"])}')
                 gpu_temp = max((g.get("hotspot_c", g.get("temperature_c", 0)) for g in gpu), default=0)
                 rx_rate = sum(item.get("rx_rate",0) for item in snapshot["network"]) / 1024**2
                 tx_rate = sum(item.get("tx_rate", 0) for item in snapshot["network"]) / 1024**2
@@ -2855,53 +2837,11 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 self._history["network_tx"].append(tx_rate)
                 self._history["disk_read"].append(disk_read)
                 self._history["disk_write"].append(disk_write)
-                for index, core in enumerate(cpu.get("cores", [])):
-                    if index not in self.core_meters:
-                        tile = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
-                        tile.get_style_context().add_class("hd-card")
-                        tile.set_border_width(7)
-                        label = Gtk.Label(label=core["core"])
-                        label.set_xalign(0)
-                        value = Gtk.Label(label="—")
-                        value.set_xalign(0)
-                        meter = Gtk.LevelBar.new_for_interval(0, 100)
-                        meter.set_min_value(0)
-                        meter.set_max_value(100)
-                        tile.pack_start(label, False, False, 0)
-                        tile.pack_start(value, False, False, 0)
-                        tile.pack_start(meter, False, False, 0)
-                        self.core_grid.attach(tile, index % 3, index // 3, 1, 1)
-                        self.core_meters[index] = (value, meter)
-                    value, meter = self.core_meters[index]
-                    usage = core.get("usage_percent")
-                    value.set_text(f'{usage:.0f}%' if usage is not None else "Sampling…")
-                    meter.set_value(usage or 0)
-                self.core_grid.show_all()
-                self.io_summary.set_text(
-                    f'Network  ↓ {rx_rate:.2f} MiB/s  ·  ↑ {tx_rate:.2f} MiB/s     '
-                    f'Disk  Read {disk_read:.2f} MiB/s  ·  Write {disk_write:.2f} MiB/s')
                 for key, value in chart_values.items():
                     self._metric_charts[key]["value"].set_text(value)
                     self._metric_charts[key]["drawing"].queue_draw()
-                alerts = []
-                if cpu_value is not None and cpu_value >= 85:
-                    alerts.append(f"CPU load is high ({cpu_value:.0f}%)")
-                if mem_pct >= 90:
-                    alerts.append(f"Memory pressure is high ({mem_pct:.0f}%)")
-                if gpu_load is not None and gpu_load >= 95:
-                    alerts.append(f"GPU load is near saturation ({gpu_load}%)")
-                if disk_pct >= 95:
-                    alerts.append(f"Home filesystem is nearly full ({disk_pct:.0f}%)")
-                self.alerts_label.set_text("Resource alerts · " + ("  |  ".join(alerts) if alerts else "No threshold exceeded"))
                 for values in self._history.values():
                     del values[:-60]
-                self.activity_history.set_text(
-                    "Recent activity · last 60 samples (about 2 minutes)\n" +
-                    "\n".join(f'{name.upper():6}  {self._spark(values)}' for name, values in self._history.items()))
-                top = sorted(self.process_rows, key=lambda x:x["memory_bytes"], reverse=True)[:8]
-                self.top_apps.set_text("Top memory consumers\n" + "\n".join(
-                    f'  {x["name"]}  ·  PID {x["pid"]}  ·  {self._format_bytes(x["memory_bytes"])}  ·  {x["cpu_percent"]:.1f}% CPU'
-                    for x in top))
                 self._update_app_rows()
                 self._filter_processes()
                 self._update_hardware(snapshot)

@@ -2908,12 +2908,15 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 ("show_storage", "Storage activity"),
                 ("show_network", "Network throughput"),
                 ("show_cpu_temperature", "CPU package temperature"),
+                ("show_cpu_frequency", "CPU clock frequency"),
                 ("show_gpu_edge", "GPU edge temperature"),
                 ("show_gpu_hotspot", "GPU hotspot temperature"),
                 ("show_disk_temperature", "Drive temperatures"),
                 ("show_cores", "Per-core CPU activity"),
                 ("show_vram", "GPU VRAM usage"),
-                ("show_clock", "GPU clocks and cooling"),
+                ("show_gpu_clocks", "GPU core / memory clocks"),
+                ("show_gpu_fans", "GPU fan speed"),
+                ("show_per_disk", "Per-drive details"),
                 ("show_graphs", "Mini history graphs"),
             )
             for index, (key, label) in enumerate(toggles):

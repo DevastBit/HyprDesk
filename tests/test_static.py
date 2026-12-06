@@ -798,6 +798,9 @@ print("Noctalia live theme activation IPC checks passed.")
 
 assert 'self._built_pages = {"overview"}' in settings_gui_source
 assert "def _ensure_page(self, page_id):" in settings_gui_source
+assert "page.show_all()" in settings_gui_source
+assert "Page construction failed" in settings_gui_source
+assert "def retry_page(self, page_id):" in settings_gui_source
 assert "self._ensure_page(page_id)" in settings_gui_source
 assert 'self.build_overview()\n            self._built_pages' in settings_gui_source
 print("Lazy page construction and non-blocking Hyprland IPC checks passed.")

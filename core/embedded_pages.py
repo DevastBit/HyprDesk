@@ -2907,6 +2907,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 ("show_cpu", "CPU usage"),
                 ("show_gpu", "GPU usage"),
                 ("show_memory", "Memory pressure"),
+                ("show_swap", "Swap usage"),
                 ("show_storage", "Storage activity"),
                 ("show_network", "Network throughput"),
                 ("show_cpu_temperature", "CPU package temperature"),
@@ -2955,12 +2956,21 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             graph_height.set_value(self.widget_config["graph_height"])
             graph_height.connect("value-changed", self._widget_number_changed, "graph_height")
             self.widget_setting_controls["graph_height"] = graph_height
+            opacity_label = Gtk.Label(label="Background opacity")
+            opacity_label.set_xalign(0)
+            opacity = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 35, 100, 5)
+            opacity.set_draw_value(True)
+            opacity.set_value(self.widget_config["background_opacity"])
+            opacity.connect("value-changed", self._widget_number_changed, "background_opacity")
+            self.widget_setting_controls["background_opacity"] = opacity
             layout_grid.attach(density_label, 0, 0, 1, 1)
             layout_grid.attach(density, 1, 0, 1, 1)
             layout_grid.attach(interval_label, 0, 1, 1, 1)
             layout_grid.attach(interval, 1, 1, 1, 1)
             layout_grid.attach(height_label, 0, 2, 1, 1)
             layout_grid.attach(graph_height, 1, 2, 1, 1)
+            layout_grid.attach(opacity_label, 0, 3, 1, 1)
+            layout_grid.attach(opacity, 1, 3, 1, 1)
             layout_card.pack_start(layout_grid, False, False, 0)
             page.pack_start(layout_card, False, False, 0)
 

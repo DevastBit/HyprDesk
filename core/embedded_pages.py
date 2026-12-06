@@ -2643,7 +2643,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
 
         def _build_apps(self, Gtk):
             page = self._tab("Applications")
-            note = Gtk.Label(label="Installed applications and their process groups. Expand an application row to inspect its processes.")
+            note = Gtk.Label(label="Running applications and resource totals. Expand or collapse each application independently to inspect its process rows.")
             note.set_xalign(0)
             note.get_style_context().add_class("hd-muted")
             page.pack_start(note, False, False, 0)
@@ -3106,13 +3106,13 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 f'PIDs: {pids}\nLauncher: {desktop}\n'
                 f'Disk I/O: read {self._format_bytes(group["read"])} · write {self._format_bytes(group["write"])}')
 
-        def open_app_processes(self, _tree, path, _column):
-            model = self.app_store
-            iterator = model.get_iter(path)
-            name = model.get_value(iterator, 2)
-            self.process_search.set_text(name)
-            self.notebook.set_current_page(2)
-            self._filter_processes()
+        def open_app_processes(self, tree, path, _column):
+            # Each application row owns its own disclosure state; there is no
+            # parent expander that can collapse the complete application list.
+            if tree.row_expanded(path):
+                tree.collapse_row(path)
+            else:
+                tree.expand_row(path, False)
 
         def end_selected(self, *_):
             model, selected = self.process_tree.get_selection().get_selected()

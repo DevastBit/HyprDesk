@@ -631,13 +631,20 @@ assert "def cancel_changes" in embedded_pages_source
 assert 'action_bar.pack_end(self._button("Cancel", self.cancel_changes)' in embedded_pages_source
 assert 'action_bar.pack_end(self._button("Apply", self.apply_selected' in embedded_pages_source
 assert "Commit every edited editor" in embedded_pages_source
-assert "Complete visual control: choose each theme TOML file" in embedded_pages_source
 assert "def _mark_dirty(self, page)" in embedded_pages_source
 assert "splash_spinner.start()" in settings_gui_source
 assert 'Preparing your desktop controls…' in settings_gui_source
 assert '("All parameters", "properties")' in embedded_pages_source
 assert "def refresh_properties" in embedded_pages_source
 assert "def save_properties" in embedded_pages_source
+assert "name.lower().endswith((\".toml\", \".json\"))" in embedded_pages_source
+assert "def _property_choices" in embedded_pages_source
+assert "Gtk.ComboBoxText()" in embedded_pages_source
+assert "def _edit_property_list" in embedded_pages_source
+assert "def _property_values" in embedded_pages_source
+assert "def _set_document_path" in embedded_pages_source
+assert "json.dumps(document, indent=2, ensure_ascii=False)" in embedded_pages_source
+assert "Edit list · {len(value)} items" in embedded_pages_source
 assert "self._button(\"Apply\", self.apply_selected" in embedded_pages_source
 assert "99-hyprdesk-" in theme_studio
 print("Theme Studio Apply/Cancel and visual TOML property controls checks passed.")

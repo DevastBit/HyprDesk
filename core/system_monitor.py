@@ -402,6 +402,7 @@ WIDGET_DEFAULTS = {
     "show_per_disk": True,
     "show_graphs": True,
     "density": "balanced",
+    "layout": "stacked",
     "refresh_seconds": 2,
     "graph_height": 56,
     "background_opacity": 88,
@@ -422,6 +423,8 @@ def load_widget_config() -> dict[str, Any]:
         if isinstance(default, bool) and isinstance(value, bool):
             result[key] = value
         elif key == "density" and value in ("compact", "balanced", "detailed"):
+            result[key] = value
+        elif key == "layout" and value in ("stacked", "two-column"):
             result[key] = value
         elif key == "refresh_seconds" and isinstance(value, int) and not isinstance(value, bool):
             result[key] = max(1, min(10, value))
@@ -447,6 +450,10 @@ def save_widget_config(values: dict[str, Any]) -> dict[str, Any]:
         elif key == "density":
             if value not in ("compact", "balanced", "detailed"):
                 raise ModuleError("Widget density must be compact, balanced or detailed.")
+            result[key] = value
+        elif key == "layout":
+            if value not in ("stacked", "two-column"):
+                raise ModuleError("Widget layout must be stacked or two-column.")
             result[key] = value
         elif key == "refresh_seconds":
             if isinstance(value, bool) or not isinstance(value, int):

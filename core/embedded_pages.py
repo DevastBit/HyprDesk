@@ -3970,7 +3970,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 elif not self.save_palette(_button):
                     return
                 apply_theme(self.theme_id, self.mode)
-                self.status.set_text("Applied to GTK 3 and GTK 4. Restart GTK apps to reload styles.")
+                self.status.set_text("Applied to GTK 3/4 and Noctalia overrides. Restart GTK apps or reload Noctalia to refresh the theme.")
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Apply failed: {error}")
 

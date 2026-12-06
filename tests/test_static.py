@@ -532,7 +532,9 @@ assert "CellRendererPixbuf" in monitor_gui
 assert "self._spark(values)" in monitor_gui
 assert "def _draw_chart(self, widget, cr, key)" in monitor_gui
 assert "self._show_metric_detail(metric)" in monitor_gui
-assert 'self.apps_expander.set_expanded(False)' in monitor_gui
+assert "self._update_services(snapshot)" in monitor_gui
+assert "column.set_sort_column_id(index)" in monitor_gui
+assert "self._format_byte_cell" in monitor_gui
 assert "Gtk.TreeStore" in monitor_gui
 assert "def _build_thermals(self, Gtk)" in monitor_gui
 assert '"hotspot_c"' in monitor_backend and '"memory_temperature_c"' in monitor_backend

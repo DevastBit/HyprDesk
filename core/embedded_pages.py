@@ -4189,6 +4189,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             visual_note.set_xalign(0)
             visual_note.get_style_context().add_class("hd-muted")
             visual_page.pack_start(visual_note, False, False, 0)
+            visual_body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
             self.swatches = Gtk.Grid()
             self.swatches.set_column_spacing(14)
             self.swatches.set_row_spacing(9)
@@ -4201,13 +4202,54 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 picker.set_use_alpha(False)
                 picker.set_title(label)
                 self.color_buttons[role] = picker
-                picker.connect("color-set", lambda *_args: self._mark_dirty("visual"))
+                picker.connect("color-set", self._visual_color_changed)
                 self.swatches.attach(name, col * 2, row, 1, 1)
                 self.swatches.attach(picker, col * 2 + 1, row, 1, 1)
             visual_scroll = Gtk.ScrolledWindow()
             visual_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             visual_scroll.add(self.swatches)
-            visual_page.pack_start(visual_scroll, True, True, 0)
+            visual_scroll.set_hexpand(True)
+            visual_body.pack_start(visual_scroll, True, True, 0)
+            preview = Gtk.Frame(label="Live appearance preview")
+            preview.set_size_request(260, -1)
+            preview_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            preview_box.set_border_width(12)
+            preview_box.set_name("hyprdesk-theme-preview")
+            preview_header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            preview_dot = Gtk.Label(label="●  ●  ●")
+            preview_dot.set_name("hd-theme-preview-dots")
+            preview_header.pack_start(preview_dot, False, False, 0)
+            preview_title = Gtk.Label(label="System Settings")
+            preview_title.set_xalign(0)
+            preview_title.set_hexpand(True)
+            preview_title.get_style_context().add_class("hd-section")
+            preview_header.pack_start(preview_title, True, True, 0)
+            preview_box.pack_start(preview_header, False, False, 0)
+            preview_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            preview_card.set_border_width(10)
+            preview_card.set_name("hd-theme-preview-card")
+            preview_card.pack_start(Gtk.Label(label="Appearance"), False, False, 0)
+            preview_desc = Gtk.Label(label="Your desktop, styled consistently.")
+            preview_desc.set_line_wrap(True)
+            preview_desc.set_xalign(0)
+            preview_card.pack_start(preview_desc, False, False, 0)
+            preview_action = Gtk.Button(label="Accent action")
+            preview_action.set_name("hd-theme-preview-action")
+            preview_card.pack_start(preview_action, False, False, 0)
+            preview_entry = Gtk.Entry()
+            preview_entry.set_text("Preview input")
+            preview_card.pack_start(preview_entry, False, False, 0)
+            preview_box.pack_start(preview_card, True, True, 0)
+            preview_status = Gtk.Label(label="●  Active appearance")
+            preview_status.set_xalign(0)
+            preview_status.set_name("hd-theme-preview-status")
+            preview_box.pack_start(preview_status, False, False, 0)
+            preview.add(preview_box)
+            visual_body.pack_start(preview, True, True, 0)
+            self.preview_provider = Gtk.CssProvider()
+            for widget in (preview_box, preview_card, preview_action, preview_status, preview_dot):
+                widget.get_style_context().add_provider(self.preview_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            visual_page.pack_start(visual_body, True, True, 0)
             self.editor_stack.add_named(visual_page, "visual")
 
             properties_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=7)
@@ -4219,9 +4261,20 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.property_file_combo = Gtk.ComboBoxText()
             self.property_file_combo.connect("changed", self._property_file_changed)
             properties_page.pack_start(self.property_file_combo, False, False, 0)
+            property_tools = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.property_search = Gtk.SearchEntry()
+            self.property_search.set_placeholder_text("Search every setting or value…")
+            self.property_search.set_hexpand(True)
+            self.property_search.connect("search-changed", self._filter_properties)
+            property_tools.pack_start(self.property_search, True, True, 0)
+            self.property_count = Gtk.Label(label="0 settings")
+            self.property_count.get_style_context().add_class("hd-muted")
+            property_tools.pack_end(self.property_count, False, False, 0)
+            properties_page.pack_start(property_tools, False, False, 0)
             self.property_grid = Gtk.Grid()
             self.property_grid.set_column_spacing(14)
             self.property_grid.set_row_spacing(8)
+            self.property_rows = {}
             self.property_scroll = Gtk.ScrolledWindow()
             self.property_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
             self.property_scroll.add(self.property_grid)
@@ -4274,6 +4327,55 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             bottom.pack_start(self._button("Reload", lambda *_: self.load_selected()), False, False, 0)
             self.pack_start(bottom, False, False, 0)
             self.set_editor_theme("dark")
+
+        def _visual_color_changed(self, *_args):
+            self._mark_dirty("visual")
+            self._update_palette_preview()
+
+        def _update_palette_preview(self):
+            if not hasattr(self, "preview_provider"):
+                return
+            colors = {}
+            for role, picker in self.color_buttons.items():
+                rgba = picker.get_rgba()
+                colors[role] = "#{:02X}{:02X}{:02X}".format(
+                    round(rgba.red * 255), round(rgba.green * 255), round(rgba.blue * 255)
+                )
+            for role, fallback in (
+                ("surface", "#323232"), ("on_surface", "#FFFFFF"),
+                ("surface_container", "#424242"), ("primary", "#0A84FF"),
+                ("on_primary", "#FFFFFF"), ("outline_variant", "#666666"),
+            ):
+                colors.setdefault(role, fallback)
+            css = (
+                "#hyprdesk-theme-preview { background-color: %(surface)s; color: %(on_surface)s; }"
+                "#hd-theme-preview-card { background-color: %(surface_container)s; color: %(on_surface)s; "
+                "border: 1px solid %(outline_variant)s; border-radius: 12px; padding: 8px; }"
+                "#hd-theme-preview-action { background-color: %(primary)s; color: %(on_primary)s; border-radius: 8px; }"
+                "#hd-theme-preview-status, #hd-theme-preview-dots { color: %(primary)s; }"
+            ) % colors
+            try:
+                self.preview_provider.load_from_data(css.encode("utf-8"))
+            except Exception:
+                pass
+
+        def _filter_properties(self, *_args):
+            query = self.property_search.get_text().casefold().strip()
+            visible = 0
+            values = {}
+            if query:
+                try:
+                    values = self._property_values()
+                except Exception:
+                    values = {}
+            for path, (label, widget) in self.property_rows.items():
+                match = not query or query in path.casefold() or query in str(values.get(path, "")).casefold()
+                label.set_visible(match)
+                widget.set_visible(match)
+                visible += int(match)
+            if hasattr(self, "property_count"):
+                total = len(self.property_rows)
+                self.property_count.set_text(f"{visible} / {total} settings" if query else f"{total} settings")
 
         def _mark_dirty(self, page):
             self._dirty_pages.add(page)
@@ -4443,6 +4545,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                     rgba = Gdk.RGBA()
                     rgba.parse(self.palette[role])
                     picker.set_rgba(rgba)
+                self._update_palette_preview()
                 self._set_buffer(self.palette_buffer, json.dumps(self.palette, indent=2, ensure_ascii=False) + "\n")
                 self.refresh_files()
                 self.refresh_properties()
@@ -4574,14 +4677,25 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self._clear_property_controls()
             self._property_source = source
             self._property_document = parsed
+            if hasattr(self, "property_search"):
+                self.property_search.set_text("")
             rows = self._flatten_toml(parsed)
-            for row, (path, value) in enumerate(rows):
+            display_row = 0
+            previous_section = None
+            for path, value in rows:
+                section = path.split(".", 1)[0]
+                if section != previous_section:
+                    section_label = Gtk.Label(label=section.replace("_", " ").upper())
+                    section_label.set_xalign(0)
+                    section_label.get_style_context().add_class("hd-section")
+                    self.property_grid.attach(section_label, 0, display_row, 2, 1)
+                    display_row += 1
+                    previous_section = section
                 label = Gtk.Label(label=path.replace(".", "  ›  "))
                 label.set_xalign(0)
                 label.set_selectable(True)
-                label.set_ellipsize(3)
                 label.set_tooltip_text(path)
-                self.property_grid.attach(label, 0, row, 1, 1)
+                self.property_grid.attach(label, 0, display_row, 1, 1)
                 if isinstance(value, bool):
                     widget = Gtk.Switch()
                     widget.set_active(value)
@@ -4619,8 +4733,10 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                         widget.set_text(str(value))
                         kind = "string"
                 widget.set_hexpand(True)
-                self.property_grid.attach(widget, 1, row, 1, 1)
+                self.property_grid.attach(widget, 1, display_row, 1, 1)
                 self.property_widgets[path] = (widget, kind, value)
+                self.property_rows[path] = (label, widget)
+                display_row += 1
                 if kind == "bool":
                     widget.connect("notify::active", lambda *_args: self._mark_dirty("properties"))
                 elif kind in ("int", "float"):
@@ -4630,6 +4746,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 elif kind == "choice":
                     widget.connect("changed", lambda *_args: self._mark_dirty("properties"))
             self.property_grid.show_all()
+            self._filter_properties()
 
         def _edit_property_list(self, button, path):
             values = list(self.property_list_values.get(path, []))

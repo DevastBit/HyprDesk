@@ -767,3 +767,9 @@ for token in ("def _qt_color_scheme", "def _apply_toolkit_settings", "qt5ct", "q
 assert "_active_hyprdesk_palette() or load_noctalia_palette()" in gtk_theme_backend
 assert 'source.name == "system.toml"' in theme_backend
 print("Activity Center legend/RAM details and multi-toolkit theme adapter checks passed.")
+
+
+assert "apply_noctalia_theme(Gtk, Gdk)" in embedded_pages_source
+assert "this HyprDesk window, GTK 3/4, Qt palette files, Hyprland and Noctalia" in embedded_pages_source
+assert 'for relative in ("core", "modules", "settings", "applications", "theme")' in cli_source
+print("Live Theme Studio apply and installed theme package checks passed.")

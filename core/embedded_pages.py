@@ -4533,8 +4533,14 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                         return
                 elif not self.save_palette(_button):
                     return
-                apply_theme(self.theme_id, self.mode)
-                self.status.set_text("Applied to GTK 3/4 and Noctalia overrides. Restart GTK apps or reload Noctalia to refresh the theme.")
+                result = apply_theme(self.theme_id, self.mode)
+                from gtk_theme import apply_noctalia_theme
+                apply_noctalia_theme(Gtk, Gdk)
+                self.status.set_text(
+                    "Applied to this HyprDesk window, GTK 3/4, Qt palette files, Hyprland and Noctalia. "
+                    + result.get("hyprland", "") + " " + result.get("qt_note", "") + " "
+                    + result.get("restart_note", "")
+                )
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Apply failed: {error}")
 

@@ -74,15 +74,21 @@ local function calculate(snapshot)
         tx = tx + rate(item, old, "tx_bytes", dt)
     end
     local readRate, writeRate, diskTemperature = 0, 0, nil
-    local oldDisks = {}
+    local oldDisks, diskStats = {}, {}
     for _, item in ipairs(previous and previous.disk_io or {}) do oldDisks[item.device] = item end
     for _, item in ipairs(snapshot.disk_io or {}) do
         local old = oldDisks[item.device]
-        readRate = readRate + rate(item, old, "read_sectors", dt, 512)
-        writeRate = writeRate + rate(item, old, "write_sectors", dt, 512)
+        local diskRead = rate(item, old, "read_sectors", dt, 512)
+        local diskWrite = rate(item, old, "write_sectors", dt, 512)
+        readRate = readRate + diskRead
+        writeRate = writeRate + diskWrite
         if item.temperature_c ~= nil then
             diskTemperature = math.max(diskTemperature or 0, item.temperature_c)
         end
+        table.insert(diskStats, {
+            device = item.device, read = diskRead, write = diskWrite,
+            temperature_c = item.temperature_c,
+        })
     end
     local diskUsed = memory.used or 0
     local memPercent = (memory.total or 0) > 0 and 100 * diskUsed / memory.total or 0
@@ -110,7 +116,7 @@ local function calculate(snapshot)
         cpu = cpuLoad, cpuTemp = cpuTemp, cpuFrequency = cpuFrequency, gpu = gpuLoad, gpuEdge = gpuEdge,
         gpuHotspot = gpuHotspot, gpuItem = gpuItem, memory = memPercent,
         rx = rx, tx = tx, read = readRate, write = writeRate,
-        diskTemp = diskTemperature, disks = snapshot.disk_io or {},
+        diskTemp = diskTemperature, disks = diskStats,
     }
 end
 
@@ -225,9 +231,13 @@ local function render(metrics)
     end
     if config.show_storage then
         local driveDetails = {}
-        for _, disk in ipairs(metrics.disks) do
-            if disk.temperature_c ~= nil and config.show_disk_temperature then
-                table.insert(driveDetails, string.format("%s %.1f°C", disk.device, disk.temperature_c))
+        if config.show_per_disk and config.density == "detailed" then
+            for _, disk in ipairs(metrics.disks) do
+                local detail = string.format("%s ↓ %s · ↑ %s", disk.device, fmtBytes(disk.read), fmtBytes(disk.write))
+                if disk.temperature_c ~= nil and config.show_disk_temperature then
+                    detail = detail .. string.format(" · %.1f°C", disk.temperature_c)
+                end
+                table.insert(driveDetails, detail)
             end
         end
         local detail = string.format("Read %s · Write %s", fmtBytes(metrics.read), fmtBytes(metrics.write))

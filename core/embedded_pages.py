@@ -2622,6 +2622,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 tile = Gtk.EventBox()
                 tile.set_visible_window(True)
                 tile.get_style_context().add_class("hd-monitor-tile")
+                tile.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
                 tile.connect("button-release-event", lambda _w, _e, metric=key: self._select_metric(metric))
                 content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
                 content.set_border_width(10)
@@ -2673,6 +2674,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             detail_card.pack_start(detail_header, False, False, 0)
             detail_card.pack_start(self.main_chart, True, True, 0)
             page.pack_start(detail_card, True, True, 0)
+            self._select_metric("cpu")
 
             self.overview_status = Gtk.Label(label="Waiting for telemetry…")
             self.overview_status.set_xalign(0)

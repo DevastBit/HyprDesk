@@ -637,11 +637,15 @@ monitor_source = Path("core/embedded_pages.py").read_text().split(
     "def create_system_monitor_page", 1
 )[1].split("def create_audio_network_page", 1)[0]
 for feature in (
-    '("cpu", "CPU LOAD")', '("memory", "MEMORY PRESSURE")',
-    '("network", "NETWORK DOWNLOAD")', '("network_tx", "NETWORK UPLOAD")',
-    '("disk_read", "DISK READ")', '("disk_write", "DISK WRITE")',
+    '("cpu", "CPU UTILIZATION", "Processor load", "percent")',
+    '("memory", "MEMORY PRESSURE", "Physical memory", "percent")',
+    '("network", "NETWORK INBOUND", "Download throughput", "throughput")',
+    '("network_tx", "NETWORK OUTBOUND", "Upload throughput", "throughput")',
+    '("disk_read", "DISK READ", "Storage throughput", "throughput")',
+    '("disk_write", "DISK WRITE", "Storage throughput", "throughput")',
     "cr.fill()", "def _build_services", "def _update_services",
     "column.set_sort_column_id(index)", "self._format_byte_cell",
+    "def _draw_main_chart", "def _select_metric",
 ):
     assert feature in monitor_source, feature
 assert "self.apps_expander" not in monitor_source

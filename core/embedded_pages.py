@@ -2675,7 +2675,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 tile_box.pack_start(value, False, False, 0)
                 tile_box.pack_start(drawing, True, True, 0)
                 tile.add(tile_box)
-                chart_grid.attach(tile, index % 3, index // 3, 1, 1)
+                chart_grid.attach(tile, index % 2, index // 2, 1, 1)
                 self._metric_charts[key] = {"drawing":drawing,"value":value}
             page.pack_start(chart_grid, False, False, 0)
             core_heading = Gtk.Label(label="PER-CORE CPU UTILIZATION")
@@ -2956,7 +2956,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                         tile.pack_start(label, False, False, 0)
                         tile.pack_start(value, False, False, 0)
                         tile.pack_start(meter, False, False, 0)
-                        self.core_grid.attach(tile, index % 4, index // 4, 1, 1)
+                        self.core_grid.attach(tile, index % 3, index // 3, 1, 1)
                         self.core_meters[index] = (value, meter)
                     value, meter = self.core_meters[index]
                     usage = core.get("usage_percent")

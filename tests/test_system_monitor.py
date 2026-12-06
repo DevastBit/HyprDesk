@@ -147,12 +147,14 @@ class SystemMonitorTests(unittest.TestCase):
                 "density": "detailed",
                 "refresh_seconds": 99,
                 "graph_height": 20,
+                "background_opacity": 10,
             })
             loaded = monitor.load_widget_config()
             self.assertFalse(loaded["show_cpu"])
             self.assertEqual(loaded["density"], "detailed")
             self.assertEqual(loaded["refresh_seconds"], 10)
             self.assertEqual(loaded["graph_height"], 32)
+            self.assertEqual(loaded["background_opacity"], 35)
             self.assertTrue((Path(directory) / "hyprdesk" / "monitor-widget.json").is_file())
             with self.assertRaises(ModuleError):
                 monitor.save_widget_config({"unknown": True})

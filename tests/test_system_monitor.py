@@ -114,6 +114,20 @@ class SystemMonitorTests(unittest.TestCase):
         self.assertEqual(disks[0]["temperature_c"], 42.0)
         self.assertEqual(disks[0]["temperature_sensors"][0]["chip"], "drivetemp")
 
+    def test_disk_io_excludes_partitions_to_avoid_duplicate_device_totals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "class" / "block" / "sda1").mkdir(parents=True)
+            (root / "class" / "block" / "sda1" / "partition").write_text("1")
+            diskstats = (
+                "8 0 sda 10 0 20 0 30 0 40 0 0 50 0 0 0 0 0 0 0\n"
+                "8 1 sda1 5 0 10 0 15 0 20 0 0 25 0 0 0 0 0 0 0\n"
+            )
+            (root / "diskstats").write_text(diskstats)
+            with patch.object(monitor, "PROC", root), patch.object(monitor, "SYS", root):
+                rows = monitor._disk_io()
+        self.assertEqual([row["device"] for row in rows], ["sda"])
+
     def test_cpu_package_temperature_prefers_tdie_sensor(self):
         cpu = {}
         sensors = [

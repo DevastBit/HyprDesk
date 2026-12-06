@@ -3925,8 +3925,10 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 path = save_theme_file(self.theme_id, self.current_file, self._current_text(self.file_buffer))
                 self.status.set_text(f"Saved {self.current_file} · backup created · {path}")
                 self.refresh()
+                return True
             except (ThemeStudioError, OSError) as error:
                 self.status.set_text(f"Save failed: {error}")
+                return False
 
         def _current_palette(self):
             if self.editor_stack.get_visible_child_name() == "palette":
@@ -3959,10 +3961,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             try:
                 visible_page = self.editor_stack.get_visible_child_name()
                 if visible_page == "files":
-                    if self.current_file.endswith(".json") and "palettes/" in self.current_file:
-                        self.save_file(_button)
-                    else:
-                        self.status.set_text("Save theme files before applying.")
+                    if not self.save_file(_button):
                         return
                 elif visible_page == "properties":
                     if not self.save_properties(_button):

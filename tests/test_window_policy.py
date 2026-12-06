@@ -76,7 +76,6 @@ class FloatingPolicyTests(unittest.TestCase):
         discover = FakeGLib.callbacks[0][1]
         self.assertTrue(discover())
         self.assertFalse(FakeGtkWindow.windows[0].decorated)
-        FakeGtkWindow.windows[0].handlers["map-event"]()
         self.wait_for_calls(run, 4)
 
         dispatches = [call.args[0] for call in run.call_args_list[2:]]
@@ -95,7 +94,6 @@ class FloatingPolicyTests(unittest.TestCase):
         ]
         install_floating_policy(FakeGtk, FakeGLib)
         FakeGLib.callbacks[0][1]()
-        FakeGtkWindow.windows[0].handlers["map-event"]()
         self.wait_for_calls(run, 2)
         self.assertEqual(run.call_count, 2)
 

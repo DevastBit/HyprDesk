@@ -75,5 +75,36 @@ class ThemeStudioTests(unittest.TestCase):
         self.assertEqual(theme_studio.active_theme(), {"theme": "macos", "mode": "dark"})
 
 
+    def test_create_theme_creates_independent_user_package(self):
+        theme_id = theme_studio.create_theme("Ocean Blue")
+        self.assertEqual(theme_id, "ocean-blue")
+        self.assertTrue((self.user_themes / theme_id / "palettes" / "macOS.json").is_file())
+        self.assertEqual(theme_studio.list_themes()[-1]["source"], "User")
+        self.assertEqual(theme_studio.load_theme_palette(theme_id, "dark")["primary"], "#0A84FF")
+
+    def test_duplicate_builtin_theme_creates_independent_copy(self):
+        theme_id = theme_studio.duplicate_theme("macos", "Midnight Copy")
+        self.assertEqual(theme_id, "midnight-copy")
+        self.assertTrue((self.user_themes / theme_id / "palettes" / "macOS.json").is_file())
+        self.assertEqual(theme_studio.load_theme_palette("macos", "dark")["primary"], "#0A84FF")
+
+    def test_theme_file_editor_reads_saves_and_backs_up_files(self):
+        content = theme_studio.read_theme_file("macos", "palettes/macOS.json")
+        data = json.loads(content)
+        data["dark"]["primary"] = "#123456"
+        saved = theme_studio.save_theme_file("macos", "palettes/macOS.json", json.dumps(data, indent=2))
+        self.assertTrue(saved.is_relative_to(self.user_themes))
+        self.assertEqual(json.loads(theme_studio.read_theme_file("macos", "palettes/macOS.json"))["dark"]["primary"], "#123456")
+        self.assertTrue(list(self.backups.rglob("macOS.json")))
+
+    def test_theme_file_editor_rejects_unsafe_paths_and_invalid_sources(self):
+        with self.assertRaises(theme_studio.ThemeStudioError):
+            theme_studio.read_theme_file("macos", "../outside.json")
+        with self.assertRaises(theme_studio.ThemeStudioError):
+            theme_studio.save_theme_file("macos", "palettes/macOS.json", "{invalid")
+        with self.assertRaises(theme_studio.ThemeStudioError):
+            theme_studio.save_theme_file("macos", "palettes/macOS.json", "x = [")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -684,3 +684,29 @@ for token in (
 assert 'self.hardware_text = Gtk.Label' not in activity_source
 assert 'self.thermal_tree = Gtk.TreeView' not in activity_source
 print("Visual hardware and thermal dashboard checks passed.")
+
+
+# Netdata-inspired Activity Center dashboard
+embedded_pages = Path("core/embedded_pages.py").read_text()
+theme_source = Path("core/gtk_theme.py").read_text()
+for token in (
+    'page = self._tab("Overview")',
+    '"hd-monitor-tile"',
+    '"hd-monitor-detail"',
+    "def _draw_main_chart",
+    "def _select_metric",
+    "self.main_chart.queue_draw()",
+    "index % 3",
+    "NETWORK INBOUND",
+    "DISK WRITE",
+):
+    assert token in embedded_pages, f"Missing live dashboard UI feature: {token}"
+for token in (
+    ".hd-monitor-tile",
+    ".hd-monitor-selected",
+    ".hd-monitor-detail",
+    ".hd-live",
+    ".hd-monitor-value",
+):
+    assert token in theme_source, f"Missing dashboard theme rule: {token}"
+print("Netdata-inspired Activity Center dashboard checks passed.")

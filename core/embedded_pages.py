@@ -2565,6 +2565,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
             self.pack_start(self.notebook, True, True, 0)
             self._build_overview(Gtk)
             self._build_apps(Gtk)
+            self._build_services(Gtk)
             self._build_processes(Gtk)
             self._build_hardware(Gtk)
             self._build_thermals(Gtk)
@@ -2670,21 +2671,61 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                     column = Gtk.TreeViewColumn(title_text, renderer, text=index)
                 column.set_resizable(True)
                 column.set_min_width(width)
+                column.set_sort_column_id(index)
                 self.app_tree.append_column(column)
             self.app_tree.get_selection().connect("changed", self.app_selected)
             self.app_tree.connect("row-activated", self.open_app_processes)
-            self.apps_expander = Gtk.Expander(label="All applications · expandable process tree")
-            self.apps_expander.set_expanded(False)
             scroll = Gtk.ScrolledWindow()
-            scroll.set_min_content_height(300)
+            scroll.set_min_content_height(360)
             scroll.add(self.app_tree)
-            self.apps_expander.add(scroll)
-            page.pack_start(self.apps_expander, True, True, 0)
+            page.pack_start(scroll, True, True, 0)
             self.app_detail = Gtk.Label(label="Select an application to inspect its process group.")
             self.app_detail.set_xalign(0)
             self.app_detail.set_line_wrap(True)
             self.app_detail.set_selectable(True)
             page.pack_start(self.app_detail, False, False, 0)
+
+        def _build_services(self, Gtk):
+            page = self._tab("Services")
+            self.service_store = Gtk.ListStore(str, str, float, int, int, int, str)
+            self.service_tree = Gtk.TreeView(model=self.service_store)
+            for title_text, index, width in (
+                ("User service", 0, 230), ("State", 1, 120), ("CPU %", 2, 80),
+                ("Memory", 3, 110), ("Tasks", 4, 75), ("Main PID", 5, 85),
+                ("Description", 6, 280),
+            ):
+                renderer = Gtk.CellRendererText()
+                column = Gtk.TreeViewColumn(title_text, renderer, text=index)
+                column.set_resizable(True)
+                column.set_min_width(width)
+                column.set_sort_column_id(index)
+                self.service_tree.append_column(column)
+            scroll = Gtk.ScrolledWindow()
+            scroll.add(self.service_tree)
+            page.pack_start(scroll, True, True, 0)
+            self.service_status = Gtk.Label(label="User systemd services · live CPU and memory counters")
+            self.service_status.set_xalign(0)
+            page.pack_start(self.service_status, False, False, 0)
+
+        def _update_services(self, snapshot):
+            now = time.monotonic()
+            elapsed = max(0.001, now - getattr(self, "_service_sample_time", now))
+            previous = getattr(self, "_service_cpu_previous", {})
+            current = {}
+            self.service_store.clear()
+            services = snapshot.get("user_services", [])
+            for item in services:
+                unit = item["unit"]
+                cpu_ns = item.get("cpu_ns", 0)
+                old_ns = previous.get(unit, cpu_ns)
+                cpu_percent = max(0.0, (cpu_ns - old_ns) / (elapsed * 1_000_000_000) * 100)
+                current[unit] = cpu_ns
+                self.service_store.append((unit, item.get("active", "—") + " / " + item.get("sub", "—"),
+                    cpu_percent, item.get("memory_bytes", 0), item.get("tasks", 0),
+                    item.get("main_pid", 0), item.get("description", "")))
+            self._service_cpu_previous = current
+            self._service_sample_time = now
+            self.service_status.set_text(f"{len(services)} user services · systemd resource accounting")
 
         def _build_processes(self, Gtk):
             page = self._tab("Processes")
@@ -2843,6 +2884,7 @@ def create_system_monitor_page(Gtk, Gdk, GLib):
                 for values in self._history.values():
                     del values[:-60]
                 self._update_app_rows()
+                self._update_services(snapshot)
                 self._filter_processes()
                 self._update_hardware(snapshot)
                 self.status.set_text(f'{len(self.process_rows)} user processes · refreshed at {time.strftime("%H:%M:%S")} · 2s sampling')

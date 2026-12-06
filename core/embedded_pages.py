@@ -3497,7 +3497,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             top.pack_start(self.mode_combo, False, False, 0)
             self.pack_start(top, False, False, 0)
 
-            intro = Gtk.Label(label="Create, duplicate and edit complete theme packages. Built-in themes are never modified; saving creates a user copy.")
+            intro = Gtk.Label(label="Create, duplicate and visually edit complete theme packages. Built-in themes are never modified; saving creates a user copy.")
             intro.set_xalign(0)
             intro.set_line_wrap(True)
             intro.get_style_context().add_class("hd-muted")
@@ -3513,7 +3513,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.editor_stack.set_vexpand(True)
 
             visual_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            visual_note = Gtk.Label(label="Color roles for the selected appearance mode. Other theme parameters are editable in Theme files.")
+            visual_note = Gtk.Label(label="Color roles for the selected appearance mode. Every other TOML parameter has a typed control in All parameters.")
             visual_note.set_xalign(0)
             visual_note.get_style_context().add_class("hd-muted")
             visual_page.pack_start(visual_note, False, False, 0)

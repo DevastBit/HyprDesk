@@ -4289,7 +4289,43 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.property_scroll = Gtk.ScrolledWindow()
             self.property_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
             self.property_scroll.add(self.property_grid)
-            properties_page.pack_start(self.property_scroll, True, True, 0)
+            property_body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            property_body.pack_start(self.property_scroll, True, True, 0)
+            self.element_preview = Gtk.Frame(label="Selected element preview")
+            self.element_preview.set_size_request(280, -1)
+            self.element_preview.set_vexpand(True)
+            preview_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            preview_content.set_border_width(12)
+            self.element_preview_title = Gtk.Label(label="Desktop element")
+            self.element_preview_title.set_xalign(0)
+            self.element_preview_title.get_style_context().add_class("hd-section")
+            preview_content.pack_start(self.element_preview_title, False, False, 0)
+            self.element_preview_surface = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            self.element_preview_surface.set_border_width(12)
+            self.element_preview_surface.set_name("hd-element-preview-surface")
+            self.element_preview_caption = Gtk.Label(label="Live sample")
+            self.element_preview_caption.set_xalign(0)
+            self.element_preview_caption.set_line_wrap(True)
+            self.element_preview_surface.pack_start(self.element_preview_caption, False, False, 0)
+            self.element_preview_button = Gtk.Button(label="Primary action")
+            self.element_preview_surface.pack_start(self.element_preview_button, False, False, 0)
+            self.element_preview_entry = Gtk.Entry()
+            self.element_preview_entry.set_text("Sample input")
+            self.element_preview_surface.pack_start(self.element_preview_entry, False, False, 0)
+            preview_content.pack_start(self.element_preview_surface, False, False, 0)
+            preview_help = Gtk.Label(label="Preview updates as you edit controls. Actual rendering depends on Noctalia, GTK, Qt and the compositor supporting each setting.")
+            preview_help.set_xalign(0)
+            preview_help.set_line_wrap(True)
+            preview_help.get_style_context().add_class("hd-muted")
+            preview_content.pack_start(preview_help, False, False, 0)
+            self.element_preview.add(preview_content)
+            property_body.pack_start(self.element_preview, False, False, 0)
+            properties_page.pack_start(property_body, True, True, 0)
+            self.element_preview_provider = Gtk.CssProvider()
+            for widget in (self.element_preview_surface, self.element_preview_button, self.element_preview_entry):
+                widget.get_style_context().add_provider(
+                    self.element_preview_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                )
             self.property_widgets = {}
             self.property_files = []
             self._property_loading = False
@@ -4421,6 +4457,92 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 self.property_count.set_text(
                     f"{visible} / {total} settings" if query else f"{visible} settings"
                 )
+            self._update_element_preview(selected_element)
+
+        def _update_element_preview(self, selected_element="__all__"):
+            if not hasattr(self, "element_preview_provider"):
+                return
+            element = selected_element if selected_element != "__all__" else "dock"
+            title = self._property_element_label(element) if element != "dock" else "All elements · sample"
+            samples = {
+                "bar.default": ("Menu bar", "Finder     File     Edit     View     Window", "Menu bar sample"),
+                "dock": ("Dock", "Finder   Browser   Files   Terminal", "Dock sample"),
+                "shell.panel": ("Panels & popovers", "Control Center · Wi-Fi · Bluetooth · Sound", "Floating glass panel"),
+                "shell.launcher": ("Spotlight / launcher", "Search apps, files and actions…", "Launcher sample"),
+                "shell.window_switcher": ("App switcher", "Finder     Browser     Terminal", "Window switcher sample"),
+                "notification": ("Notifications", "Messages · New notification received", "Notification banner"),
+                "osd": ("Volume / brightness HUD", "Volume                         75%", "On-screen display"),
+                "lockscreen": ("Lock screen", "Monday, 9:41 AM", "Lock screen sample"),
+                "shell.session": ("Power / session dialog", "Sleep     Restart     Shut Down", "Session dialog"),
+                "hot_corners": ("Hot corners", "Top-left · Top-right · Bottom-left · Bottom-right", "Hot corner actions"),
+            }
+            for key, label in (("widget.apple", "Apple menu"), ("widget.spotlight", "Spotlight button"),
+                               ("widget.active_window", "Active window title"), ("widget.control-center", "Control Center button"),
+                               ("widget.clock", "Clock widget"), ("widget.network", "Network widget"),
+                               ("widget.bluetooth", "Bluetooth widget")):
+                samples[key] = (label, label + "   •   Active", "Menu bar widget")
+            caption, sample, kind = samples.get(element, (title, "Preview of " + title.lower(), "Theme component"))
+            self.element_preview_title.set_text(title)
+            self.element_preview_caption.set_text(sample)
+            self.element_preview_button.set_label(kind)
+            palette = self.palette if isinstance(self.palette, dict) else {}
+            surface = palette.get("surface", "#323232")
+            foreground = palette.get("on_surface", "#FFFFFF")
+            control = palette.get("surface_container", "#424242")
+            accent = palette.get("primary", "#0A84FF")
+            accent_text = palette.get("on_primary", "#FFFFFF")
+            outline = palette.get("outline_variant", "#666666")
+            values = {}
+            try:
+                values = self._property_values()
+            except Exception:
+                pass
+            def setting(*names, default=None):
+                for name in names:
+                    value = values.get(name)
+                    if value is not None:
+                        return value
+                return default
+            rounding = setting(element + ".radius", element + ".rounding", "dock.radius", default=12)
+            try:
+                rounding = max(0, min(100, float(rounding)))
+            except (TypeError, ValueError):
+                rounding = 12
+            border_width = setting(element + ".border_width", "dock.border_width", default=1)
+            try:
+                border_width = max(0, min(12, float(border_width)))
+            except (TypeError, ValueError):
+                border_width = 1
+            opacity = setting(element + ".background_opacity", "dock.background_opacity", "bar.default.background_opacity", default=0.92)
+            try:
+                opacity = max(0.05, min(1.0, float(opacity)))
+            except (TypeError, ValueError):
+                opacity = 0.92
+            font_size = setting(element + ".font_size", "bar.default.font_size", default=10)
+            try:
+                font_size = max(6, min(32, float(font_size)))
+            except (TypeError, ValueError):
+                font_size = 10
+            css = (
+                "#hd-element-preview-surface { background-color: %(control)s; color: %(foreground)s; "
+                "border: %(border_width)spx solid %(outline)s; border-radius: %(rounding)spx; "
+                "padding: 10px; opacity: %(opacity)s; font-size: %(font_size)spx; }"
+                "#hd-element-preview-surface label { color: %(foreground)s; }"
+                "#hd-element-preview-surface button { background-color: %(accent)s; color: %(accent_text)s; "
+                "border: %(border_width)spx solid %(outline)s; border-radius: %(rounding)spx; "
+                "padding: 6px 10px; }"
+                "#hd-element-preview-surface entry { background-color: %(surface)s; color: %(foreground)s; "
+                "border: %(border_width)spx solid %(outline)s; border-radius: %(rounding)spx; }"
+            ) % {
+                "control": control, "foreground": foreground, "border_width": border_width,
+                "outline": outline, "rounding": rounding, "opacity": opacity,
+                "font_size": font_size, "accent": accent, "accent_text": accent_text,
+                "surface": surface,
+            }
+            try:
+                self.element_preview_provider.load_from_data(css.encode("utf-8"))
+            except Exception:
+                pass
 
         def _mark_dirty(self, page):
             self._dirty_pages.add(page)

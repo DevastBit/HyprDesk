@@ -4261,9 +4261,20 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             self.property_file_combo = Gtk.ComboBoxText()
             self.property_file_combo.connect("changed", self._property_file_changed)
             properties_page.pack_start(self.property_file_combo, False, False, 0)
+            element_tools = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            element_label = Gtk.Label(label="Element")
+            element_label.get_style_context().add_class("hd-muted")
+            element_tools.pack_start(element_label, False, False, 0)
+            self.property_element_combo = Gtk.ComboBoxText()
+            self.property_element_combo.append("__all__", "All elements")
+            self.property_element_combo.set_active_id("__all__")
+            self.property_element_combo.connect("changed", self._filter_properties)
+            self.property_element_combo.set_hexpand(True)
+            element_tools.pack_start(self.property_element_combo, True, True, 0)
+            properties_page.pack_start(element_tools, False, False, 0)
             property_tools = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             self.property_search = Gtk.SearchEntry()
-            self.property_search.set_placeholder_text("Search every setting or value…")
+            self.property_search.set_placeholder_text("Search setting, value or element…")
             self.property_search.set_hexpand(True)
             self.property_search.connect("search-changed", self._filter_properties)
             property_tools.pack_start(self.property_search, True, True, 0)
@@ -4359,8 +4370,34 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             except Exception:
                 pass
 
+        def _property_element(self, path):
+            parts = path.split(".")
+            # Widgets are independently configurable components: do not group
+            # every widget under one generic "widget" bucket.
+            if len(parts) > 1 and parts[0] == "widget":
+                return ".".join(parts[:2])
+            return parts[0]
+
+        def _property_element_label(self, element):
+            labels = {
+                "bar.default": "Menu bar", "dock": "Dock",
+                "shell.panel": "Panels & popovers", "shell.launcher": "Spotlight / launcher",
+                "shell.window_switcher": "App switcher", "shell.animation": "Animations",
+                "shell.shadow": "Shadows", "shell.screen_corners": "Screen corners",
+                "widget.apple": "Apple menu button", "widget.apple.actions": "Apple menu actions",
+                "widget.spotlight": "Spotlight button", "widget.active_window": "Active window title",
+                "widget.control-center": "Control Center button", "widget.clock": "Clock widget",
+                "widget.network": "Network widget", "widget.bluetooth": "Bluetooth widget",
+                "hot_corners": "Hot corners", "notification": "Notifications",
+                "osd": "Volume / brightness HUD", "shell.session": "Power / session dialog",
+                "lockscreen": "Lock screen", "theme": "Theme metadata",
+                "bar": "Menu bar", "shell": "Shell",
+            }
+            return labels.get(element, element.replace(".", " › ").replace("_", " ").title())
+
         def _filter_properties(self, *_args):
             query = self.property_search.get_text().casefold().strip()
+            selected_element = self.property_element_combo.get_active_id() or "__all__"
             visible = 0
             values = {}
             if query:
@@ -4369,13 +4406,21 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 except Exception:
                     values = {}
             for path, (label, widget) in self.property_rows.items():
-                match = not query or query in path.casefold() or query in str(values.get(path, "")).casefold()
+                element = self._property_element(path)
+                element_match = selected_element == "__all__" or element == selected_element
+                query_match = not query or query in path.casefold() or query in str(values.get(path, "")).casefold()
+                match = element_match and query_match
                 label.set_visible(match)
                 widget.set_visible(match)
                 visible += int(match)
             if hasattr(self, "property_count"):
-                total = len(self.property_rows)
-                self.property_count.set_text(f"{visible} / {total} settings" if query else f"{total} settings")
+                total = sum(
+                    1 for path in self.property_rows
+                    if selected_element == "__all__" or self._property_element(path) == selected_element
+                )
+                self.property_count.set_text(
+                    f"{visible} / {total} settings" if query else f"{visible} settings"
+                )
 
         def _mark_dirty(self, page):
             self._dirty_pages.add(page)
@@ -4609,6 +4654,7 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                 self.property_grid.remove(child)
             self.property_widgets = {}
             self.property_list_values = {}
+            self.property_rows = {}
 
         def _property_file_changed(self, combo):
             selected = combo.get_active_id()
@@ -4680,6 +4726,14 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             if hasattr(self, "property_search"):
                 self.property_search.set_text("")
             rows = self._flatten_toml(parsed)
+            elements = sorted({self._property_element(path) for path, _value in rows})
+            self.property_element_combo.remove_all()
+            self.property_element_combo.append("__all__", "All elements")
+            for element in elements:
+                self.property_element_combo.append(
+                    element, self._property_element_label(element)
+                )
+            self.property_element_combo.set_active_id("__all__")
             display_row = 0
             previous_section = None
             for path, value in rows:
@@ -4701,11 +4755,33 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
                     widget.set_active(value)
                     kind = "bool"
                 elif isinstance(value, (int, float)) and not isinstance(value, bool):
-                    low = min(-1000000.0, float(value) * 2.0 - 1.0)
-                    high = max(1000000.0, float(value) * 2.0 + 1.0)
-                    step = 0.1 if isinstance(value, float) else 1.0
+                    key = path.rsplit(".", 1)[-1].casefold()
+                    if key in ("opacity", "background_opacity", "alpha", "tint_intensity"):
+                        low, high, step = 0.0, 1.0, 0.01
+                    elif "font_size" in key:
+                        low, high, step = 6.0, 96.0, 1.0
+                    elif "icon_size" in key or key in ("cursor_size", "size"):
+                        low, high, step = 4.0, 256.0, 1.0
+                    elif "duration" in key or key.endswith("_ms") or key == "delay_ms":
+                        low, high, step = 0.0, 30000.0, 10.0
+                    elif "radius" in key or "rounding" in key or "corner" in key:
+                        low, high, step = 0.0, 160.0, 1.0
+                    elif "width" in key or "thickness" in key or "padding" in key or "spacing" in key or "offset" in key or "margin" in key:
+                        low, high, step = -128.0, 512.0, 1.0
+                    elif "scale" in key or "magnification" in key:
+                        low, high, step = 0.1, 4.0, 0.05
+                    elif "weight" in key:
+                        low, high, step = 100.0, 1000.0, 100.0
+                    else:
+                        span = max(100.0, abs(float(value)) * 4.0 + 10.0)
+                        low, high, step = -span, span, 0.1 if isinstance(value, float) else 1.0
+                    if isinstance(value, int):
+                        low, high, step = int(low), int(high), max(1, int(step))
                     adjustment = Gtk.Adjustment.new(float(value), low, high, step, step * 10, 0)
-                    widget = Gtk.SpinButton(adjustment=adjustment, climb_rate=step, digits=3 if isinstance(value, float) else 0)
+                    widget = Gtk.SpinButton(
+                        adjustment=adjustment, climb_rate=step,
+                        digits=2 if isinstance(value, float) else 0
+                    )
                     kind = "float" if isinstance(value, float) else "int"
                 elif isinstance(value, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
                     widget = Gtk.ColorButton()

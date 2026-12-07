@@ -4410,7 +4410,14 @@ def create_theme_studio_page(Gtk, Gdk, GLib):
             parts = path.split(".")
             # Widgets are independently configurable components: do not group
             # every widget under one generic "widget" bucket.
-            if len(parts) > 1 and parts[0] == "widget":
+            if parts[0] == "widget" and len(parts) > 1:
+                depth = 3 if len(parts) > 2 and parts[2] == "actions" else 2
+                return ".".join(parts[:depth])
+            if parts[0] == "shell" and len(parts) > 1:
+                return ".".join(parts[:2])
+            if parts[0] == "bar" and len(parts) > 1:
+                return ".".join(parts[:2])
+            if parts[0] == "hot_corners" and len(parts) > 1:
                 return ".".join(parts[:2])
             return parts[0]
 

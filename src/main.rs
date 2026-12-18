@@ -75,7 +75,8 @@ fn build_ui(app: &Application) {
     let top_spacer = GtkBox::new(Orientation::Horizontal, 0);
     top_spacer.set_hexpand(true);
     top.append(&top_spacer);
-    let status_text = if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() { "●  Hyprland session detected" } else { "○  Hyprland not detected" };\n    let status = Label::new(Some(status_text));
+    let status_text = if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() { "●  Hyprland session detected" } else { "○  Hyprland not detected" };
+    let status = Label::new(Some(status_text));
     status.add_css_class("status-pill");
     top.append(&status);
     let theme = Button::with_label("☼");

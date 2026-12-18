@@ -1,18 +1,21 @@
 # HyprDesk
 
-A lightweight GTK4/Rust desktop companion for Hyprland, designed to work alongside Noctalia.
+A lightweight Rust + GTK4 desktop companion for Hyprland, designed to coexist with Noctalia.
 
-## Project status
+## Current milestone
+The initial GTK4 UI shell is implemented with a FluidWin-inspired glass visual language: layered translucent surfaces, soft highlights, rounded cards, graphite canvas, cool lavender and aqua accents.
 
-Bootstrap documentation and architecture are being established before incremental implementation. The screenshot supplied by the project owner is the authoritative Home UI reference; do not substitute a generic dashboard.
+FluidWin is visual inspiration only; its Windows-only rendering code is not ported. See [GTK4 adaptation notes](docs/design/FLUIDWIN_GTK4_IMPLEMENTATION.md).
+
+## Build on Arch Linux
+```bash
+sudo pacman -S --needed rust gtk4 pkgconf
+cargo run
+```
 
 ## Principles
-
-- Arch Linux + Hyprland first; Noctalia remains the shell.
-- Rust and GTK4, with low memory overhead.
-- Real functionality only; no fabricated status or metrics.
-- Safe configuration changes: backup, validate, apply, reload, rollback.
-- Optional system services must be detected and handled gracefully.
-- Keep code and documentation in English.
-
-See `docs/product/PRODUCT_SPEC.md`, `docs/design/UI_REFERENCE.md`, `docs/engineering/ARCHITECTURE.md`, `docs/project/TASKS.md`, and `AGENTS.md`.
+- Hyprland + Noctalia first; do not replace the existing shell.
+- Real system state only; no fake metrics or controls.
+- Safe config edits with backup, validation, apply, reload and rollback.
+- Keep code and docs in English.
+- See `AGENTS.md` and `docs/project/TASKS.md`.

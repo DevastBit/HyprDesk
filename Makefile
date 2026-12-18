@@ -16,7 +16,7 @@ lint:
 	cargo clippy --all-targets --all-features -- -D warnings
 
 build:
-	./build.sh
+	bash ./build.sh
 
 run:
 	cargo run

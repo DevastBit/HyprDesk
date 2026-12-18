@@ -7,7 +7,7 @@
 - [x] T004: Implement initial Fluid Glass GTK CSS and Home cards
 - [ ] T005: Add owner's Home screenshot to design/reference and match layout precisely
 - [ ] T006: Embed CSS using GResource and implement robust theme switching
-- [ ] T007: Build and run on Arch Linux; inspect runtime CSS and warnings
+- [x] T007a: Replace deprecated StyleContext provider API with GTK4 free function\n- [x] T007b: Resolve CSS asset from Cargo manifest path instead of process working directory\n- [x] T007c: Remove unsupported GTK CSS text-align property\n- [ ] T007: Build and run on Arch Linux; inspect remaining runtime CSS and warnings
 
 ## P1 — Live data and safe core
 - [ ] T010: Hyprland capability/version detection

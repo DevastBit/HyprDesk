@@ -1,0 +1,17 @@
+name: Rust GTK4 CI
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install GTK4 development dependencies
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev pkg-config
+      - run: cargo fmt --check
+      - run: cargo check
+      - run: cargo clippy -- -D warnings

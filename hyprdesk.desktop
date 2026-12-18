@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=HyprDesk
+Comment=Lightweight GTK4 desktop companion for Hyprland
+Exec=hyprdesk
+Icon=preferences-desktop
+Terminal=false
+Categories=Utility;Settings;DesktopSettings;
+StartupNotify=true

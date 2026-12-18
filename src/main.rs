@@ -1,5 +1,5 @@
 use gtk::prelude::*;
-use gtk::{Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Label, Orientation, Separator, StyleContext};
+use gtk::{Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Label, Orientation, Separator};
 
 const APP_ID: &str = "dev.devastbit.HyprDesk";
 
@@ -75,7 +75,7 @@ fn build_ui(app: &Application) {
     let top_spacer = GtkBox::new(Orientation::Horizontal, 0);
     top_spacer.set_hexpand(true);
     top.append(&top_spacer);
-    let status = Label::new(Some("●  Hyprland connected"));
+    let status_text = if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() { "●  Hyprland session detected" } else { "○  Hyprland not detected" };\n    let status = Label::new(Some(status_text));
     status.add_css_class("status-pill");
     top.append(&status);
     let theme = Button::with_label("☼");
@@ -136,8 +136,8 @@ fn build_ui(app: &Application) {
     window.set_child(Some(&root));
 
     let provider = CssProvider::new();
-    provider.load_from_path("data/style.css");
-    StyleContext::add_provider_for_display(
+    provider.load_from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/data/style.css"));
+    gtk::style_context_add_provider_for_display(
         &gtk::gdk::Display::default().expect("GTK display unavailable"),
         &provider,
         gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,

@@ -39,7 +39,6 @@ window.hyprdesk-window {
   border-radius: 12px;
   color: alpha(#f2f4fb, 0.72);
   background: transparent;
-  text-align: left;
 }
 .nav-button:hover { background: alpha(#ffffff, 0.065); color: #fff; }
 .nav-button.active {

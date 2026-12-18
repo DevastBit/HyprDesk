@@ -6,7 +6,7 @@ Install the native GTK4 development library, Rust/Cargo, the C/C++ build toolcha
 and pkg-config:
 
 ```bash
-./scripts/install-arch-deps.sh
+bash ./scripts/install-arch-deps.sh
 ```
 
 The script uses pacman and asks sudo to install the packages.
@@ -16,7 +16,7 @@ The script uses pacman and asks sudo to install the packages.
 From the repository root:
 
 ```bash
-./build.sh
+bash ./build.sh
 ```
 
 The optimized executable is written to:
@@ -37,7 +37,7 @@ make build
 ## Run
 
 ```bash
-./scripts/run.sh
+bash ./scripts/run.sh
 ```
 
 Or run the release binary directly:

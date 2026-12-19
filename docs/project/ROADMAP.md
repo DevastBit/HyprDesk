@@ -1,35 +1,33 @@
 # Roadmap
 
-## Phase 0 — Foundations
-- [x] Create product, UI-reference, architecture, and AI workflow docs
-- [ ] Add and verify the owner's Home screenshot reference
-- [ ] Establish Rust/GTK4 workspace and reproducible build instructions
-- [ ] Add CI formatting, lint, and test checks
+## Phase 0 — UI foundation
+- [x] GTK4 application shell and sidebar navigation
+- [x] Home overview composition and Fluid Glass visual system
+- [x] Dark/light CSS theme switch
+- [x] Persist selected theme in user config
+- [x] Embed CSS resources for launch-from-anywhere behavior
+- [ ] Pixel-match approved Home reference (reference image unavailable in repo)
+- [ ] Build and run on target Arch/Hyprland system
 
-## Phase 1 — Native shell and Home
-- [ ] App window, navigation frame, design tokens, light/dark switch
-- [ ] Implement Home composition from reference
-- [ ] Connect live Hyprland status and workspace/window data
-- [ ] Add graceful loading, empty, error, and unavailable states
-
-## Phase 2 — Reliable core
+## Phase 1 — Native Hyprland integration
 - [ ] Capability detection and diagnostics
-- [ ] Config parser, validation, atomic writes, backups, rollback
-- [ ] Profiles and safe restore
+- [ ] IPC adapter for monitor/workspace/client/active-window state
+- [ ] Connect Home cards to live data and controls
+- [ ] Config discovery/parser, validation, atomic writes, backups and rollback
 
-## Phase 3 — Studios
-- [ ] Theme Studio
+## Phase 2 — Studios
+- [ ] Theme Studio palette import/export
 - [ ] Keybind and Window Studio
-- [ ] Workspace, Layout, Animation, and Input Studio
+- [ ] Workspace, Layout, Animation and Input Studio
 
-## Phase 4 — System controls
-- [ ] App Launcher
+## Phase 3 — System controls
+- [ ] XDG App Launcher
 - [ ] Audio/microphone adapter
 - [ ] NetworkManager and BlueZ adapters
 - [ ] Optional display/power controls
 
-## Phase 5 — Quality and release
+## Phase 4 — Quality and release
 - [ ] UI/reference comparison and accessibility review
 - [ ] Integration tests on supported Hyprland versions
-- [ ] Packaging, install/uninstall, user documentation
+- [ ] Packaging, install/uninstall and user documentation
 - [ ] Release checklist and known-limitations page

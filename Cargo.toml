@@ -13,3 +13,4 @@ license = "MIT"
 gtk = { package = "gtk4", version = "0.10", features = ["v4_20"] }
 glib = "0.21"
 gio = "0.21"
+hyprdesk-core = { path = "crates/hyprdesk-core" }

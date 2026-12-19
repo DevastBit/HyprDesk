@@ -234,6 +234,6 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [x] SYS-PROVIDER-CORE-001 Detect optional common CLI providers (NetworkManager, BlueZ, PipeWire/PulseAudio, MPRIS, UPower, systemd, brightness control) and D-Bus socket presence without requiring installation.
 - [ ] SYS-MON-CORE-005 Connect telemetry to a bounded-rate background worker and GPUI Activity Center; expose stale/error status and preserve responsive UI.
 - [ ] SYS-PROVIDER-CORE-002 Replace binary-presence hints with authoritative D-Bus/service capability queries and per-feature read/write support matrix.
-- [x] SYS-PROVIDER-CORE-003 Implement actual NetworkManager Wi-Fi radio and scan query via nmcli, parse escaped SSIDs, and report missing/failed provider explicitly (read-only; connect/disconnect and credential flow remain open).
+- [x] SYS-PROVIDER-CORE-003 Implement actual NetworkManager Wi-Fi radio and scan query via nmcli, parse escaped SSIDs, and report missing/failed provider explicitly (read-only; connect/disconnect and credential flow remain open).\n- [x] SYS-PROVIDER-CORE-006 Query real NetworkManager device status for Ethernet/Wi-Fi interface type, connection state and active profile.
 - [ ] SYS-PROVIDER-CORE-004 Add real BlueZ, PipeWire, MPRIS and power provider actions, one provider at a time with tests.
 - [ ] SYS-PROVIDER-CORE-005 Add provider contract integration tests and Arch + Hyprland + Noctalia runtime verification.

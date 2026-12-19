@@ -419,7 +419,7 @@ impl HyprDesk {
                     self.nav_item(
                         Page::ControlCenter,
                         "Control Center",
-                        IconName::PanelsTopLeft,
+                        IconName::PanelLeft,
                         cx,
                     ),
                     self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),

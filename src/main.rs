@@ -167,32 +167,81 @@ fn build_ui(app: &Application) {
         let light=root_clone.has_css_class("theme-light");
         apply_theme(&root_clone,&provider_clone,!light);
     });
-    // Query compositor data off the GTK thread; GTK only reads a shared result.
+    // Keep the event socket reader off the GTK thread. On relevant compositor
+    // events, refresh the compact live-state summary; reconnect after disconnects.
     let live_result = Arc::new(Mutex::new(String::from("Hyprland live state: connecting…")));
     let worker_result = Arc::clone(&live_result);
     std::thread::spawn(move || {
-        let summary = match HyprlandIpc::discover() {
-            Ok(ipc) => {
-                let monitors = ipc.monitors();
-                let workspaces = ipc.workspaces();
-                let clients = ipc.clients();
-                match (monitors, workspaces, clients) {
-                    (Ok(m), Ok(w), Ok(c)) => format!(
-                        "Live Hyprland · {} monitor(s) · {} workspace(s) · {} window(s)",
-                        m.as_array().map_or(0, Vec::len),
-                        w.as_array().map_or(0, Vec::len),
-                        c.as_array().map_or(0, Vec::len)
-                    ),
-                    (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => format!("Hyprland IPC error: {e}"),
+        use hyprdesk_core::{EventStream, HyprlandEvent};
+        use std::time::Duration;
+
+        loop {
+            match HyprlandIpc::discover() {
+                Ok(ipc) => match EventStream::connect(&ipc) {
+                    Ok(mut stream) => {
+                        if let Ok(mut value) = worker_result.lock() {
+                            *value = "Hyprland event stream connected · waiting for updates".to_owned();
+                        }
+                        loop {
+                            match stream.next_event() {
+                                Ok(Some(line)) => {
+                                    let Some(event) = HyprlandEvent::parse(&line) else { continue };
+                                    let refresh = matches!(
+                                        event.name.as_str(),
+                                        "workspace" | "workspacev2" | "focusedmon" | "focusedmonv2"
+                                            | "activewindow" | "activewindowv2" | "openwindow"
+                                            | "closewindow" | "movewindow" | "movewindowv2"
+                                            | "monitoradded" | "monitoraddedv2" | "monitorremoved"
+                                            | "monitorremovedv2" | "configreloaded"
+                                    );
+                                    if !refresh {
+                                        continue;
+                                    }
+                                    let summary = match (ipc.monitors(), ipc.workspaces(), ipc.clients()) {
+                                        (Ok(m), Ok(w), Ok(c)) => format!(
+                                            "Live · {} monitor(s) · {} workspace(s) · {} window(s) · event: {}",
+                                            m.as_array().map_or(0, Vec::len),
+                                            w.as_array().map_or(0, Vec::len),
+                                            c.as_array().map_or(0, Vec::len),
+                                            event.name
+                                        ),
+                                        (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) =>
+                                            format!("Hyprland refresh failed: {e}"),
+                                    };
+                                    if let Ok(mut value) = worker_result.lock() {
+                                        *value = summary;
+                                    }
+                                }
+                                Ok(None) => break,
+                                Err(e) => {
+                                    if let Ok(mut value) = worker_result.lock() {
+                                        *value = format!("Hyprland event stream lost: {e} · reconnecting");
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    Err(e) => {
+                        if let Ok(mut value) = worker_result.lock() {
+                            *value = format!("Hyprland event socket unavailable: {e} · retrying");
+                        }
+                    }
+                },
+                Err(e) => {
+                    if let Ok(mut value) = worker_result.lock() {
+                        *value = format!("Hyprland unavailable: {e} · retrying");
+                    }
                 }
             }
-            Err(e) => format!("Hyprland unavailable: {e}"),
-        };
-        if let Ok(mut value) = worker_result.lock() { *value = summary; }
+            std::thread::sleep(Duration::from_secs(2));
+        }
     });
     let label_for_update = live_state.clone();
     glib::timeout_add_seconds_local(1, move || {
-        if let Ok(value) = live_result.lock() { label_for_update.set_text(&value); }
+        if let Ok(value) = live_result.lock() {
+            label_for_update.set_text(&value);
+        }
         glib::ControlFlow::Continue
     });
     window.present();

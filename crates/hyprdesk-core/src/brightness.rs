@@ -1,0 +1,68 @@
+//! Linux backlight brightness through brightnessctl (default device).
+
+use std::process::Command;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrightnessSnapshot {
+    pub current: u64,
+    pub maximum: u64,
+    pub percent: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BrightnessProviderError {
+    ProviderMissing,
+    CommandFailed(String),
+    InvalidOutput(String),
+}
+
+impl std::fmt::Display for BrightnessProviderError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ProviderMissing => write!(f, "brightnessctl is unavailable"),
+            Self::CommandFailed(message) => write!(f, "Backlight brightness control failed: {message}"),
+            Self::InvalidOutput(message) => write!(f, "brightnessctl returned unexpected data: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for BrightnessProviderError {}
+
+fn brightnessctl(args: &[&str]) -> Result<String, BrightnessProviderError> {
+    if !super::providers::discover_provider_capabilities().brightness_cli {
+        return Err(BrightnessProviderError::ProviderMissing);
+    }
+    let output = Command::new("brightnessctl")
+        .args(args)
+        .output()
+        .map_err(|error| BrightnessProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(BrightnessProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+pub fn read_backlight_brightness() -> Result<BrightnessSnapshot, BrightnessProviderError> {
+    let current = brightnessctl(&["get"])?.parse::<u64>()
+        .map_err(|_| BrightnessProviderError::InvalidOutput("current brightness is not numeric".to_owned()))?;
+    let maximum = brightnessctl(&["max"])?.parse::<u64>()
+        .map_err(|_| BrightnessProviderError::InvalidOutput("maximum brightness is not numeric".to_owned()))?;
+    if maximum == 0 || current > maximum {
+        return Err(BrightnessProviderError::InvalidOutput(format!("current={current}, maximum={maximum}")));
+    }
+    let percent = ((current as f64 / maximum as f64) * 100.0).round().clamp(0.0, 100.0) as u8;
+    Ok(BrightnessSnapshot { current, maximum, percent })
+}
+
+/// Set the default backlight to a user-selected percentage, then read it back.
+/// Device permissions remain governed by the system's existing policy.
+pub fn set_backlight_brightness(percent: u8) -> Result<BrightnessSnapshot, BrightnessProviderError> {
+    if percent > 100 {
+        return Err(BrightnessProviderError::InvalidOutput("brightness percentage must be 0–100".to_owned()));
+    }
+    let value = format!("{percent}%");
+    let _ = brightnessctl(&["set", &value])?;
+    read_backlight_brightness()
+}

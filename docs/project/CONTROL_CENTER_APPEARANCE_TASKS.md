@@ -277,3 +277,7 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [x] SYS-IN-CORE-001 Read system timezone and NTP/synchronization status via optional timedatectl.
 - [x] SYS-IN-CORE-002 Enable/disable NTP through timedatectl's existing system authorization and verify status.
 - [x] SYS-IN-UI-001 Settings page shows actual timezone/NTP state and provides explicit NTP on/off/refresh actions.
+
+
+- [x] SYS-NOTIF-CORE-001 Read Noctalia notification DND status and set on/off through documented IPC with read-back.
+- [x] SYS-NOTIF-UI-001 Connect Control Center Focus/DND to real asynchronous status and enable/disable actions with honest provider errors.

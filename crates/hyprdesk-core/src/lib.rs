@@ -35,3 +35,6 @@ pub use media::{MediaProviderError, MediaSnapshot, media_transport, read_media_s
 
 pub mod brightness;
 pub use brightness::{BrightnessProviderError, BrightnessSnapshot, read_backlight_brightness, set_backlight_brightness};
+
+pub mod noctalia;
+pub use noctalia::{NoctaliaProviderError, NoctaliaThemeSnapshot, read_noctalia_theme, set_noctalia_theme_mode};

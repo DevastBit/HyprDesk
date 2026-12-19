@@ -1,6 +1,7 @@
 use gtk::prelude::*;
 use gtk::{Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Label, Orientation, Separator, Stack, StackSidebar};
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, sync::{Arc, Mutex}};
+use hyprdesk_core::HyprlandIpc;
 
 const APP_ID: &str = "dev.devastbit.HyprDesk";
 const CSS_DARK: &str = "/dev/devastbit/hyprdesk/style.css";
@@ -102,6 +103,8 @@ fn build_ui(app: &Application) {
     hero.append(&label("Your desktop, in flow.", "hero-title"));
     hero.append(&label("A calm place to tune your Hyprland workspace.", "hero-subtitle"));
     home.append(&hero);
+    let live_state = label("Hyprland live state: loading…", "muted");
+    home.append(&live_state);
     home.append(&label("Workspace", "section-title"));
     let row = GtkBox::new(Orientation::Horizontal, 14); row.add_css_class("card-row");
     for (t,d,g) in [("Appearance","Theme and visual preferences","◐"),("Windows","Window behavior and rules","▣"),("Workspaces","Workspace layout and navigation","▦")] {
@@ -163,6 +166,34 @@ fn build_ui(app: &Application) {
     theme_button.connect_clicked(move |_| {
         let light=root_clone.has_css_class("theme-light");
         apply_theme(&root_clone,&provider_clone,!light);
+    });
+    // Query compositor data off the GTK thread; GTK only reads a shared result.
+    let live_result = Arc::new(Mutex::new(String::from("Hyprland live state: connecting…")));
+    let worker_result = Arc::clone(&live_result);
+    std::thread::spawn(move || {
+        let summary = match HyprlandIpc::discover() {
+            Ok(ipc) => {
+                let monitors = ipc.monitors();
+                let workspaces = ipc.workspaces();
+                let clients = ipc.clients();
+                match (monitors, workspaces, clients) {
+                    (Ok(m), Ok(w), Ok(c)) => format!(
+                        "Live Hyprland · {} monitor(s) · {} workspace(s) · {} window(s)",
+                        m.as_array().map_or(0, Vec::len),
+                        w.as_array().map_or(0, Vec::len),
+                        c.as_array().map_or(0, Vec::len)
+                    ),
+                    (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) => format!("Hyprland IPC error: {e}"),
+                }
+            }
+            Err(e) => format!("Hyprland unavailable: {e}"),
+        };
+        if let Ok(mut value) = worker_result.lock() { *value = summary; }
+    });
+    let label_for_update = live_state.clone();
+    glib::timeout_add_seconds_local(1, move || {
+        if let Ok(value) = live_result.lock() { label_for_update.set_text(&value); }
+        glib::ControlFlow::Continue
     });
     window.present();
 }

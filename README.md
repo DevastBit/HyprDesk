@@ -30,3 +30,7 @@ cargo run
 - Real system state only; no fake metrics or controls.
 - Safe config edits must use backup, validation, apply, reload, verification and rollback.
 - Keep code and docs in English.
+
+## P1 core integration
+
+Hyprland IPC and config-management core implementation snapshot: [P1 delivery notes](docs/project/P1_CORE_DELIVERY.md). Core diagnostics command: `cargo run -p hyprdesk-core --bin hyprdesk-core-check`.

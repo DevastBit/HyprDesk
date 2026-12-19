@@ -66,5 +66,5 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 - [ ] Workspace Studio, Layout Studio and HyprDesk Workspace Focus presets.
 - [ ] Animation Studio and Input Studio.
 - [ ] XDG App Launcher.
-- [ ] Activity Center and resource monitoring.
+- [ ] Activity Center and resource monitoring.\n  - [x] Core read-only procfs API added for real RAM/Swap, CPU counters and uptime (UI/provider integration and runtime tests still pending).
 - [ ] Profiles, backups and restore UI.

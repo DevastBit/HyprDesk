@@ -31,7 +31,7 @@ window.hyprdesk-window {
 }
 
 .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -0.3px; }
-.section-label { margin: 25px 8px 8px; color: alpha(#dbe0ef, 0.46); font-size: 10px; font-weight: 800; letter-spacing: 1.4px; }
+.section-label { margin: 12px 8px 5px; color: alpha(#dbe0ef, 0.46); font-size: 10px; font-weight: 800; letter-spacing: 1.4px; }
 .nav-button {
   min-height: 42px;
   padding: 0 12px;
@@ -46,7 +46,7 @@ window.hyprdesk-window {
   background: linear-gradient(100deg, alpha(#a5b5ff, 0.17), alpha(#9ce5de, 0.075));
   border-color: alpha(#c5d0ff, 0.13);
 }
-.profile-chip { padding: 11px; border-radius: 14px; background: alpha(#ffffff, 0.045); }
+.profile-chip { padding: 9px; border-radius: 14px; background: alpha(#ffffff, 0.045); }
 .main-content { padding: 28px 32px 32px; }
 .topbar { min-height: 34px; }
 .eyebrow { color: alpha(#f1f3fa, 0.58); font-size: 12px; }

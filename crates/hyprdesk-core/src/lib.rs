@@ -32,3 +32,6 @@ pub use audio::{AudioProviderError, AudioSnapshot, read_default_audio, set_defau
 
 pub mod media;
 pub use media::{MediaProviderError, MediaSnapshot, media_transport, read_media_snapshot};
+
+pub mod brightness;
+pub use brightness::{BrightnessProviderError, BrightnessSnapshot, read_backlight_brightness, set_backlight_brightness};

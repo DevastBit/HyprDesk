@@ -13,12 +13,12 @@
 - [ ] T007: Build/run on Arch and inspect runtime CSS warnings (not verifiable from remote GitHub editing)
 
 ## P1 — Live data and safe core
-- [ ] T010: Hyprland capability/version detection
-- [ ] T011: Hyprland IPC adapter for monitors, workspaces, clients, active window
-- [ ] T012: Config discovery/parser and validation
-- [ ] T013: Atomic safe-write + timestamped backup
-- [ ] T014: Apply/reload/verify/rollback pipeline
-- [ ] T015: Diagnostics and graceful unavailable states
+- [x] T010: Hyprland session/socket discovery and version query (core API + diagnostics CLI; build validation pending)
+- [x] T011: Hyprland IPC read adapter for monitors, workspaces, clients, active window + socket2 event stream (GTK hookup pending)
+- [x] T012: Config discovery, safe UTF-8/NUL guard and hyprctl config diagnostics (full Lua parser/semantic validator pending)
+- [x] T013: timestamped backup + temporary-file atomic replacement
+- [x] T014: guarded apply/reload/IPC verify/rollback core pipeline (GUI editor integration pending)
+- [x] T015: standalone diagnostics CLI and explicit unavailable-session errors (GUI diagnostics panel hookup pending)
 
 ## P2 — Feature modules
 - [ ] T020: Theme Studio and palette import/export

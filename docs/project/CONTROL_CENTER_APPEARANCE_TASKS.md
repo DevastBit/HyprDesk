@@ -1,0 +1,144 @@
+# Control Center & Unified Appearance — Implementation Task Specification
+
+This file is the detailed, authoritative checklist for the requested macOS-inspired Control Center, Wi-Fi settings panel and system-wide appearance coordination in HyprDesk. Do not mark a task complete merely because a UI placeholder exists or code compiles. Require real provider behavior and acceptance evidence.
+
+## Non-negotiable constraints
+
+- [ ] C-001 GPUI Kit / GPUI only. No GTK, GLib, GIO, GDK, GObject, Qt, WebView, browser UI or alternate widget toolkit.
+- [ ] C-002 No automatic or mandatory installation of additional Arch packages. Discover optional commands, services and portals at runtime; explain unavailable providers in the UI.
+- [ ] C-003 No fabricated state or demo data. Real data or an explicit Loading / Not available / Unsupported / Permission denied / Error state.
+- [ ] C-004 System calls, D-Bus requests, scans and blocking I/O run off the GPUI foreground/UI thread; add timeout, cancellation/debounce where practical and actionable error messages.
+- [ ] C-005 Avoid shell interpolation. Validate parameters and use argument arrays or D-Bus methods.
+- [ ] C-006 Keep Hyprland and Noctalia as the existing compositor/shell. HyprDesk must not silently replace their panel, dock, configuration or theme.
+- [ ] C-007 Settings/config writes must be explicit, schema-validated, backed up when applicable and reversible. Never store Wi-Fi secrets in HyprDesk config/logs.
+- [ ] C-008 Use GPUI semantic theme tokens across every view, popup, control, title bar, sidebar, disabled/hover/focus/error state.
+- [ ] C-009 Maintain keyboard navigation, focus indication, readable contrast, scaling/resizing and accessible labels.
+- [ ] C-010 Update task board, roadmap, architecture, user docs and tests as implementation progresses.
+
+## 1. Control Center structure and module catalog
+
+- [ ] CC-001 Add dedicated Control Center page/navigation and an overview layout modeled on macOS Ventura Control Center, adapted to Linux/Hyprland.
+- [ ] CC-002 Organize catalog in three groups: Control Center Modules, Other Modules, Menu Bar Only.
+- [ ] CC-003 Control Center Modules: Wi-Fi, Bluetooth, AirDrop-inspired sharing, Focus/Do Not Disturb, Stage Manager-inspired workspace focus, Screen Mirroring, Display, Sound, Now Playing.
+- [ ] CC-004 Other Modules: Accessibility Shortcuts, Battery, Hearing/audio accessibility, Fast User Switching, Keyboard Brightness.
+- [ ] CC-005 Menu Bar Only catalog: Clock, Spotlight-like search, Siri/voice assistant, Time Machine/backup status, VPN.
+- [ ] CC-006 Linux equivalents must be named honestly. Apple-only functions (AirDrop, True Tone, Siri, Time Machine, Stage Manager) must be marked Not applicable/Unsupported unless a real Linux provider/equivalent is implemented; never claim compatibility.
+- [ ] CC-007 Add per-module visibility, enable/disable, order, pin/favorite and placement preferences only where the Linux shell/provider supports them; persist in versioned HyprDesk config.
+- [ ] CC-008 Add category filters, search, reset-to-default, detail/expand affordance, and real status/source/backend indicator.
+- [ ] CC-009 Disable unavailable controls with explanation and offer system-settings handoff where suitable.
+- [ ] CC-010 Tests for catalog completeness, ordering, persistence, malformed config, unsupported providers and state rendering.
+
+## 2. Wi-Fi module and dedicated settings panel (UTokyo macOS guide Step 1 reference)
+
+- [ ] WIFI-001 Overview tile shows actual Wi-Fi radio enabled state, connection state, current SSID and signal/security details when provider supplies them.
+- [ ] WIFI-002 Master switch performs real radio enable/disable using a supported NetworkManager provider (D-Bus or nmcli detected at runtime); no local-only fake toggle.
+- [ ] WIFI-003 Dedicated detail panel includes Wi-Fi icon/title, master toggle, connected network summary, available SSID list, signal strength, security badge, refresh, connect/disconnect, loading/empty/error states.
+- [ ] WIFI-004 Scan and list networks from the actual provider; refresh on user action and avoid high-frequency scans.
+- [ ] WIFI-005 Connect to selected SSID through secure system-supported flow. Never log, persist or expose plaintext password; if secure secret handling or enterprise authentication cannot be guaranteed, delegate to system settings.
+- [ ] WIFI-006 Disconnect/reconnect actions report backend success/failure.
+- [ ] WIFI-007 Handle no adapter, radio off, no SSIDs, scanning, connecting, authentication error, connected, disconnected, permission denial and NetworkManager unavailable.
+- [ ] WIFI-008 Add “Open Network Settings” fallback and display backend/source information.
+- [ ] WIFI-009 Provider parsers and state transitions covered by unit tests; real target Arch + NetworkManager integration test required.
+- [ ] WIFI-010 Reference mapping: UTokyo macOS Wi-Fi guide Step 1 = System Settings → Wi-Fi → enable toggle. Recreate the interaction pattern in a Linux-native UI, not Apple-specific settings text.
+
+## 3. Bluetooth
+
+- [ ] BT-001 Detect BlueZ adapter, power and connection state.
+- [ ] BT-002 Real Bluetooth radio toggle; paired/connected device list.
+- [ ] BT-003 Device detail, connect/disconnect, forget with confirmation.
+- [ ] BT-004 Pairing only through a supported secure agent/backend; otherwise open system settings.
+- [ ] BT-005 No adapter/service, permission, pairing and disconnected states.
+- [ ] BT-006 Provider parsing tests and target runtime test.
+
+## 4. Sharing / AirDrop-inspired
+
+- [ ] SHARE-001 Define a secure Linux-native nearby-sharing provider; explicitly state AirDrop itself is Apple-only.
+- [ ] SHARE-002 Document provider, trust model, firewall/network exposure and threat analysis before coding transfer.
+- [ ] SHARE-003 Peer consent, send/receive confirmation, destination selection, progress/cancel and transfer result.
+- [ ] SHARE-004 Keep disabled until security and real transfer tests pass.
+
+## 5. Focus / Do Not Disturb
+
+- [ ] FOCUS-001 Read actual notification daemon/D-Bus state if supported.
+- [ ] FOCUS-002 Toggle DND only through a real backend; never simulate state.
+- [ ] FOCUS-003 Explain daemon limitations and delegate to notification settings if unavailable.
+- [ ] FOCUS-004 Test target notification daemon.
+
+## 6. Stage Manager / Workspace Focus
+
+- [ ] STAGE-001 Do not advertise Apple Stage Manager on Hyprland.
+- [ ] STAGE-002 Optionally implement a distinctly named HyprDesk Workspace Focus preset using real Hyprland workspace/window rules.
+- [ ] STAGE-003 Safe apply, preview, backup, restore and rollback.
+- [ ] STAGE-004 Test workspace/window state transitions and restoration.
+
+## 7. Screen Mirroring and Display
+
+- [ ] DISPLAY-001 Read real monitor outputs, modes, resolution, refresh, scale, position and enabled state from Hyprland IPC/system APIs.
+- [ ] DISPLAY-002 Wireless mirroring/casting only through detected compatible provider; distinguish it from ordinary multi-monitor setup and Apple AirPlay.
+- [ ] DISPLAY-003 Brightness control only for detected supported backends (sysfs/brightnessctl/DDC/portal); safe range, debounce and error reporting.
+- [ ] DISPLAY-004 Night Light/temperature controls only if real provider is detected.
+- [ ] DISPLAY-005 True Tone is Apple-specific; show Not applicable on Linux.
+- [ ] DISPLAY-006 Link to system display settings when feature/provider unavailable.
+- [ ] DISPLAY-007 Test monitor parsing, missing brightness devices and provider bounds.
+
+## 8. Sound and Now Playing
+
+- [ ] SOUND-001 Runtime-detect PipeWire/PulseAudio provider without requiring package installation.
+- [ ] SOUND-002 Show actual output/input devices and defaults.
+- [ ] SOUND-003 Working volume slider, mute, output/input selection and backend-confirmed state.
+- [ ] SOUND-004 Input controls/levels only when real data is exposed.
+- [ ] SOUND-005 MPRIS discovery and real Now Playing title/artist/album/artwork/status.
+- [ ] SOUND-006 Play/pause/next/previous/seek only when player advertises capability.
+- [ ] SOUND-007 Handle no service/player, multiple players, missing metadata, device removal and failed commands.
+- [ ] SOUND-008 Provider/parser/capability tests and target integration tests.
+
+## 9. Other Modules
+
+- [ ] OTHER-001 Accessibility Shortcuts: discover supported Linux assistive services/actions or delegate to settings; clear state and feedback.
+- [ ] OTHER-002 Battery: detect UPower/sysfs; show actual charge/state/time only when available; desktop with no battery = Not applicable, never dummy percentage.
+- [ ] OTHER-003 Hearing: define Linux audio/accessibility equivalents; integrate only with real PipeWire/BlueZ/provider capability.
+- [ ] OTHER-004 Fast User Switching: detect session/display-manager support and delegate safely; no privileged in-process switching.
+- [ ] OTHER-005 Keyboard Brightness: detect writable backlight device and actual range; unsupported keyboard = Not available, no fake slider.
+- [ ] OTHER-006 Tests for absent devices, unsupported services, permissions and valid ranges.
+
+## 10. Menu Bar Only / Shell integrations
+
+- [ ] BAR-001 Clock: provide Noctalia clock preferences/integration; avoid duplicate clock without opt-in.
+- [ ] BAR-002 Spotlight: Linux search/launcher equivalent must be separately named and provider-backed.
+- [ ] BAR-003 Siri: Apple-only; optionally link to configured voice assistant without calling it Siri.
+- [ ] BAR-004 Time Machine: show backup status only from detected backup provider; do not imply Apple Time Machine.
+- [ ] BAR-005 VPN: discover and control NetworkManager VPN only with safe real backend.
+- [ ] BAR-006 Noctalia remains responsible for actual panel/tray rendering; HyprDesk may configure/link, not replace shell.
+
+## 11. Unified System / Noctalia / HyprDesk appearance
+
+- [ ] THEME-001 Replace boolean Light/Dark preference with System / Light / Dark mode; retain backward compatibility with existing light/dark preference file.
+- [ ] THEME-002 System mode reads desktop color-scheme preference from XDG Desktop Portal Settings where available; optional gsettings provider may be used only as a detected fallback, not a GNOME assumption.
+- [ ] THEME-003 HyprDesk uses detected system appearance on startup and responds live to preference changes without restart.
+- [ ] THEME-004 GPUI semantic theme tokens drive all application surfaces, titlebar, sidebar, modules, dialogs, controls, text, borders, icons, hover/focus/disabled/selected/error states.
+- [ ] THEME-005 If system preference cannot be read, keep last effective appearance and clearly report source/unknown state; do not silently claim System sync.
+- [ ] THEME-006 Palette precedence documented and deterministic: user HyprDesk override > opted-in verified Noctalia palette > GPUI semantic defaults.
+- [ ] THEME-007 Inspect current Noctalia theme/palette API/config before implementation; consume verified format only, never guess schema or write into Noctalia config without explicit user opt-in.
+- [ ] THEME-008 Distinguish mode sync (Light/Dark) from exact palette sync (accent/background/surface/text); exact color following only when source exports those values.
+- [ ] THEME-009 Add accent/palette editor, preview, schema validation and persistence if supported by GPUI Kit.
+- [ ] THEME-010 HyprDesk theme changes must not silently alter global GTK/system theme or other apps. System sync is read-only unless a separate explicit supported system action exists.
+- [ ] THEME-011 Avoid polling loops; use portal/D-Bus change notifications or modest fallback refresh.
+- [ ] THEME-012 Test System/Light/Dark, startup, live updates, persistence, invalid config, portal absent, Noctalia absent, precedence and source loss.
+- [ ] THEME-013 Visual audit every page in light/dark and high-contrast/disabled/focus/hover/pressed/error/empty states.
+
+## 12. Documentation and release acceptance
+
+- [ ] DOC-001 Architecture: module-provider abstraction, optional system backends, async execution and failure model.
+- [ ] DOC-002 Feature matrix: implemented/provider unavailable/unsupported Apple-only/planned.
+- [ ] DOC-003 Document macOS Ventura Figure C as reference catalog and Linux-native equivalents.
+- [ ] DOC-004 Document UTokyo Wi-Fi Step 1 reference and the corresponding HyprDesk Wi-Fi flow.
+- [ ] DOC-005 Troubleshooting for missing NetworkManager, BlueZ, PipeWire, MPRIS, portal, brightness, battery and notification providers; no auto-install.
+- [ ] QA-001 cargo fmt --all -- --check.
+- [ ] QA-002 cargo check --workspace --locked; cargo test --workspace --locked.
+- [ ] QA-003 cargo clippy --workspace --all-targets --locked -- -D warnings.
+- [ ] QA-004 Confirm source, Cargo.lock and produced binary remain GTK-free.
+- [ ] QA-005 Test Arch + Hyprland + Noctalia without installing extra packages.
+- [ ] QA-006 Test every provider's missing-service, permission-denied and disconnect path.
+- [ ] QA-007 Confirm provider work never freezes GPUI and all actions show confirmed result.
+- [ ] QA-008 Confirm system theme and opted-in Noctalia palette update HyprDesk live.
+- [ ] QA-009 Record CI/runtime evidence before checking acceptance boxes.

@@ -28,7 +28,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo build --release --workspace
 ```
 
-Run the optimized application:
+Run the optimized application (the script rebuilds the current checkout first):
 
 ```bash
 bash ./scripts/run.sh
@@ -51,8 +51,7 @@ Or launch it directly:
 
 ```bash
 mkdir -p ~/.local/bin ~/.local/share/applications
-install -Dm755 target/release/hyprdesk ~/.local/bin/hyprdesk
-install -Dm644 hyprdesk.desktop ~/.local/share/applications/hyprdesk.desktop
+bash ./setup.sh
 ```
 
 Ensure `~/.local/bin` is included in PATH before launching from the application menu.

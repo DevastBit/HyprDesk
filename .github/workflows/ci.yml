@@ -12,9 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
+      - name: Install Git, Rust and GPUI platform libraries
+        run: pacman -Syu --noconfirm --needed git rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
       - uses: actions/checkout@v4
-      - name: Install Rust and GPUI platform libraries
-        run: pacman -Syu --noconfirm --needed rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
       - name: Format Rust sources
         run: cargo fmt --all
       - name: Verify formatting

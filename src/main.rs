@@ -20,10 +20,11 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HyprlandEvent, HyprlandIpc, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
+const SYSTEM_SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -34,6 +35,7 @@ enum Page {
     Keybinds,
     Workspaces,
     Settings,
+    Activity,
 }
 
 impl Page {
@@ -46,6 +48,7 @@ impl Page {
             Self::Keybinds => "Keybinds",
             Self::Workspaces => "Workspaces",
             Self::Settings => "Settings",
+            Self::Activity => "Activity Center",
         }
     }
 }
@@ -302,24 +305,124 @@ fn info_panel(
         )
 }
 
+#[derive(Clone)]
+struct SystemSnapshot {
+    memory_used: String,
+    memory_total: String,
+    memory_percent: String,
+    swap_used: String,
+    swap_total: String,
+    cpu_percent: String,
+    uptime: String,
+    battery: String,
+    status: String,
+}
+
+impl Default for SystemSnapshot {
+    fn default() -> Self {
+        Self {
+            memory_used: "—".to_owned(), memory_total: "—".to_owned(),
+            memory_percent: "—".to_owned(), swap_used: "—".to_owned(),
+            swap_total: "—".to_owned(), cpu_percent: "—".to_owned(),
+            uptime: "—".to_owned(), battery: "No battery detected".to_owned(),
+            status: "Collecting Linux telemetry…".to_owned(),
+        }
+    }
+}
+
+fn format_kib(kib: u64) -> String {
+    format!("{:.1} GiB", kib as f64 / 1024.0 / 1024.0)
+}
+
+fn system_snapshot_from_host(host: &HostSnapshot, previous_cpu: Option<&hyprdesk_core::CpuSnapshot>) -> SystemSnapshot {
+    let memory_percent = if host.memory.total_kib == 0 {
+        "—".to_owned()
+    } else {
+        format!("{:.1}%", host.memory.used_kib as f64 / host.memory.total_kib as f64 * 100.0)
+    };
+    let swap_used = host.memory.swap_total_kib.saturating_sub(host.memory.swap_free_kib);
+    let cpu_percent = previous_cpu.and_then(|previous| host.cpu.utilization_since(previous))
+        .map(|value| format!("{value:.1}%")).unwrap_or_else(|| "Sampling…".to_owned());
+    let uptime = format!("{}d {:02}h {:02}m", host.uptime_seconds / 86400,
+        (host.uptime_seconds / 3600) % 24, (host.uptime_seconds / 60) % 60);
+    let battery = if host.batteries.is_empty() {
+        "No battery/UPS detected".to_owned()
+    } else {
+        host.batteries.iter().map(|item| format!("{}: {}{}", item.name,
+            item.capacity_percent.map(|value| format!("{value}%")).unwrap_or_else(|| "unknown charge".to_owned()),
+            item.status.as_ref().map(|value| format!(" · {value}")).unwrap_or_default()))
+            .collect::<Vec<_>>().join(" | ")
+    };
+    SystemSnapshot {
+        memory_used: format_kib(host.memory.used_kib), memory_total: format_kib(host.memory.total_kib),
+        memory_percent, swap_used: format_kib(swap_used), swap_total: format_kib(host.memory.swap_total_kib),
+        cpu_percent, uptime, battery,
+        status: "Live data from procfs/sysfs · sampled every second".to_owned(),
+    }
+}
+
 struct HyprDesk {
     page: Page,
     light_theme: bool,
     preference_notice: String,
     snapshot: LiveSnapshot,
+    system_snapshot: SystemSnapshot,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
+    _system_worker_task: Task<()>,
+    _system_ui_task: Task<()>,
 }
 
 impl HyprDesk {
     fn new(cx: &mut Context<Self>, light_theme: bool) -> Self {
         let (sender, receiver) = mpsc::channel();
+        let (system_sender, system_receiver) = mpsc::channel();
 
         let event_worker_task = cx.spawn(async move |_this, cx| {
             cx.background_spawn(async move {
                 run_event_worker(sender);
             })
             .await;
+        });
+
+        let system_worker_task = cx.spawn(async move |_this, cx| {
+            cx.background_spawn(async move {
+                let mut previous_cpu = None;
+                loop {
+                    match read_host_snapshot() {
+                        Ok(host) => {
+                            let snapshot = system_snapshot_from_host(&host, previous_cpu.as_ref());
+                            previous_cpu = Some(host.cpu.clone());
+                            if system_sender.send(snapshot).is_err() { return; }
+                        }
+                        Err(error) => {
+                            if system_sender.send(SystemSnapshot {
+                                status: format!("Linux telemetry unavailable: {error}"),
+                                ..SystemSnapshot::default()
+                            }).is_err() { return; }
+                        }
+                    }
+                    thread::sleep(SYSTEM_SAMPLE_INTERVAL);
+                }
+            }).await;
+        });
+
+        let system_ui_task = cx.spawn(async move |this, cx| {
+            loop {
+                loop {
+                    match system_receiver.try_recv() {
+                        Ok(snapshot) => {
+                            if this.update(cx, |view, cx| {
+                                view.system_snapshot = snapshot;
+                                cx.notify();
+                            }).is_err() { return; }
+                        }
+                        Err(TryRecvError::Empty) => break,
+                        Err(TryRecvError::Disconnected) => return,
+                    }
+                }
+                cx.background_executor().timer(EVENT_UI_POLL_INTERVAL).await;
+            }
         });
 
         let event_ui_task = cx.spawn(async move |this, cx| {
@@ -354,8 +457,11 @@ impl HyprDesk {
                 status: "Connecting to Hyprland event stream…".to_owned(),
                 ..LiveSnapshot::default()
             },
+            system_snapshot: SystemSnapshot::default(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
+            _system_worker_task: system_worker_task,
+            _system_ui_task: system_ui_task,
         }
     }
 
@@ -1033,6 +1139,16 @@ impl HyprDesk {
         match self.page {
             Page::Home => self.render_home(cx).into_any_element(),
             Page::ControlCenter => self.render_control_center(cx).into_any_element(),
+            Page::Activity => v_flex().size_full().gap_5().p_6()
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Activity Center"))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.system_snapshot.status.clone()))
+                .child(h_flex().gap_3().child(metric_card("CPU LOAD", self.system_snapshot.cpu_percent.clone(), "Measured from procfs counter deltas", cx)).child(metric_card("RAM", self.system_snapshot.memory_percent.clone(), "Used / total", cx)))
+                .child(h_flex().gap_3().child(metric_card("MEMORY USED", self.system_snapshot.memory_used.clone(), "MemTotal minus MemAvailable", cx)).child(metric_card("MEMORY TOTAL", self.system_snapshot.memory_total.clone(), "Physical memory", cx)))
+                .child(h_flex().gap_3().child(metric_card("SWAP USED", self.system_snapshot.swap_used.clone(), "Used / total", cx)).child(metric_card("SWAP TOTAL", self.system_snapshot.swap_total.clone(), "Swap capacity", cx)))
+                .child(info_panel("System uptime", &self.system_snapshot.uptime, cx))
+                .child(info_panel("Battery / UPS", &self.system_snapshot.battery, cx))
+                .into_any_element(),
+
             Page::Appearance => self.render_appearance(cx).into_any_element(),
             Page::Windows => v_flex()
                 .size_full()

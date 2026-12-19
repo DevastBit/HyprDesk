@@ -288,3 +288,28 @@ mod cpu_usage_tests {
         assert_eq!(sample.utilization_since(&sample), None);
     }
 }
+
+#[cfg(test)]
+mod linux_procfs_tests {
+    use super::*;
+
+    #[test]
+    fn live_host_snapshot_has_real_positive_memory() {
+        let snapshot = read_host_snapshot().expect("Linux procfs should be available in CI");
+        assert!(snapshot.memory.total_kib > 0);
+        assert!(snapshot.memory.available_kib <= snapshot.memory.total_kib);
+        assert!(snapshot.memory.swap_free_kib <= snapshot.memory.swap_total_kib);
+    }
+
+    #[test]
+    fn process_inventory_respects_requested_limit() {
+        let processes = read_processes(5).expect("procfs process status should be readable");
+        assert!(processes.len() <= 5);
+        assert!(processes.iter().all(|process| process.pid > 0 && !process.name.is_empty()));
+    }
+
+    #[test]
+    fn process_inventory_zero_limit_is_empty() {
+        assert!(read_processes(0).expect("procfs query should work").is_empty());
+    }
+}

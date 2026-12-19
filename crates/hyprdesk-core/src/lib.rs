@@ -20,3 +20,6 @@ pub use system::{
 
 pub mod providers;
 pub use providers::{ProviderCapabilities, discover_provider_capabilities};
+
+pub mod network;
+pub use network::{NetworkProviderError, WifiNetwork, WifiSnapshot, read_wifi_snapshot};

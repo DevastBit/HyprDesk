@@ -121,3 +121,26 @@ mod tests {
         );
     }
 }
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NetworkDevice {
+    pub interface: String,
+    pub kind: String,
+    pub state: String,
+    pub connection: Option<String>,
+}
+
+/// Read actual NetworkManager device/link state (Ethernet, Wi-Fi, etc.).
+pub fn read_network_devices() -> Result<Vec<NetworkDevice>, NetworkProviderError> {
+    let output = nmcli(&["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"])?;
+    Ok(output.lines().filter_map(|line| {
+        let fields = split_nmcli_fields(line, 4);
+        let interface = fields.first()?.trim().to_owned();
+        let kind = fields.get(1)?.trim().to_owned();
+        let state = fields.get(2)?.trim().to_owned();
+        let connection = fields.get(3).map(|value| value.trim().to_owned()).filter(|value| !value.is_empty() && *value != "--");
+        if interface.is_empty() { return None; }
+        Some(NetworkDevice { interface, kind, state, connection })
+    }).collect())
+}

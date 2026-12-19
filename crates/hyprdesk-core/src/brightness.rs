@@ -66,3 +66,14 @@ pub fn set_backlight_brightness(percent: u8) -> Result<BrightnessSnapshot, Brigh
     let _ = brightnessctl(&["set", &value])?;
     read_backlight_brightness()
 }
+
+
+#[cfg(test)]
+mod validation_tests {
+    use super::*;
+
+    #[test]
+    fn brightness_rejects_over_hundred_before_provider_call() {
+        assert!(matches!(set_backlight_brightness(101), Err(BrightnessProviderError::InvalidOutput(_))));
+    }
+}

@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install native GPUI dependencies
         run: pacman -Syu --noconfirm --needed rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
-      - name: Check workspace
-        run: cargo check --workspace
+      - name: Check workspace against Cargo.lock
+        run: cargo check --workspace --locked
       - name: Build release application
-        run: cargo build --release --workspace
+        run: cargo build --release --workspace --locked

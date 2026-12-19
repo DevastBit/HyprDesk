@@ -22,7 +22,7 @@ P0 cannot be called fully complete while reference image and target runtime veri
 - IPC JSON adapters for monitors, workspaces, clients and active window.
 - socket2 event-stream reader.
 - Standalone diagnostic CLI.
-- Home page background query for monitor/workspace/window counts.
+- Home page background query for monitor/workspace/window counts.\n- Home live state now consumes socket2 events and refreshes monitor/workspace/window snapshots on workspace, focus, window, monitor and config-reload events.\n- Event reader runs outside GTK, reports connection/error state, and retries after disconnects.\n- Typed event parsing and refresh-selection policy have unit tests.
 - Config discovery supports current hyprland.lua first and legacy hyprland.conf second.
 - Config write path checks concurrent content changes, creates timestamped backup, writes unique temporary file, syncs it, preserves existing permissions and atomically renames.
 - Apply pipeline reports rollback/rollback-reload failures instead of silently ignoring them.

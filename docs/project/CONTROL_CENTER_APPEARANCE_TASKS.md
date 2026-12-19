@@ -242,3 +242,8 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [x] SYS-PROVIDER-CORE-006 Query real NetworkManager device status for Ethernet/Wi-Fi interface type, connection state and active profile.
 - [ ] SYS-PROVIDER-CORE-004 Add real BlueZ, PipeWire, MPRIS and power provider actions, one provider at a time with tests.
 - [ ] SYS-PROVIDER-CORE-005 Add provider contract integration tests and Arch + Hyprland + Noctalia runtime verification.
+
+
+- [x] SYS-PROVIDER-CORE-007 Implement real BlueZ adapter powered/discovering state and paired-device listing via bluetoothctl, with honest provider/command errors.
+- [x] SYS-PROVIDER-CORE-008 Add Bluetooth power on/off actions through BlueZ and verify the resulting adapter state.
+- [x] SYS-PROVIDER-UI-003 Connect Control Center Bluetooth to asynchronous status refresh and power on/off actions; show paired-device metadata and provider feedback.

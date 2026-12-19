@@ -64,3 +64,21 @@ pub fn set_noctalia_theme_mode(mode: &str) -> Result<NoctaliaThemeSnapshot, Noct
     let _ = noctalia(&["msg", "theme-mode-set", mode])?;
     read_noctalia_theme()
 }
+
+
+/// Read Noctalia's notification Do Not Disturb state.
+pub fn read_noctalia_dnd() -> Result<bool, NoctaliaProviderError> {
+    let output = noctalia(&["msg", "notification-dnd-status"])?;
+    match output.to_ascii_lowercase().as_str() {
+        "on" | "enabled" | "true" => Ok(true),
+        "off" | "disabled" | "false" => Ok(false),
+        other => Err(NoctaliaProviderError::InvalidOutput(other.to_owned())),
+    }
+}
+
+/// Set Noctalia toast suppression and verify the actual DND state.
+pub fn set_noctalia_dnd(enabled: bool) -> Result<bool, NoctaliaProviderError> {
+    let value = if enabled { "on" } else { "off" };
+    let _ = noctalia(&["msg", "notification-dnd-set", value])?;
+    read_noctalia_dnd()
+}

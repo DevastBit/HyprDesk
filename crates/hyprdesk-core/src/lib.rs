@@ -1,5 +1,5 @@
 pub mod ipc;
-pub use ipc::{HyprlandIpc, IpcError, SessionInfo};
+pub use ipc::{HyprlandIpc, IpcError, SessionInfo, set_runtime_bool_option};
 pub mod config;
 pub use config::{ConfigError, ConfigFile};
 pub mod apply;

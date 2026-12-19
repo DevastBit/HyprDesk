@@ -19,7 +19,7 @@ mkdir -p "$USER_BIN" "$APP_DIR"
 cat > "$USER_BIN/hyprdesk" <<EOF
 #!/usr/bin/env bash
 set -Eeuo pipefail
-exec "$ROOT/scripts/run.sh" "\$@"
+exec bash "$ROOT/scripts/run.sh" "\$@"
 EOF
 chmod 755 "$USER_BIN/hyprdesk"
 

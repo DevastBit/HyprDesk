@@ -3,7 +3,8 @@
 //! This module only detects interfaces and binaries; it does not claim that
 //! their presence guarantees hardware support or grants mutation privileges.
 
-use std::{env, path::Path};\nuse std::os::unix::fs::PermissionsExt;
+use std::{env, path::Path};
+use std::os::unix::fs::PermissionsExt;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderCapabilities {

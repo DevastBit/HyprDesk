@@ -1,122 +1,32 @@
-/* HyprDesk · Fluid Glass GTK4 design system
- * GTK-native selectors and properties only; no web CSS features.
- */
-window.hyprdesk-window {
-  background: #111318;
-  color: #f3f4f8;
-  font-family: "Inter", "Cantarell", sans-serif;
-  font-size: 14px;
-}
-.app-shell {
-  background: #111318;
-}
-.sidebar {
-  padding: 26px 16px 18px;
-  background: #171a22;
-  border-right: 1px solid alpha(#dfe5ff, 0.07);
-}
-.brand-mark {
-  min-width: 36px;
-  min-height: 36px;
-  border-radius: 12px;
-  color: #11141a;
-  background: #aabaff;
-  font-size: 20px;
-  font-weight: 800;
-}
-.brand-name { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
-.section-label {
-  margin: 22px 10px 8px;
-  color: #747b8d;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-}
-.navigation { color: #b9c0d0; }
-.navigation row {
-  min-height: 38px;
-  margin: 2px 0;
-  padding: 4px 10px;
-  border-radius: 10px;
-}
-.navigation row:hover { background: alpha(#e8ecff, 0.06); color: #f1f3fb; }
-.navigation row:selected {
-  color: #e4e9ff;
-  background: #292e40;
-  border: 1px solid alpha(#aabaff, 0.14);
-}
-.profile-chip {
-  margin-top: 12px;
-  padding: 10px;
-  border-radius: 12px;
-  background: #20232d;
-  border: 1px solid alpha(#e5e9ff, 0.06);
-}
-.main-content { padding: 0 30px 28px; background: #111318; }
-.topbar {
-  min-height: 58px;
-  padding: 0 2px;
-  border-bottom: 1px solid alpha(#e3e8ff, 0.07);
-}
+window.hyprdesk-window { background-color: #111318; color: #f3f4f8; font-family: "Cantarell", sans-serif; font-size: 14px; }
+.app-shell { background-color: #111318; }
+.sidebar { padding: 26px 16px 18px; background-color: #171a22; border-right: 1px solid #303442; }
+.brand-mark { min-width: 36px; min-height: 36px; border-radius: 12px; color: #11141a; background-color: #aabaff; font-size: 20px; font-weight: 800; }
+.brand-name { font-size: 18px; font-weight: 800; }
+.section-label { margin: 22px 10px 8px; color: #858da1; font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+.navigation { color: #b9c0d0; background-color: transparent; }
+.navigation row { min-height: 38px; margin: 2px 0; padding: 4px 10px; border-radius: 10px; }
+.navigation row:hover { background-color: #252a36; color: #f1f3fb; }
+.navigation row:selected { color: #e4e9ff; background-color: #292e40; border: 1px solid #454d66; }
+.profile-chip { margin-top: 12px; padding: 10px; border-radius: 12px; background-color: #20232d; border: 1px solid #303442; }
+.main-content { padding: 0 30px 28px; background-color: #111318; color: #f3f4f8; }
+.topbar { min-height: 58px; padding: 0 2px; border-bottom: 1px solid #303442; background-color: #111318; }
 .eyebrow { color: #858da1; font-size: 10px; font-weight: 800; letter-spacing: 1.25px; }
-.status-pill {
-  padding: 7px 11px;
-  border-radius: 99px;
-  color: #9ce5c0;
-  background: #1b3029;
-  border: 1px solid #29493b;
-  font-size: 11px;
-  font-weight: 650;
-}
-.status-pill.warning { color: #f1ca8a; background: #342a1e; border-color: #59452b; }
-.icon-button {
-  min-width: 36px;
-  min-height: 36px;
-  border-radius: 11px;
-  color: #d9def0;
-  background: #222630;
-  border: 1px solid #343949;
-}
-.icon-button:hover { background: #2b3040; border-color: #59617b; }
-.page { padding: 26px 0 0; }
-.hero {
-  padding: 22px 24px 24px;
-  border-radius: 22px;
-  background: #1b1e28;
-  border: 1px solid #303442;
-}
-.hero-title { font-size: 32px; font-weight: 800; letter-spacing: -1px; color: #f5f6fc; }
-.hero-subtitle, .muted { color: #969daf; font-size: 13px; }
+.status-pill { padding: 7px 11px; border-radius: 99px; color: #9ce5c0; background-color: #1b3029; border: 1px solid #29493b; font-size: 11px; font-weight: 650; }
+.status-pill.warning { color: #f1ca8a; background-color: #342a1e; border-color: #59452b; }
+.icon-button { min-width: 36px; min-height: 36px; border-radius: 11px; color: #d9def0; background-color: #222630; border: 1px solid #343949; }
+.icon-button:hover { background-color: #2b3040; border-color: #59617b; }
+.page { padding: 26px 0 0; background-color: #111318; color: #f3f4f8; }
+.hero { padding: 22px 24px 24px; border-radius: 22px; background-color: #1b1e28; border: 1px solid #303442; }
+.hero-title { font-size: 32px; font-weight: 800; color: #f5f6fc; }
+.hero-subtitle, .muted { color: #a6adbf; font-size: 13px; }
 .section-title { margin-top: 8px; font-size: 17px; font-weight: 750; color: #e8ebf5; }
 .page-title { font-size: 28px; font-weight: 800; color: #f5f6fc; }
 .card-row { margin-bottom: 4px; }
-.glass-card {
-  min-height: 112px;
-  padding: 18px;
-  border-radius: 17px;
-  background: #1b1e27;
-  border: 1px solid #303442;
-}
-.glass-card:hover { background: #222632; border-color: #505a78; }
-.card-glyph {
-  min-width: 40px;
-  min-height: 40px;
-  border-radius: 13px;
-  color: #c5ceff;
-  background: #292f43;
-  border: 1px solid #3a4564;
-  font-size: 18px;
-  font-weight: 700;
-}
+.glass-card { min-height: 112px; padding: 18px; border-radius: 17px; background-color: #1b1e27; border: 1px solid #303442; }
+.glass-card:hover { background-color: #222632; border-color: #505a78; }
+.card-glyph { min-width: 40px; min-height: 40px; border-radius: 13px; color: #c5ceff; background-color: #292f43; border: 1px solid #3a4564; font-size: 18px; font-weight: 700; }
 .card-title { font-size: 14px; font-weight: 750; color: #edf0fa; }
-.primary-button {
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 12px;
-  color: #12151b;
-  background: #aabaff;
-  border: 1px solid #aabaff;
-  font-weight: 750;
-}
-.primary-button:hover { background: #bdc8ff; }
-.shell-separator { background: alpha(#e2e7ff, 0.08); }
+.primary-button { min-height: 40px; padding: 0 16px; border-radius: 12px; color: #12151b; background-color: #aabaff; border: 1px solid #aabaff; font-weight: 750; }
+.primary-button:hover { background-color: #bdc8ff; }
+.shell-separator { background-color: #303442; }

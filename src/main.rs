@@ -1041,10 +1041,10 @@ impl HyprDesk {
                             "No visible networks (or radio disabled)".to_owned()
                         } else {
                             snapshot.networks.iter().map(|network| format!(
-                                "{}{} · {}% · {}",
+                                "{}{} · {} · {}",
                                 if network.in_use { "Connected: " } else { "" },
                                 network.ssid,
-                                network.signal_percent.map(|value| value.to_string()).unwrap_or_else(|| "signal n/a".to_owned()),
+                                network.signal_percent.map(|value| format!("{value}%")).unwrap_or_else(|| "signal n/a".to_owned()),
                                 if network.security.is_empty() { "Open/unknown security" } else { &network.security }
                             )).collect::<Vec<_>>().join("\n")
                         };

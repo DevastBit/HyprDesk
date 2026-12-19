@@ -236,7 +236,7 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [x] SYS-MON-CORE-006 Add bounded procfs process inventory sorted by resident memory, with PID/name/state/UID/RSS metadata; command-line and environment data are deliberately excluded.\n- [x] SYS-MON-UI-002 Show top 8 resident-memory processes in Activity Center using a five-second background sample cadence.\n- [ ] SYS-MON-UI-001 Add sortable GPUI process table and safe terminate/nice actions with ownership/permission checks.
 - [ ] SYS-PROVIDER-CORE-002 Replace binary-presence hints with authoritative D-Bus/service capability queries and per-feature read/write support matrix.
 - [x] SYS-PROVIDER-CORE-003 Implement actual NetworkManager Wi-Fi radio/scan and device-status queries, escaped SSID parsing, and honest missing/failure errors (read-only; connect/disconnect and secure credential mutation remain open).
-- [x] SYS-PROVIDER-UI-001 Connect Control Center Wi-Fi to a real asynchronous refresh action and display radio state, visible SSIDs, signal/security and provider errors.
+- [x] SYS-PROVIDER-UI-001 Connect Control Center Wi-Fi to real asynchronous refresh and radio enable/disable actions; display actual radio state, visible SSIDs, signal/security, read-back verification and provider errors. Network profile connection/credential entry is still open.
 - [x] SYS-PROVIDER-CORE-006 Query real NetworkManager device status for Ethernet/Wi-Fi interface type, connection state and active profile.
 - [ ] SYS-PROVIDER-CORE-004 Add real BlueZ, PipeWire, MPRIS and power provider actions, one provider at a time with tests.
 - [ ] SYS-PROVIDER-CORE-005 Add provider contract integration tests and Arch + Hyprland + Noctalia runtime verification.

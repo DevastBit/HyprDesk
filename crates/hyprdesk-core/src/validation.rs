@@ -14,7 +14,7 @@ pub enum ValidationError {
 pub fn validate_config(path: impl AsRef<Path>) -> Result<String, ValidationError> {
     let path = path.as_ref();
     if !path.is_file() { return Err(ValidationError::Missing(path.display().to_string())); }
-    let output = Command::new("hyprctl").args(["config", "errors"]).output()?;
+    let output = Command::new("hyprctl").arg("configerrors").output()?;
     if !output.status.success() {
         return Err(ValidationError::Failed(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
     }

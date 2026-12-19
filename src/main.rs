@@ -27,7 +27,7 @@ fn glass_card(title: &str, subtitle: &str, icon: &str) -> GtkBox {
 
 fn nav_button(text: &str, active: bool) -> Button {
     let button = Button::with_label(text);
-    button.add_css_class("nav-button");
+    button.add_css_class("nav-button");\n    button.set_halign(gtk::Align::Fill);\n    button.set_hexpand(true);\n    button.set_focus_on_click(false);
     if active { button.add_css_class("active"); }
     button
 }
@@ -44,16 +44,16 @@ fn build_ui(app: &Application) {
     let root = GtkBox::new(Orientation::Horizontal, 0);
     root.add_css_class("app-shell");
 
-    let sidebar = GtkBox::new(Orientation::Vertical, 12);
+    let sidebar = GtkBox::new(Orientation::Vertical, 6);
     sidebar.add_css_class("sidebar");
-    sidebar.set_width_request(220);
+    sidebar.set_width_request(208);\n    sidebar.set_spacing(5);
     let brand = GtkBox::new(Orientation::Horizontal, 10);
     let mark = Label::new(Some("✦"));
     mark.add_css_class("brand-mark");
     brand.append(&mark);
     brand.append(&label("HyprDesk", "brand-name"));
     sidebar.append(&brand);
-    sidebar.append(&label("WORKSPACE", "section-label"));
+    let workspace_label = label("WORKSPACE", "section-label");\n    workspace_label.set_margin_top(12);\n    sidebar.append(&workspace_label);
     for (name, active) in [("⌂   Home", true), ("◈   Theme Studio", false), ("▣   Window Studio", false), ("⌨   Keybinds", false), ("▦   Workspaces", false), ("⚙   Settings", false)] {
         sidebar.append(&nav_button(name, active));
     }

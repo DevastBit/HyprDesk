@@ -172,7 +172,7 @@ fn build_ui(app: &Application) {
     let live_result = Arc::new(Mutex::new(String::from("Hyprland live state: connecting…")));
     let worker_result = Arc::clone(&live_result);
     std::thread::spawn(move || {
-        use hyprdesk_core::{EventStream, HyprlandEvent};
+        use hyprdesk_core::{EventStream, HyprlandEvent, requires_state_refresh};
         use std::time::Duration;
 
         loop {
@@ -186,15 +186,7 @@ fn build_ui(app: &Application) {
                             match stream.next_event() {
                                 Ok(Some(line)) => {
                                     let Some(event) = HyprlandEvent::parse(&line) else { continue };
-                                    let refresh = matches!(
-                                        event.name.as_str(),
-                                        "workspace" | "workspacev2" | "focusedmon" | "focusedmonv2"
-                                            | "activewindow" | "activewindowv2" | "openwindow"
-                                            | "closewindow" | "movewindow" | "movewindowv2"
-                                            | "monitoradded" | "monitoraddedv2" | "monitorremoved"
-                                            | "monitorremovedv2" | "configreloaded"
-                                    );
-                                    if !refresh {
+                                    if !requires_state_refresh(&event.name) {
                                         continue;
                                     }
                                     let summary = match (ipc.monitors(), ipc.workspaces(), ipc.clients()) {

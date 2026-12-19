@@ -47,6 +47,51 @@ pub struct BatterySnapshot {
     pub energy_full: Option<u64>,
 }
 
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessSnapshot {
+    pub pid: u32,
+    pub name: String,
+    pub state: Option<String>,
+    pub uid: Option<u32>,
+    pub resident_kib: Option<u64>,
+}
+
+/// Return a bounded, memory-sorted process inventory from procfs. Only basic
+/// status metadata is read; command lines, environment and secrets are not.
+pub fn read_processes(limit: usize) -> Result<Vec<ProcessSnapshot>, HostReadError> {
+    let root = Path::new("/proc");
+    let entries = fs::read_dir(root)
+        .map_err(|error| HostReadError::Io(format!("{}: {error}", root.display())))?;
+    let mut processes = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|error| HostReadError::Io(error.to_string()))?;
+        let Some(pid) = entry.file_name().to_str().and_then(|name| name.parse::<u32>().ok()) else {
+            continue;
+        };
+        let status = match fs::read_to_string(entry.path().join("status")) {
+            Ok(status) => status,
+            Err(_) => continue, // process may have exited or be inaccessible
+        };
+        let mut name = None;
+        let mut state = None;
+        let mut uid = None;
+        let mut resident_kib = None;
+        for line in status.lines() {
+            if let Some(value) = line.strip_prefix("Name:") { name = Some(value.trim().to_owned()); }
+            else if let Some(value) = line.strip_prefix("State:") { state = Some(value.trim().to_owned()); }
+            else if let Some(value) = line.strip_prefix("Uid:") { uid = value.split_whitespace().next().and_then(|v| v.parse().ok()); }
+            else if let Some(value) = line.strip_prefix("VmRSS:") { resident_kib = value.split_whitespace().next().and_then(|v| v.parse().ok()); }
+        }
+        processes.push(ProcessSnapshot {
+            pid, name: name.unwrap_or_else(|| "unknown".to_owned()), state, uid, resident_kib,
+        });
+    }
+    processes.sort_by_key(|process| std::cmp::Reverse(process.resident_kib.unwrap_or(0)));
+    processes.truncate(limit);
+    Ok(processes)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostSnapshot {
     pub memory: MemorySnapshot,

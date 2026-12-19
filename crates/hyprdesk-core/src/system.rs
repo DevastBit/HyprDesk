@@ -223,7 +223,7 @@ mod cpu_usage_tests {
     #[test]
     fn utilization_calculates_busy_and_idle_deltas() {
         let previous = CpuSnapshot { counters: [100, 0, 50, 200, 10, 0, 0, 0] };
-        let current = CpuSnapshot { counters: [150, 0, 70, 220, 10, 0, 0, 0] };
+        let current = CpuSnapshot { counters: [145, 0, 65, 220, 10, 0, 0, 0] };
         assert_eq!(current.utilization_since(&previous), Some(75.0));
     }
 

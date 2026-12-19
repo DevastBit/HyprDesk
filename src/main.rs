@@ -280,7 +280,7 @@ fn metric_card(
 
 fn info_panel(
     title: &'static str,
-    description: &'static str,
+    description: &str,
     cx: &Context<HyprDesk>,
 ) -> impl IntoElement {
     v_flex()
@@ -301,7 +301,7 @@ fn info_panel(
             div()
                 .text_sm()
                 .text_color(cx.theme().muted_foreground)
-                .child(description),
+                .child(description.to_owned()),
         )
 }
 

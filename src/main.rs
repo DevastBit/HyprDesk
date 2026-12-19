@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_wifi_snapshot, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -367,6 +367,9 @@ struct HyprDesk {
     preference_notice: String,
     snapshot: LiveSnapshot,
     system_snapshot: SystemSnapshot,
+    wifi_status: String,
+    wifi_radio: String,
+    wifi_networks: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -458,6 +461,9 @@ impl HyprDesk {
                 ..LiveSnapshot::default()
             },
             system_snapshot: SystemSnapshot::default(),
+            wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
+            wifi_radio: "—".to_owned(),
+            wifi_networks: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1005,6 +1011,40 @@ impl HyprDesk {
             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.preference_notice.clone()))
     }
 
+
+    fn refresh_wifi(&mut self, cx: &mut Context<Self>) {
+        self.wifi_status = "Querying NetworkManager…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_wifi_snapshot() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.wifi_radio = if snapshot.radio_enabled { "Enabled".to_owned() } else { "Disabled".to_owned() };
+                        view.wifi_networks = if snapshot.networks.is_empty() {
+                            "No visible networks (or radio disabled)".to_owned()
+                        } else {
+                            snapshot.networks.iter().map(|network| format!(
+                                "{}{} · {}% · {}",
+                                if network.in_use { "Connected: " } else { "" },
+                                network.ssid,
+                                network.signal_percent.map(|value| value.to_string()).unwrap_or_else(|| "signal n/a".to_owned()),
+                                if network.security.is_empty() { "Open/unknown security" } else { &network.security }
+                            )).collect::<Vec<_>>().join("\n")
+                        };
+                        view.wifi_status = "Read from live NetworkManager query".to_owned();
+                    }
+                    Err(error) => {
+                        view.wifi_radio = "Unavailable".to_owned();
+                        view.wifi_networks = "No network data".to_owned();
+                        view.wifi_status = error.to_string();
+                    }
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1129,7 +1169,13 @@ impl HyprDesk {
                     .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Control Center"))
                     .child(div().text_sm().text_color(cx.theme().muted_foreground).child("A catalog of quick controls and settings. Apple-only features are clearly marked; controls remain unavailable until backed by real Linux providers.")),
             )
-            .child(info_panel("Provider-first behavior", "This catalog is the first UI slice. It intentionally does not fake switches, SSIDs, device lists or status. NetworkManager, BlueZ, PipeWire, MPRIS, portals and other providers are wired in subsequent implementation tasks.", cx))
+            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Wi-Fi · NetworkManager"))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Radio: {}", self.wifi_radio)))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.wifi_status.clone()))
+                .child(Button::new("refresh-wifi").ghost().label("Refresh Wi-Fi state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
+            .child(info_panel("Provider-first behavior", "The UI only shows real provider results. NetworkManager scan/status is currently read-only; connect/disconnect and credential-safe mutation are still being implemented.", cx))
             .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
             .child(module_group("Other Modules", "Optional modules available to add", &other_modules))
             .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))

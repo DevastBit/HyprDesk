@@ -82,6 +82,8 @@ fn build_ui(app: &Application) {
     let stack = Stack::builder().hexpand(true).vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).transition_duration(140).build();
     let nav = StackSidebar::builder().stack(&stack).build();
     nav.add_css_class("navigation");
+    nav.set_vexpand(true);
+    nav.set_hexpand(true);
     sidebar.append(&nav);
     let footer = GtkBox::new(Orientation::Horizontal, 8);
     footer.add_css_class("profile-chip");

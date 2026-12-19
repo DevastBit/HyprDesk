@@ -91,3 +91,59 @@ impl ConfigFile {
 pub fn path_is_within(path: &Path, root: &Path) -> bool {
     path.canonicalize().ok().zip(root.canonicalize().ok()).is_some_and(|(p, r)| p.starts_with(r))
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_config(name: &str, contents: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("hyprdesk-{name}-{nonce}"));
+        fs::create_dir_all(&dir).expect("create test directory");
+        let path = dir.join("hyprland.lua");
+        fs::write(&path, contents).expect("write test config");
+        path
+    }
+
+    #[test]
+    fn rejects_nul_in_proposed_content_without_touching_file() {
+        let path = temp_config("nul", "original");
+        let config = ConfigFile::read(&path).expect("read config");
+        assert!(config.save_with_backup("bad\0content").is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "original");
+    }
+
+    #[test]
+    fn refuses_to_overwrite_concurrent_external_edits() {
+        let path = temp_config("concurrent", "snapshot");
+        let config = ConfigFile::read(&path).expect("read config");
+        fs::write(&path, "external change").expect("simulate external edit");
+        assert!(matches!(
+            config.save_with_backup("new content"),
+            Err(ConfigError::ConcurrentModification)
+        ));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "external change");
+    }
+
+    #[test]
+    fn saves_new_content_and_preserves_original_in_backup() {
+        let path = temp_config("backup", "before");
+        let config = ConfigFile::read(&path).expect("read config");
+        let backup = config.save_with_backup("after").expect("save config");
+        assert_eq!(fs::read_to_string(&path).unwrap(), "after");
+        assert_eq!(fs::read_to_string(backup).unwrap(), "before");
+    }
+
+    #[test]
+    fn syntax_validation_rejects_nul_bytes() {
+        let path = temp_config("validate", "safe");
+        let mut config = ConfigFile::read(path).expect("read config");
+        config.content.push('\0');
+        assert!(config.validate_syntax().is_err());
+    }
+}

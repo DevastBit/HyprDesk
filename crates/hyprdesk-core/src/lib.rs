@@ -6,3 +6,5 @@ pub mod apply;
 pub use apply::{ApplyError, ApplyReport, apply_config};
 pub mod events;
 pub use events::{EventError, EventStream};
+pub mod validation;
+pub use validation::{ValidationError, validate_config};

@@ -27,28 +27,28 @@ rustc --version
 cargo --version
 ```
 
-Build and run:
+Build and run without installing system packages:
 
 ```bash
-cargo build --release --workspace
-cargo run --release
+cargo build --release --workspace --locked
+./target/release/hyprdesk
 ```
 
-Or use the project scripts:
+To update the application-menu and dock launcher to this checkout:
 
 ```bash
-bash ./scripts/install-arch-deps.sh
-bash ./build.sh
-bash ./scripts/run.sh
+bash ./setup.sh
 ```
+
+This installs only a small user-level launcher in `~/.local/bin` and a desktop entry in `~/.local/share/applications`. The launcher rebuilds from this checkout before starting, so it cannot silently keep running a copied old binary. It does not install system packages.
 
 ## Verify
 
 ```bash
 cargo fmt --all -- --check
-cargo check --workspace
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
+cargo check --workspace --locked
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
 A graphical Wayland or X11 session and a working graphics driver are required to open the application window.

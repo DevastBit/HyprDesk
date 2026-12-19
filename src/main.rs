@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -370,7 +370,7 @@ struct HyprDesk {
     system_snapshot: SystemSnapshot,
     wifi_status: String,
     wifi_radio: String,
-    wifi_networks: String,\n    bluetooth_status: String,\n    bluetooth_powered: String,\n    bluetooth_devices: String,
+    wifi_networks: String,\n    bluetooth_status: String,\n    bluetooth_powered: String,\n    bluetooth_devices: String,\n    audio_status: String,\n    audio_volume: String,\n    audio_muted: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -478,7 +478,7 @@ impl HyprDesk {
             system_snapshot: SystemSnapshot::default(),
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
             wifi_radio: "—".to_owned(),
-            wifi_networks: "—".to_owned(),\n            bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),\n            bluetooth_powered: "—".to_owned(),\n            bluetooth_devices: "—".to_owned(),
+            wifi_networks: "—".to_owned(),\n            bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),\n            bluetooth_powered: "—".to_owned(),\n            bluetooth_devices: "—".to_owned(),\n            audio_status: "Not queried yet · wpctl provider required".to_owned(),\n            audio_volume: "—".to_owned(),\n            audio_muted: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1134,6 +1134,67 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn refresh_audio(&mut self, cx: &mut Context<Self>) {
+        self.audio_status = "Querying PipeWire default sink…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_default_audio() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
+                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_status = "Read from wpctl · default output".to_owned();
+                    }
+                    Err(error) => view.audio_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {
+        self.audio_status = "Changing output volume…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move {
+                let current = read_default_audio()?;
+                set_default_audio_volume((current.volume + delta).clamp(0.0, 1.5))
+            }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
+                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_status = "Volume changed · state verified".to_owned();
+                    }
+                    Err(error) => view.audio_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn change_audio_mute(&mut self, muted: bool, cx: &mut Context<Self>) {
+        self.audio_status = "Changing output mute state…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_default_audio_mute(muted) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
+                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_status = "Mute action completed · state verified".to_owned();
+                    }
+                    Err(error) => view.audio_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1277,6 +1338,16 @@ impl HyprDesk {
                     .child(Button::new("bluetooth-enable").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))
                     .child(Button::new("bluetooth-disable").ghost().label("Power off").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(false, cx))))
                     .child(Button::new("bluetooth-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx)))))
+            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Audio · PipeWire"))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Volume: {} · {}", self.audio_volume, self.audio_muted)))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.audio_status.clone()))
+                .child(h_flex().gap_2()
+                    .child(Button::new("audio-down").ghost().label("Volume −").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx))))
+                    .child(Button::new("audio-up").ghost().label("Volume +").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx))))
+                    .child(Button::new("audio-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(true, cx))))
+                    .child(Button::new("audio-unmute").ghost().label("Unmute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(false, cx))))
+                    .child(Button::new("audio-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx)))))
             .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
             .child(module_group("Other Modules", "Optional modules available to add", &other_modules))
             .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))

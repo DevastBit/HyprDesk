@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -1061,6 +1061,36 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn change_wifi_radio(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.wifi_status = if enabled { "Enabling Wi-Fi via NetworkManager…".to_owned() } else { "Disabling Wi-Fi via NetworkManager…".to_owned() };
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_wifi_radio(enabled) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.wifi_radio = if snapshot.radio_enabled { "Enabled".to_owned() } else { "Disabled".to_owned() };
+                        view.wifi_networks = snapshot.networks.iter().map(|network| format!(
+                            "{}{} · {}% · {}",
+                            if network.in_use { "Connected: " } else { "" },
+                            network.ssid,
+                            network.signal_percent.map(|value| value.to_string()).unwrap_or_else(|| "signal n/a".to_owned()),
+                            if network.security.is_empty() { "Open/unknown security" } else { &network.security }
+                        )).collect::<Vec<_>>().join("\n");
+                        if view.wifi_networks.is_empty() { view.wifi_networks = "No visible networks".to_owned(); }
+                        view.wifi_status = "Radio action completed · state verified from NetworkManager".to_owned();
+                    }
+                    Err(error) => {
+                        view.wifi_radio = "Action failed / state unknown".to_owned();
+                        view.wifi_status = error.to_string();
+                    }
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1190,7 +1220,10 @@ impl HyprDesk {
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Radio: {}", self.wifi_radio)))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.wifi_status.clone()))
-                .child(Button::new("refresh-wifi").ghost().label("Refresh Wi-Fi state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
+                .child(h_flex().gap_2()
+                    .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))
+                    .child(Button::new("wifi-disable").ghost().label("Disable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))))
+                    .child(Button::new("refresh-wifi").ghost().label("Refresh state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
             .child(info_panel("Provider-first behavior", "The UI only shows real provider results. NetworkManager scan/status is currently read-only; connect/disconnect and credential-safe mutation are still being implemented.", cx))
             .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
             .child(module_group("Other Modules", "Optional modules available to add", &other_modules))

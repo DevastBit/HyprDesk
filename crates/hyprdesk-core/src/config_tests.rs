@@ -44,10 +44,18 @@ fn save_creates_backup_and_replaces_contents() {
     let file = TestFile::new("old config\n");
     let config = ConfigFile::read(&file.path).expect("read config");
 
-    let backup = config.save_with_backup("new config\n").expect("save config");
+    let backup = config
+        .save_with_backup("new config\n")
+        .expect("save config");
 
-    assert_eq!(fs::read_to_string(&file.path).expect("read updated file"), "new config\n");
-    assert_eq!(fs::read_to_string(backup).expect("read backup"), "old config\n");
+    assert_eq!(
+        fs::read_to_string(&file.path).expect("read updated file"),
+        "new config\n"
+    );
+    assert_eq!(
+        fs::read_to_string(backup).expect("read backup"),
+        "old config\n"
+    );
 }
 
 #[test]
@@ -56,10 +64,15 @@ fn save_refuses_to_overwrite_concurrent_external_edit() {
     let config = ConfigFile::read(&file.path).expect("read config");
     fs::write(&file.path, "external edit\n").expect("external update");
 
-    let error = config.save_with_backup("HyprDesk edit\n").expect_err("must refuse conflict");
+    let error = config
+        .save_with_backup("HyprDesk edit\n")
+        .expect_err("must refuse conflict");
 
     assert!(matches!(error, ConfigError::ConcurrentModification));
-    assert_eq!(fs::read_to_string(&file.path).expect("read file"), "external edit\n");
+    assert_eq!(
+        fs::read_to_string(&file.path).expect("read file"),
+        "external edit\n"
+    );
 }
 
 #[test]
@@ -67,10 +80,15 @@ fn save_rejects_nul_without_touching_original() {
     let file = TestFile::new("valid config\n");
     let config = ConfigFile::read(&file.path).expect("read config");
 
-    let error = config.save_with_backup("invalid\0config").expect_err("NUL must be rejected");
+    let error = config
+        .save_with_backup("invalid\0config")
+        .expect_err("NUL must be rejected");
 
     assert!(matches!(error, ConfigError::Io(_)));
-    assert_eq!(fs::read_to_string(&file.path).expect("read original"), "valid config\n");
+    assert_eq!(
+        fs::read_to_string(&file.path).expect("read original"),
+        "valid config\n"
+    );
 }
 
 #[cfg(unix)]
@@ -82,8 +100,14 @@ fn save_preserves_file_mode() {
     fs::set_permissions(&file.path, fs::Permissions::from_mode(0o640)).expect("set mode");
     let config = ConfigFile::read(&file.path).expect("read config");
 
-    config.save_with_backup("replacement\n").expect("save config");
+    config
+        .save_with_backup("replacement\n")
+        .expect("save config");
 
-    let mode = fs::metadata(&file.path).expect("metadata").permissions().mode() & 0o777;
+    let mode = fs::metadata(&file.path)
+        .expect("metadata")
+        .permissions()
+        .mode()
+        & 0o777;
     assert_eq!(mode, 0o640);
 }

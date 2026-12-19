@@ -32,16 +32,29 @@ pub struct HyprlandIpc {
 impl HyprlandIpc {
     pub fn discover() -> Result<Self, IpcError> {
         let signature = env::var("HYPRLAND_INSTANCE_SIGNATURE").map_err(|_| IpcError::NoSession)?;
-        let runtime = env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).ok_or(IpcError::NoSocketPath)?;
+        let runtime = env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .ok_or(IpcError::NoSocketPath)?;
         let socket_dir = runtime.join("hypr").join(&signature);
         if !socket_dir.join(".socket.sock").exists() {
             return Err(IpcError::NoSocketPath);
         }
-        let hyprctl = env::var_os("HYPRCTL").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("hyprctl"));
-        Ok(Self { session: SessionInfo { signature, socket_dir, hyprctl }, timeout: Duration::from_secs(3) })
+        let hyprctl = env::var_os("HYPRCTL")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("hyprctl"));
+        Ok(Self {
+            session: SessionInfo {
+                signature,
+                socket_dir,
+                hyprctl,
+            },
+            timeout: Duration::from_secs(3),
+        })
     }
 
-    pub fn session(&self) -> &SessionInfo { &self.session }
+    pub fn session(&self) -> &SessionInfo {
+        &self.session
+    }
 
     pub fn query(&self, request: &str) -> Result<String, IpcError> {
         let mut stream = UnixStream::connect(self.session.socket_dir.join(".socket.sock"))?;
@@ -59,25 +72,41 @@ impl HyprlandIpc {
     }
 
     pub fn hyprctl_json<T: DeserializeOwned>(&self, command: &str) -> Result<T, IpcError> {
-        let output = Command::new(&self.session.hyprctl).args(["-j", command]).output()?;
+        let output = Command::new(&self.session.hyprctl)
+            .args(["-j", command])
+            .output()?;
         if !output.status.success() {
-            return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+            return Err(IpcError::Command(
+                String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            ));
         }
         Ok(serde_json::from_slice(&output.stdout)?)
     }
 
     pub fn version(&self) -> Result<String, IpcError> {
-        let output = Command::new(&self.session.hyprctl).arg("version").output()?;
+        let output = Command::new(&self.session.hyprctl)
+            .arg("version")
+            .output()?;
         if !output.status.success() {
-            return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+            return Err(IpcError::Command(
+                String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            ));
         }
         Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
     }
 
-    pub fn monitors(&self) -> Result<serde_json::Value, IpcError> { self.hyprctl_json("monitors") }
-    pub fn workspaces(&self) -> Result<serde_json::Value, IpcError> { self.hyprctl_json("workspaces") }
-    pub fn clients(&self) -> Result<serde_json::Value, IpcError> { self.hyprctl_json("clients") }
-    pub fn active_window(&self) -> Result<serde_json::Value, IpcError> { self.hyprctl_json("activewindow") }
+    pub fn monitors(&self) -> Result<serde_json::Value, IpcError> {
+        self.hyprctl_json("monitors")
+    }
+    pub fn workspaces(&self) -> Result<serde_json::Value, IpcError> {
+        self.hyprctl_json("workspaces")
+    }
+    pub fn clients(&self) -> Result<serde_json::Value, IpcError> {
+        self.hyprctl_json("clients")
+    }
+    pub fn active_window(&self) -> Result<serde_json::Value, IpcError> {
+        self.hyprctl_json("activewindow")
+    }
 }
 
 #[cfg(test)]

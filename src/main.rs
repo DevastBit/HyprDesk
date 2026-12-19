@@ -5,11 +5,12 @@ use std::{fs, path::PathBuf, time::Duration};
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Theme, ThemeMode, TitleBar,
     button::{Button, ButtonVariants as _},
-    h_flex, v_flex,
+    h_flex,
     sidebar::{
         Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
         SidebarMenuItem,
     },
+    v_flex,
 };
 use gpui_kit::{prelude::FluentBuilder as _, *};
 use hyprdesk_core::HyprlandIpc;
@@ -74,9 +75,18 @@ fn read_live_snapshot() -> LiveSnapshot {
     };
 
     let version = ipc.version();
-    let monitors = ipc.monitors().ok().and_then(|value| value.as_array().map(Vec::len));
-    let workspaces = ipc.workspaces().ok().and_then(|value| value.as_array().map(Vec::len));
-    let windows = ipc.clients().ok().and_then(|value| value.as_array().map(Vec::len));
+    let monitors = ipc
+        .monitors()
+        .ok()
+        .and_then(|value| value.as_array().map(Vec::len));
+    let workspaces = ipc
+        .workspaces()
+        .ok()
+        .and_then(|value| value.as_array().map(Vec::len));
+    let windows = ipc
+        .clients()
+        .ok()
+        .and_then(|value| value.as_array().map(Vec::len));
 
     let unavailable = usize::from(version.is_err())
         + usize::from(monitors.is_none())
@@ -113,13 +123,20 @@ fn load_light_theme() -> bool {
 
 fn save_theme(light: bool) -> Result<(), String> {
     let path = theme_file();
-    let parent = path.parent().ok_or_else(|| "Invalid theme preference path".to_owned())?;
+    let parent = path
+        .parent()
+        .ok_or_else(|| "Invalid theme preference path".to_owned())?;
     fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     fs::write(&path, if light { "light\n" } else { "dark\n" })
         .map_err(|error| format!("Could not save {}: {error}", path.display()))
 }
 
-fn metric_card(title: &'static str, value: String, detail: &'static str, cx: &Context<HyprDesk>) -> impl IntoElement {
+fn metric_card(
+    title: &'static str,
+    value: String,
+    detail: &'static str,
+    cx: &Context<HyprDesk>,
+) -> impl IntoElement {
     v_flex()
         .flex_1()
         .min_w_0()
@@ -129,12 +146,33 @@ fn metric_card(title: &'static str, value: String, detail: &'static str, cx: &Co
         .bg(cx.theme().popover)
         .border_1()
         .border_color(cx.theme().border)
-        .child(div().text_xs().font_bold().text_color(cx.theme().muted_foreground).child(title))
-        .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child(value))
-        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
+        .child(
+            div()
+                .text_xs()
+                .font_bold()
+                .text_color(cx.theme().muted_foreground)
+                .child(title),
+        )
+        .child(
+            div()
+                .text_2xl()
+                .font_bold()
+                .text_color(cx.theme().foreground)
+                .child(value),
+        )
+        .child(
+            div()
+                .text_xs()
+                .text_color(cx.theme().muted_foreground)
+                .child(detail),
+        )
 }
 
-fn info_panel(title: &'static str, description: &'static str, cx: &Context<HyprDesk>) -> impl IntoElement {
+fn info_panel(
+    title: &'static str,
+    description: &'static str,
+    cx: &Context<HyprDesk>,
+) -> impl IntoElement {
     v_flex()
         .flex_1()
         .gap_2()
@@ -143,8 +181,18 @@ fn info_panel(title: &'static str, description: &'static str, cx: &Context<HyprD
         .bg(cx.theme().popover)
         .border_1()
         .border_color(cx.theme().border)
-        .child(div().font_semibold().text_color(cx.theme().foreground).child(title))
-        .child(div().text_sm().text_color(cx.theme().muted_foreground).child(description))
+        .child(
+            div()
+                .font_semibold()
+                .text_color(cx.theme().foreground)
+                .child(title),
+        )
+        .child(
+            div()
+                .text_sm()
+                .text_color(cx.theme().muted_foreground)
+                .child(description),
+        )
 }
 
 struct HyprDesk {
@@ -159,11 +207,16 @@ impl HyprDesk {
     fn new(cx: &mut Context<Self>, light_theme: bool) -> Self {
         let monitor_task = cx.spawn(async move |this, cx| {
             loop {
-                let snapshot = cx.background_spawn(async move { read_live_snapshot() }).await;
-                if this.update(cx, |view, cx| {
-                    view.snapshot = snapshot;
-                    cx.notify();
-                }).is_err() {
+                let snapshot = cx
+                    .background_spawn(async move { read_live_snapshot() })
+                    .await;
+                if this
+                    .update(cx, |view, cx| {
+                        view.snapshot = snapshot;
+                        cx.notify();
+                    })
+                    .is_err()
+                {
                     break;
                 }
                 cx.background_executor().timer(REFRESH_INTERVAL).await;
@@ -179,7 +232,13 @@ impl HyprDesk {
         }
     }
 
-    fn nav_item(&self, page: Page, title: &'static str, icon: IconName, cx: &mut Context<Self>) -> SidebarMenuItem {
+    fn nav_item(
+        &self,
+        page: Page,
+        title: &'static str,
+        icon: IconName,
+        cx: &mut Context<Self>,
+    ) -> SidebarMenuItem {
         SidebarMenuItem::new(title)
             .icon(icon)
             .active(self.page == page)
@@ -212,45 +271,74 @@ impl HyprDesk {
                         .child(
                             v_flex()
                                 .gap_0()
-                                .child(div().font_bold().text_color(cx.theme().foreground).child("HyprDesk"))
-                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("HYPRLAND CONTROL")),
+                                .child(
+                                    div()
+                                        .font_bold()
+                                        .text_color(cx.theme().foreground)
+                                        .child("HyprDesk"),
+                                )
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(cx.theme().muted_foreground)
+                                        .child("HYPRLAND CONTROL"),
+                                ),
                         ),
                 ),
             )
             .child(
-                SidebarGroup::new("Workspace").child(
-                    SidebarMenu::new().children([
-                        self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
-                        self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
-                        self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
-                    ]),
-                ),
+                SidebarGroup::new("Workspace").child(SidebarMenu::new().children([
+                    self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
+                    self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
+                    self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
+                ])),
             )
             .child(
-                SidebarGroup::new("Configuration").child(
-                    SidebarMenu::new().children([
-                        self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
-                        self.nav_item(Page::Keybinds, "Keybinds", IconName::Inbox, cx),
-                        self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
-                    ]),
-                ),
+                SidebarGroup::new("Configuration").child(SidebarMenu::new().children([
+                    self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
+                    self.nav_item(Page::Keybinds, "Keybinds", IconName::Inbox, cx),
+                    self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
+                ])),
             )
             .footer(
                 SidebarFooter::new().child(
                     v_flex()
                         .gap_1()
-                        .child(div().text_xs().font_bold().text_color(cx.theme().muted_foreground).child("SESSION"))
+                        .child(
+                            div()
+                                .text_xs()
+                                .font_bold()
+                                .text_color(cx.theme().muted_foreground)
+                                .child("SESSION"),
+                        )
                         .child(div().text_sm().text_color(cx.theme().foreground).child(
-                            if self.snapshot.connected { "Hyprland connected" } else { "Waiting for Hyprland" },
+                            if self.snapshot.connected {
+                                "Hyprland connected"
+                            } else {
+                                "Waiting for Hyprland"
+                            },
                         ))
-                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Noctalia remains your shell")),
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .child("Noctalia remains your shell"),
+                        ),
                 ),
             )
     }
 
     fn set_theme(&mut self, light: bool, cx: &mut Context<Self>) {
         self.light_theme = light;
-        Theme::change(if light { ThemeMode::Light } else { ThemeMode::Dark }, None, cx);
+        Theme::change(
+            if light {
+                ThemeMode::Light
+            } else {
+                ThemeMode::Dark
+            },
+            None,
+            cx,
+        );
         cx.refresh_windows();
         self.preference_notice = match save_theme(light) {
             Ok(()) => format!("Saved {} appearance", if light { "light" } else { "dark" }),
@@ -263,18 +351,33 @@ impl HyprDesk {
         self.snapshot.status = "Refreshing Hyprland state…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let snapshot = cx.background_spawn(async move { read_live_snapshot() }).await;
+            let snapshot = cx
+                .background_spawn(async move { read_live_snapshot() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot = snapshot;
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn render_home(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let monitor_count = self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
-        let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
-        let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
+        let monitor_count = self
+            .snapshot
+            .monitors
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "—".to_owned());
+        let workspace_count = self
+            .snapshot
+            .workspaces
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "—".to_owned());
+        let window_count = self
+            .snapshot
+            .windows
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "—".to_owned());
 
         v_flex()
             .size_full()
@@ -455,48 +558,76 @@ impl Render for HyprDesk {
         v_flex()
             .size_full()
             .bg(cx.theme().background)
-            .child(TitleBar::new().child(
-                h_flex()
-                    .w_full()
-                    .h(px(44.))
-                    .px_4()
-                    .items_center()
-                    .justify_between()
-                    .child(h_flex().items_center().gap_2()
-                        .child(div().size_2().rounded(px(99.)).bg(cx.theme().primary))
-                        .child(div().font_semibold().text_color(cx.theme().foreground).child("HyprDesk")))
-                    .child(div().text_xs().text_color(cx.theme().muted_foreground).child("HYPRLAND DESKTOP COMPANION")),
-            ))
             .child(
-                h_flex()
-                    .flex_1()
-                    .child(self.render_sidebar(cx))
-                    .child(
-                        v_flex()
-                            .size_full()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                h_flex()
-                                    .h(px(56.))
-                                    .px_6()
-                                    .items_center()
-                                    .justify_between()
-                                    .border_1()
-                                    .border_color(cx.theme().border)
-                                    .child(div().text_sm().font_semibold().text_color(cx.theme().foreground).child(self.page.title()))
-                                    .child(
-                                        Button::new("toggle-appearance")
-                                            .ghost()
-                                            .label(if self.light_theme { "Light mode" } else { "Dark mode" })
-                                            .on_click(cx.listener(|view, _, _, cx| {
-                                                let next = !view.light_theme;
-                                                view.set_theme(next, cx);
-                                            })),
-                                    ),
-                            )
-                            .child(div().flex_1().overflow_y_scroll().child(self.render_content(cx))),
-                    ),
+                TitleBar::new().child(
+                    h_flex()
+                        .w_full()
+                        .h(px(44.))
+                        .px_4()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            h_flex()
+                                .items_center()
+                                .gap_2()
+                                .child(div().size_2().rounded(px(99.)).bg(cx.theme().primary))
+                                .child(
+                                    div()
+                                        .font_semibold()
+                                        .text_color(cx.theme().foreground)
+                                        .child("HyprDesk"),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .child("HYPRLAND DESKTOP COMPANION"),
+                        ),
+                ),
+            )
+            .child(
+                h_flex().flex_1().child(self.render_sidebar(cx)).child(
+                    v_flex()
+                        .size_full()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            h_flex()
+                                .h(px(56.))
+                                .px_6()
+                                .items_center()
+                                .justify_between()
+                                .border_1()
+                                .border_color(cx.theme().border)
+                                .child(
+                                    div()
+                                        .text_sm()
+                                        .font_semibold()
+                                        .text_color(cx.theme().foreground)
+                                        .child(self.page.title()),
+                                )
+                                .child(
+                                    Button::new("toggle-appearance")
+                                        .ghost()
+                                        .label(if self.light_theme {
+                                            "Light mode"
+                                        } else {
+                                            "Dark mode"
+                                        })
+                                        .on_click(cx.listener(|view, _, _, cx| {
+                                            let next = !view.light_theme;
+                                            view.set_theme(next, cx);
+                                        })),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .overflow_y_scroll()
+                                .child(self.render_content(cx)),
+                        ),
+                ),
             )
     }
 }
@@ -507,7 +638,15 @@ fn main() {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
-            Theme::change(if light_theme { ThemeMode::Light } else { ThemeMode::Dark }, None, cx);
+            Theme::change(
+                if light_theme {
+                    ThemeMode::Light
+                } else {
+                    ThemeMode::Dark
+                },
+                None,
+                cx,
+            );
 
             let window_options = WindowOptions {
                 window_bounds: Some(WindowBounds::centered(None, size(px(1120.), px(760.)), cx)),

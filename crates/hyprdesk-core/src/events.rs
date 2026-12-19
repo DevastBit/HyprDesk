@@ -1,5 +1,8 @@
 use crate::{HyprlandIpc, IpcError};
-use std::{io::{BufRead, BufReader}, os::unix::net::UnixStream};
+use std::{
+    io::{BufRead, BufReader},
+    os::unix::net::UnixStream,
+};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -17,17 +20,20 @@ pub struct EventStream {
 impl EventStream {
     pub fn connect(ipc: &HyprlandIpc) -> Result<Self, EventError> {
         let stream = UnixStream::connect(ipc.session().socket_dir.join(".socket2.sock"))?;
-        Ok(Self { reader: BufReader::new(stream) })
+        Ok(Self {
+            reader: BufReader::new(stream),
+        })
     }
 
     pub fn next_event(&mut self) -> Result<Option<String>, EventError> {
         let mut line = String::new();
         let count = self.reader.read_line(&mut line)?;
-        if count == 0 { return Ok(None); }
+        if count == 0 {
+            return Ok(None);
+        }
         Ok(Some(line.trim_end().to_owned()))
     }
 }
-
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HyprlandEvent {
@@ -78,10 +84,21 @@ mod tests {
 pub fn requires_state_refresh(name: &str) -> bool {
     matches!(
         name,
-        "workspace" | "workspacev2" | "focusedmon" | "focusedmonv2"
-            | "activewindow" | "activewindowv2" | "openwindow" | "closewindow"
-            | "movewindow" | "movewindowv2" | "monitoradded" | "monitoraddedv2"
-            | "monitorremoved" | "monitorremovedv2" | "configreloaded"
+        "workspace"
+            | "workspacev2"
+            | "focusedmon"
+            | "focusedmonv2"
+            | "activewindow"
+            | "activewindowv2"
+            | "openwindow"
+            | "closewindow"
+            | "movewindow"
+            | "movewindowv2"
+            | "monitoradded"
+            | "monitoraddedv2"
+            | "monitorremoved"
+            | "monitorremovedv2"
+            | "configreloaded"
     )
 }
 
@@ -91,15 +108,28 @@ mod refresh_tests {
 
     #[test]
     fn refreshes_on_workspace_window_monitor_and_config_events() {
-        for event in ["workspace", "openwindow", "closewindow", "focusedmonv2", "monitoradded", "configreloaded"] {
-            assert!(requires_state_refresh(event), "{event} should refresh state");
+        for event in [
+            "workspace",
+            "openwindow",
+            "closewindow",
+            "focusedmonv2",
+            "monitoradded",
+            "configreloaded",
+        ] {
+            assert!(
+                requires_state_refresh(event),
+                "{event} should refresh state"
+            );
         }
     }
 
     #[test]
     fn ignores_unrelated_events() {
         for event in ["bell", "submap", "screencast", "lockgroups"] {
-            assert!(!requires_state_refresh(event), "{event} should not refresh state");
+            assert!(
+                !requires_state_refresh(event),
+                "{event} should not refresh state"
+            );
         }
     }
 }

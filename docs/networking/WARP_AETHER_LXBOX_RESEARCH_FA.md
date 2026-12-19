@@ -9,7 +9,7 @@
 
 - **Aether Android** یک کلاینت تخصصی Cloudflare WARP و ابزار انتخاب/کشف مسیر در شبکه‌های محدود است. مزیت اصلی‌اش endpoint discovery، Smart Auto، چند carrier و pipeline داخلی Android VPN → HEV → SOCKS → Aether engine است.
 - **L×Box** یک کلاینت عمومی Sing-box برای Android است؛ WARP فقط یکی از outboundهاست و کنار VLESS/REALITY، Hysteria2، TUIC، AmneziaWG، XHTTP، DNS، routing، چند hop و مانیتورینگ قرار می‌گیرد.
-- **برای HyprDesk در Arch/Hyprland، توصیه اولیه:** یک engine adapter با Sing-box به عنوان موتور چندپروتکلی پایه؛ سپس WARP/MASQUE را به عنوان پروفایل/Outbound واقعی و یک لایه «WARP Smart Route» جداگانه برای قابلیت‌های اختصاصی Aether ارزیابی کنیم. Aether را فقط پس از بررسی سازگاری Linux، API/CLI، مجوز و قابلیت TUN/proxy به عنوان engine مستقل بررسی کنیم. کد Android UI یا Android VPNService را مستقیماً در GTK کپی نکنیم.
+- **برای HyprDesk در Arch/Hyprland، توصیه اولیه:** یک engine adapter با Sing-box به عنوان موتور چندپروتکلی پایه؛ سپس WARP/MASQUE را به عنوان پروفایل/Outbound واقعی و یک لایه «WARP Smart Route» جداگانه برای قابلیت‌های اختصاصی Aether ارزیابی کنیم. Aether را فقط پس از بررسی سازگاری Linux، API/CLI، مجوز و قابلیت TUN/proxy به عنوان engine مستقل بررسی کنیم. کد Android UI یا Android VPNService را مستقیماً در رابط دسکتاپ Linux کپی نکنیم.
 - L×Box خود اپلیکیشن Android و فورک Sing-box است؛ استفاده از سورس/فورک آن به معنای آوردن UI اندروید به Linux نیست. باید core، patchها، build/release و license را مستقل ارزیابی کرد.
 
 ## Cloudflare WARP: واقعاً چه می‌کند؟
@@ -30,7 +30,7 @@ WARP consumer با Cloudflare Zero Trust/Cloudflare One یکی نیست. Zero Tr
 pipeline گزارش‌شده:
 `Android VPN/TUN → hev-socks5-tunnel → localhost SOCKS5 → Aether engine → Cloudflare WARP`
 
-این طراحی به موتور اجازه می‌دهد به جای ایجاد TUN لینوکسی و دسترسی root، بسته‌های گرفته‌شده از Android VPNService را به هسته user-space بدهد. نکته کلیدی: **Aether engine به تنهایی local SOCKS5 proxy می‌دهد؛ اپ Android و HEV هستند که آن را به VPN کل دستگاه تبدیل می‌کنند.** این الگو برای Linux قابل اقتباس مفهومی است، اما Android VPNService و مجوزهای آن را نمی‌توان همان‌طور در GTK/Linux استفاده کرد.
+این طراحی به موتور اجازه می‌دهد به جای ایجاد TUN لینوکسی و دسترسی root، بسته‌های گرفته‌شده از Android VPNService را به هسته user-space بدهد. نکته کلیدی: **Aether engine به تنهایی local SOCKS5 proxy می‌دهد؛ اپ Android و HEV هستند که آن را به VPN کل دستگاه تبدیل می‌کنند.** این الگو برای Linux قابل اقتباس مفهومی است، اما Android VPNService و مجوزهای آن را نمی‌توان همان‌طور در محیط دسکتاپ Linux استفاده کرد.
 
 ### Engine و Transportها
 
@@ -136,7 +136,7 @@ README و PROTOCOLS مخزن قابلیت‌هایی چون VLESS/REALITY/XHTTP�
 | WARP | چند transport/tactic تخصصی | outbound MASQUE/WARP در config |
 | Protocol breadth | WARP + modes/chains + custom Xray در Android | گسترده و core-centric |
 | UI | Android Material You | Android app، import/profile workflows |
-| مناسب Linux GTK | Engine/CLI باید جدا ارزیابی شود | Core می‌تواند با adapter/build مناسب بررسی شود؛ UI Android نه |
+| مناسب Linux desktop | Engine/CLI باید جدا ارزیابی شود | Core می‌تواند با adapter/build مناسب بررسی شود؛ UI Android نه |
 | license | AGPL-3.0-or-later و dependency notices | GPL-3.0 و core/dependency obligations |
 | ریسک | engine/platform API و ادعاهای Smart/anti-DPI | fork maintenance، build/release artifact و license compliance |
 
@@ -230,7 +230,7 @@ Protocol; Discovery/Scan; Endpoint; IP family; Noize; MASQUE H2/H3; TLS Fragment
 - EngineAdapter, capabilities, health/status, start/stop/reload, validation, logs, config export
 - WARP profile schema + encrypted secret storage + import/export
 - version pinning، SHA256/signature check و engine crash/restart
-- GTK UI basic WARP page و real connection state
+- GPUI UI basic WARP page و real connection state
 
 ### W2 — Proxy mode
 - WARP MASQUE/WireGuard profile و local SOCKS/HTTP

@@ -4,7 +4,7 @@ Act as the project's senior engineer, product owner and QA lead. Implement in co
 
 ## Active migration directive
 - The only application UI stack is GPUI Kit 1.x on GPUI.
-- Do not add GTK, GLib, GIO, GResource, GTK CSS or another widget toolkit.
+- Do not introduce legacy UI frameworks, C widget bindings, external resource compilers or a second widget toolkit.
 - Preserve the existing Hyprland core and its IPC/configuration safety boundary.
 - Feature development is paused until the GPUI Kit migration builds, passes CI and is verified on Arch Linux + Hyprland.
 - Use GPUI Kit's documented components, theme system and native window APIs.

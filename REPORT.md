@@ -2,13 +2,13 @@
 
 ## 2026-12-19 — GPUI Kit migration
 
-- Replaced the GTK application dependency with GPUI Kit 1.0.0 and its official GPUI backend.
+- Replaced the previous application UI stack with GPUI Kit 1.0.0 and its official GPUI backend.
 - Rebuilt application startup, navigation, title bar, theme selection, Home metrics and status panels with GPUI Kit.
 - Moved Hyprland snapshot reads to a GPUI background task; view state is updated on the foreground executor.
 - Preserved `hyprdesk-core` and its IPC, event parsing, configuration backup, guarded apply and rollback code.
-- Removed the previous widget source, stylesheet files, resource manifest, resource compiler build script and GTK-specific build dependencies.
+- Removed the former widget source, stylesheet files, resource manifest, resource compiler build script and related native UI dependencies.
 - Updated Arch dependency setup, local build/run scripts, desktop metadata, CI workflows and engineering documentation for GPUI Kit.
-- Added no GTK compatibility layer or fallback UI.
+- Added no compatibility shim or fallback UI.
 
 ## Verification status
 

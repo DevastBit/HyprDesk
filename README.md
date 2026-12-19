@@ -44,6 +44,12 @@ This installs only a small user-level launcher in `~/.local/bin` and a desktop e
 
 ## Verify
 
+Confirm the resolved dependencies and built executable contain no GTK-family libraries:
+
+```bash
+bash ./scripts/verify-no-gtk.sh
+```
+
 ```bash
 cargo fmt --all -- --check
 cargo check --workspace --locked

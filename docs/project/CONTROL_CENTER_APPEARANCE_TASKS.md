@@ -233,7 +233,7 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [x] SYS-PWR-CORE-001 Detect battery/UPS entries in sysfs and read capacity/status/energy attributes when exposed; no-battery desktop returns an empty list.
 - [x] SYS-PROVIDER-CORE-001 Detect optional common CLI providers (NetworkManager, BlueZ, PipeWire/PulseAudio, MPRIS, UPower, systemd, brightness control) and D-Bus socket presence without requiring installation.
 - [x] SYS-MON-CORE-005 Connect telemetry to a one-second background worker and initial GPUI Activity Center cards; show explicit live/error status and keep procfs reads off the UI thread.
-- [ ] SYS-MON-CORE-006 Add bounded process inventory and sortable process table with safe terminate/nice actions and ownership/permission checks.
+- [x] SYS-MON-CORE-006 Add bounded procfs process inventory sorted by resident memory, with PID/name/state/UID/RSS metadata; command-line and environment data are deliberately excluded.\n- [ ] SYS-MON-UI-001 Add sortable GPUI process table and safe terminate/nice actions with ownership/permission checks.
 - [ ] SYS-PROVIDER-CORE-002 Replace binary-presence hints with authoritative D-Bus/service capability queries and per-feature read/write support matrix.
 - [x] SYS-PROVIDER-CORE-003 Implement actual NetworkManager Wi-Fi radio/scan and device-status queries, escaped SSID parsing, and honest missing/failure errors (read-only; connect/disconnect and secure credential mutation remain open).
 - [x] SYS-PROVIDER-UI-001 Connect Control Center Wi-Fi to a real asynchronous refresh action and display radio state, visible SSIDs, signal/security and provider errors.

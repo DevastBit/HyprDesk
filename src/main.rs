@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -380,7 +380,7 @@ struct HyprDesk {
     media_status: String,
     media_metadata: String,
     media_player: String,
-    hypr_option_status: String,
+    hypr_option_status: String,\n    brightness_status: String,\n    brightness_percent: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -498,7 +498,7 @@ impl HyprDesk {
             media_status: "Not queried yet · MPRIS provider required".to_owned(),
             media_metadata: "No player data".to_owned(),
             media_player: "—".to_owned(),
-            hypr_option_status: "Runtime changes apply only to the current Hyprland session".to_owned(),
+            hypr_option_status: "Runtime changes apply only to the current Hyprland session".to_owned(),\n            brightness_status: "Not queried yet · brightnessctl provider required".to_owned(),\n            brightness_percent: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1266,6 +1266,40 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn set_brightness(&mut self, percent: u8, cx: &mut Context<Self>) {
+        self.brightness_status = format!("Setting backlight to {percent}%…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_backlight_brightness(percent) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.brightness_percent = format!("{}%", snapshot.percent);
+                        view.brightness_status = "Backlight changed · read-back verified".to_owned();
+                    }
+                    Err(error) => view.brightness_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn refresh_brightness(&mut self, cx: &mut Context<Self>) {
+        self.brightness_status = "Querying backlight…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_backlight_brightness() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => view.brightness_percent = format!("{}%", snapshot.percent),
+                    Err(error) => view.brightness_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1428,6 +1462,14 @@ impl HyprDesk {
                     .child(Button::new("media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
                     .child(Button::new("media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
                     .child(Button::new("media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx)))))
+            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Backlight · brightnessctl"))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Panel brightness: {}", self.brightness_percent)))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.brightness_status.clone()))
+                .child(h_flex().gap_2()
+                    .child(Button::new("brightness-50").ghost().label("50%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(50, cx))))
+                    .child(Button::new("brightness-75").ghost().label("75%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(75, cx))))
+                    .child(Button::new("brightness-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_brightness(cx)))))
             .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
             .child(module_group("Other Modules", "Optional modules available to add", &other_modules))
             .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))

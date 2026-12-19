@@ -3,17 +3,15 @@ extern crate gpui_kit as gpui;
 use std::{fs, path::PathBuf, time::Duration};
 
 use gpui_kit::component::{
-    ActiveTheme as _, IconName, Selectable as _, Theme, ThemeMode, TitleBar,
+    ActiveTheme as _, IconName, Theme, ThemeMode, TitleBar,
     button::{Button, ButtonVariants as _},
+    h_flex, v_flex,
     sidebar::{
         Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
         SidebarMenuItem,
     },
 };
-use gpui_kit::{
-    AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _, Task, Window,
-    WindowBounds, WindowOptions, div, h_flex, px, size, v_flex,
-};
+use gpui_kit::{prelude::FluentBuilder as _, *};
 use hyprdesk_core::HyprlandIpc;
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(5);
@@ -128,7 +126,7 @@ fn metric_card(title: &'static str, value: String, detail: &'static str, cx: &Co
         .gap_2()
         .p_4()
         .rounded(px(16.))
-        .bg(cx.theme().surface)
+        .bg(cx.theme().popover)
         .border_1()
         .border_color(cx.theme().border)
         .child(div().text_xs().font_bold().text_color(cx.theme().muted_foreground).child(title))
@@ -142,7 +140,7 @@ fn info_panel(title: &'static str, description: &'static str, cx: &Context<HyprD
         .gap_2()
         .p_5()
         .rounded(px(16.))
-        .bg(cx.theme().surface)
+        .bg(cx.theme().popover)
         .border_1()
         .border_color(cx.theme().border)
         .child(div().font_semibold().text_color(cx.theme().foreground).child(title))
@@ -306,7 +304,7 @@ impl HyprDesk {
                     .gap_4()
                     .p_5()
                     .rounded(px(20.))
-                    .bg(cx.theme().surface)
+                    .bg(cx.theme().popover)
                     .border_1()
                     .border_color(cx.theme().border)
                     .child(
@@ -378,7 +376,7 @@ impl HyprDesk {
                             .gap_3()
                             .p_5()
                             .rounded(px(16.))
-                            .bg(cx.theme().surface)
+                            .bg(cx.theme().popover)
                             .border_1()
                             .border_color(cx.theme().border)
                             .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Dark appearance"))
@@ -396,7 +394,7 @@ impl HyprDesk {
                             .gap_3()
                             .p_5()
                             .rounded(px(16.))
-                            .bg(cx.theme().surface)
+                            .bg(cx.theme().popover)
                             .border_1()
                             .border_color(cx.theme().border)
                             .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Light appearance"))
@@ -415,21 +413,21 @@ impl HyprDesk {
 
     fn render_content(&self, cx: &mut Context<Self>) -> impl IntoElement {
         match self.page {
-            Page::Home => self.render_home(cx),
-            Page::Appearance => self.render_appearance(cx),
+            Page::Home => self.render_home(cx).into_any_element(),
+            Page::Appearance => self.render_appearance(cx).into_any_element(),
             Page::Windows => v_flex()
                 .size_full()
                 .gap_5()
                 .p_6()
                 .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Window Studio"))
                 .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
-                .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx)),
+                .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx)).into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()
                 .p_6()
                 .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Keybinds"))
-                .child(info_panel("Editor not connected", "The configuration core is retained. The keybind editor will be enabled after parsing, conflict detection, preview and rollback are connected.", cx)),
+                .child(info_panel("Editor not connected", "The configuration core is retained. The keybind editor will be enabled after parsing, conflict detection, preview and rollback are connected.", cx)).into_any_element(),
             Page::Workspaces => v_flex()
                 .size_full()
                 .gap_5()
@@ -438,7 +436,7 @@ impl HyprDesk {
                 .child(h_flex().gap_3()
                     .child(metric_card("WORKSPACES", self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Read from Hyprland IPC", cx))
                     .child(metric_card("MONITORS", self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Detected display outputs", cx)))
-                .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)),
+                .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),
             Page::Settings => v_flex()
                 .size_full()
                 .gap_5()
@@ -447,7 +445,7 @@ impl HyprDesk {
                 .child(info_panel("Application runtime", "HyprDesk uses GPUI Kit and its native GPU-rendered window runtime.", cx))
                 .child(info_panel("Hyprland session", "Session state is refreshed in a background task. Missing sessions and failed values are shown as unavailable.", cx))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Hyprland: {}", self.snapshot.version)))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Theme preference: {}", theme_file().display()))),
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Theme preference: {}", theme_file().display()))).into_any_element(),
         }
     }
 }
@@ -497,7 +495,7 @@ impl Render for HyprDesk {
                                             })),
                                     ),
                             )
-                            .child(div().id("hyprdesk-page-scroll").flex_1().overflow_y_scroll().child(self.render_content(cx))),
+                            .child(div().flex_1().overflow_y_scroll().child(self.render_content(cx))),
                     ),
             )
     }

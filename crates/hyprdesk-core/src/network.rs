@@ -191,3 +191,14 @@ pub fn activate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, Netwo
     }
     read_network_devices()
 }
+
+#[cfg(test)]
+mod profile_validation_tests {
+    use super::*;
+
+    #[test]
+    fn profile_names_reject_control_characters_before_command() {
+        assert!(activate_saved_connection("office\nwifi").is_err());
+        assert!(activate_saved_connection("  ").is_err());
+    }
+}

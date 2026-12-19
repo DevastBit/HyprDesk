@@ -223,3 +223,17 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [ ] SYS-ARCH-008 Add provider mock tests for UI/unit tests, but mocks must be test-only and never appear as production fallback/demo data.
 - [ ] SYS-ARCH-009 Maintain an implementation matrix for each setting: provider/API, read support, write support, privilege, session/system scope, tests and fallback.
 - [ ] SYS-ARCH-010 Full system-control release gate: no setting marked “implemented” until read/write behavior, authorization, error paths and target Arch + Hyprland + Noctalia verification are recorded.
+
+
+## 14. Implemented core foundations (code exists; UI and runtime acceptance remain open)
+- [x] SYS-MON-CORE-001 Read actual RAM, MemAvailable and Swap counters from procfs; bounded values and saturating used-memory arithmetic.
+- [x] SYS-MON-CORE-002 Read aggregate CPU tick counters from procfs.
+- [x] SYS-MON-CORE-003 Compute CPU utilization between samples; return None for unchanged, invalid or regressing counters.
+- [x] SYS-MON-CORE-004 Read system uptime from procfs and reject invalid/negative values.
+- [x] SYS-PWR-CORE-001 Detect battery/UPS entries in sysfs and read capacity/status/energy attributes when exposed; no-battery desktop returns an empty list.
+- [x] SYS-PROVIDER-CORE-001 Detect optional common CLI providers (NetworkManager, BlueZ, PipeWire/PulseAudio, MPRIS, UPower, systemd, brightness control) and D-Bus socket presence without requiring installation.
+- [ ] SYS-MON-CORE-005 Connect telemetry to a bounded-rate background worker and GPUI Activity Center; expose stale/error status and preserve responsive UI.
+- [ ] SYS-PROVIDER-CORE-002 Replace binary-presence hints with authoritative D-Bus/service capability queries and per-feature read/write support matrix.
+- [ ] SYS-PROVIDER-CORE-003 Add safe real NetworkManager read/query/connect/disconnect backend and verified error/secret handling.
+- [ ] SYS-PROVIDER-CORE-004 Add real BlueZ, PipeWire, MPRIS and power provider actions, one provider at a time with tests.
+- [ ] SYS-PROVIDER-CORE-005 Add provider contract integration tests and Arch + Hyprland + Noctalia runtime verification.

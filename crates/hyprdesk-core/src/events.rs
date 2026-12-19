@@ -73,3 +73,33 @@ mod tests {
         assert!(HyprlandEvent::parse(">>payload").is_none());
     }
 }
+
+/// Events that should trigger a fresh snapshot of monitors, workspaces and clients.
+pub fn requires_state_refresh(name: &str) -> bool {
+    matches!(
+        name,
+        "workspace" | "workspacev2" | "focusedmon" | "focusedmonv2"
+            | "activewindow" | "activewindowv2" | "openwindow" | "closewindow"
+            | "movewindow" | "movewindowv2" | "monitoradded" | "monitoraddedv2"
+            | "monitorremoved" | "monitorremovedv2" | "configreloaded"
+    )
+}
+
+#[cfg(test)]
+mod refresh_tests {
+    use super::requires_state_refresh;
+
+    #[test]
+    fn refreshes_on_workspace_window_monitor_and_config_events() {
+        for event in ["workspace", "openwindow", "closewindow", "focusedmonv2", "monitoradded", "configreloaded"] {
+            assert!(requires_state_refresh(event), "{event} should refresh state");
+        }
+    }
+
+    #[test]
+    fn ignores_unrelated_events() {
+        for event in ["bell", "submap", "screencast", "lockgroups"] {
+            assert!(!requires_state_refresh(event), "{event} should not refresh state");
+        }
+    }
+}

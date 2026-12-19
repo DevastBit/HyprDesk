@@ -1,3 +1,7 @@
+[workspace]
+members = [".", "crates/hyprdesk-core"]
+resolver = "2"
+
 [package]
 name = "hyprdesk"
 version = "0.1.0"

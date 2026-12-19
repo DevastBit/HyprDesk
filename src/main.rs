@@ -6,6 +6,7 @@ use gpui_kit::component::{
     ActiveTheme as _, IconName, Theme, ThemeMode, TitleBar,
     button::{Button, ButtonVariants as _},
     h_flex,
+    scroll::ScrollableElement as _,
     sidebar::{
         Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
         SidebarMenuItem,
@@ -653,7 +654,7 @@ fn main() {
                 ..TitleBar::window_options()
             };
 
-            gpui_kit::open_window(window_options, cx, |window, cx| {
+            gpui_kit::open_window(window_options, cx, move |window, cx| {
                 window.activate_window();
                 window.set_window_title("HyprDesk");
                 cx.new(move |cx| HyprDesk::new(cx, light_theme))

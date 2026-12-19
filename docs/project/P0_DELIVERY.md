@@ -19,7 +19,7 @@ sudo pacman -S --needed base-devel rust pkgconf fontconfig wayland libxkbcommon 
 cargo run
 ```
 
-GPUI Kit 1.0 requires Rust 1.100 or newer. See [Arch build instructions](../engineering/BUILDING_ARCH.md).
+See [Arch build instructions](../engineering/BUILDING_ARCH.md).
 
 ## Acceptance status
 

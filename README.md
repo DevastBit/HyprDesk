@@ -19,7 +19,8 @@ Install the native toolchain and GPUI platform libraries:
 sudo pacman -S --needed base-devel rust pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
 ```
 
-GPUI Kit 1.0 requires Rust 1.100 or newer. Check the active toolchain:
+Use a current stable Rust toolchain compatible with the resolved GPUI dependency set.
+Check the active toolchain:
 
 ```bash
 rustc --version

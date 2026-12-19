@@ -8,7 +8,8 @@ GPUI's Linux backends require a C toolchain, Fontconfig, Wayland/X11 development
 sudo pacman -S --needed base-devel rust pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
 ```
 
-GPUI Kit 1.0 requires Rust 1.100 or newer. Verify the active toolchain:
+Use a current stable Rust toolchain compatible with the resolved dependency set. The upstream GPUI Kit manifest does not publish a specific `rust-version` value.
+Verify the active toolchain:
 
 ```bash
 rustc --version

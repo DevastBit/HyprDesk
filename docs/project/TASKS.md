@@ -9,7 +9,7 @@
 - [x] M005: Remove former UI source, stylesheet files, resource manifest and resource build script.
 - [x] M006: Remove former UI libraries and build-time dependencies from Cargo and Arch scripts.
 - [x] M007: Update CI, launcher metadata, build scripts and project documentation.
-- [ ] M008: Confirm Rust 1.100+ and GPUI Kit build on the target Arch installation.
+- [ ] M008: Confirm the current Arch stable Rust toolchain builds GPUI Kit on the target installation.
 - [ ] M009: Pass CI formatting, workspace check, tests, Clippy and optimized build.
 - [ ] M010: Runtime smoke test on Hyprland Wayland: startup, navigation, theme persistence, IPC refresh and clean shutdown.
 - [ ] M011: Verify fractional scaling, resizing, keyboard focus and accessibility.

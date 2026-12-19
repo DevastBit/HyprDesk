@@ -3,7 +3,7 @@
 //! This module only detects interfaces and binaries; it does not claim that
 //! their presence guarantees hardware support or grants mutation privileges.
 
-use std::{env, path::Path};
+use std::{env, path::Path};\nuse std::os::unix::fs::PermissionsExt;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderCapabilities {
@@ -25,7 +25,7 @@ fn executable_exists(name: &str) -> bool {
     };
     env::split_paths(&path).any(|directory| {
         let candidate = directory.join(name);
-        candidate.is_file()
+        candidate.metadata().map(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0).unwrap_or(false)
     })
 }
 

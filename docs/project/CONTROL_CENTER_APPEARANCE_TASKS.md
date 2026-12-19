@@ -259,3 +259,7 @@ The Control Center is intended to become a unified, real system-settings fronten
 
 - [x] SYS-DESK-CORE-001 Add narrowly allowlisted Hyprland runtime bool controls (animations, blur, shadow, VFR) through argv-safe hyprctl keyword and read-back; explicitly session-only and no blind config rewrite.
 - [x] SYS-DESK-UI-001 Add Settings UI controls for animations, blur and shadow with asynchronous result/error feedback.
+
+
+- [x] SYS-DISPLAY-CORE-001 Read/set default Linux backlight brightness through optional brightnessctl, validate 0–100%, and verify read-back; unsupported/permission failures remain explicit.
+- [x] SYS-DISPLAY-UI-001 Add Control Center 50%/75% backlight presets and refresh, clearly scoped to brightnessctl's detected default backlight (not arbitrary external monitor DDC).

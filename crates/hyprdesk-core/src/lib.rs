@@ -37,7 +37,7 @@ pub mod brightness;
 pub use brightness::{BrightnessProviderError, BrightnessSnapshot, read_backlight_brightness, set_backlight_brightness};
 
 pub mod noctalia;
-pub use noctalia::{NoctaliaProviderError, NoctaliaThemeSnapshot, read_noctalia_theme, set_noctalia_theme_mode};
+pub use noctalia::{NoctaliaProviderError, NoctaliaThemeSnapshot, read_noctalia_dnd, read_noctalia_theme, set_noctalia_dnd, set_noctalia_theme_mode};
 
 pub mod time;
 pub use time::{TimeProviderError, TimeSnapshot, read_time_snapshot, set_ntp_enabled};

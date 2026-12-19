@@ -255,3 +255,7 @@ The Control Center is intended to become a unified, real system-settings fronten
 
 - [x] SYS-PROVIDER-CORE-010 Read active MPRIS player/status/metadata through playerctl and expose play-pause/next/previous transport actions.
 - [x] SYS-PROVIDER-UI-005 Connect Control Center Now Playing to asynchronous metadata refresh and MPRIS transport controls with honest unsupported/no-player errors.
+
+
+- [x] SYS-DESK-CORE-001 Add narrowly allowlisted Hyprland runtime bool controls (animations, blur, shadow, VFR) through argv-safe hyprctl keyword and read-back; explicitly session-only and no blind config rewrite.
+- [x] SYS-DESK-UI-001 Add Settings UI controls for animations, blur and shadow with asynchronous result/error feedback.

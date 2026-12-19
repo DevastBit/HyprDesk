@@ -23,3 +23,6 @@ pub use providers::{ProviderCapabilities, discover_provider_capabilities};
 
 pub mod network;
 pub use network::{NetworkDevice, NetworkProviderError, SavedConnection, WifiNetwork, WifiSnapshot, activate_saved_connection, read_network_devices, read_saved_connections, read_wifi_snapshot, set_wifi_radio};
+
+pub mod bluetooth;
+pub use bluetooth::{BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot, set_bluetooth_power};

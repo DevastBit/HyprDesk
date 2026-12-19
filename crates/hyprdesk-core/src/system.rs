@@ -131,7 +131,6 @@ pub fn read_cpu() -> Result<CpuSnapshot, HostReadError> {
     Ok(CpuSnapshot { counters })
 }
 
-
 /// Read battery and UPS information from sysfs. Desktop systems without a
 /// battery return an empty list; unreadable individual attributes remain None.
 pub fn read_batteries() -> Result<Vec<BatterySnapshot>, HostReadError> {
@@ -149,11 +148,19 @@ pub fn read_batteries() -> Result<Vec<BatterySnapshot>, HostReadError> {
         if !matches!(kind.trim(), "Battery" | "UPS") {
             continue;
         }
-        let read_num = |field: &str| fs::read_to_string(path.join(field)).ok()?.trim().parse::<u64>().ok();
+        let read_num = |field: &str| {
+            fs::read_to_string(path.join(field))
+                .ok()?
+                .trim()
+                .parse::<u64>()
+                .ok()
+        };
         let capacity_percent = read_num("capacity")
             .and_then(|value| u8::try_from(value).ok())
             .filter(|value| *value <= 100);
-        let status = fs::read_to_string(path.join("status")).ok().map(|value| value.trim().to_owned());
+        let status = fs::read_to_string(path.join("status"))
+            .ok()
+            .map(|value| value.trim().to_owned());
         batteries.push(BatterySnapshot {
             name: entry.file_name().to_string_lossy().into_owned(),
             capacity_percent,
@@ -222,8 +229,12 @@ mod cpu_usage_tests {
 
     #[test]
     fn utilization_calculates_busy_and_idle_deltas() {
-        let previous = CpuSnapshot { counters: [100, 0, 50, 200, 10, 0, 0, 0] };
-        let current = CpuSnapshot { counters: [145, 0, 65, 220, 10, 0, 0, 0] };
+        let previous = CpuSnapshot {
+            counters: [100, 0, 50, 200, 10, 0, 0, 0],
+        };
+        let current = CpuSnapshot {
+            counters: [145, 0, 65, 220, 10, 0, 0, 0],
+        };
         assert_eq!(current.utilization_since(&previous), Some(75.0));
     }
 

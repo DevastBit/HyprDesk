@@ -28,6 +28,7 @@ const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
     Home,
+    ControlCenter,
     Appearance,
     Windows,
     Keybinds,
@@ -39,6 +40,7 @@ impl Page {
     fn title(self) -> &'static str {
         match self {
             Self::Home => "Desktop Overview",
+            Self::ControlCenter => "Control Center",
             Self::Appearance => "Theme Studio",
             Self::Windows => "Window Studio",
             Self::Keybinds => "Keybinds",
@@ -414,6 +416,7 @@ impl HyprDesk {
             .child(
                 SidebarGroup::new("Workspace").child(SidebarMenu::new().children([
                     self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
+                    self.nav_item(Page::ControlCenter, "Control Center", IconName::PanelsTopLeft, cx),
                     self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
                     self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
                 ])),
@@ -891,9 +894,69 @@ impl HyprDesk {
             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.preference_notice.clone()))
     }
 
+
+    fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let control_center_modules = [
+            ("Wi-Fi", "Radio state, connected SSID, nearby networks and secure connect/disconnect. NetworkManager provider required."),
+            ("Bluetooth", "Adapter state and paired devices through BlueZ. Pairing delegates to the system agent."),
+            ("AirDrop", "Apple-only feature. Linux nearby-sharing equivalent requires a separate secure provider."),
+            ("Focus", "Do Not Disturb state and toggle through the active notification daemon, if supported."),
+            ("Stage Manager", "Apple-only. HyprDesk may offer a separate workspace-focus preset, not a false Stage Manager clone."),
+            ("Screen Mirroring", "Real display outputs and supported casting providers; AirPlay is not assumed."),
+            ("Display", "Monitor mode, resolution, scale and brightness only where a real provider supports control."),
+            ("Sound", "Real PipeWire/PulseAudio output/input, volume, mute and device selection."),
+            ("Now Playing", "MPRIS player metadata and transport controls only when the player advertises them."),
+        ];
+        let other_modules = [
+            ("Accessibility Shortcuts", "Linux accessibility actions and settings handoff when a supported provider is available."),
+            ("Battery", "UPower/sysfs battery state. Not applicable on desktop hardware without a battery."),
+            ("Hearing", "Linux audio/accessibility equivalent; availability depends on real audio and device providers."),
+            ("Fast User Switching", "Delegated to the active session/display manager; no privileged in-process switching."),
+            ("Keyboard Brightness", "Detected keyboard-backlight control only; unsupported keyboards show unavailable."),
+        ];
+        let menu_bar_modules = [
+            ("Clock", "Noctalia owns panel clock rendering; HyprDesk can expose preferences or integration."),
+            ("Spotlight", "Linux search/launcher equivalent must be separately named and provider-backed."),
+            ("Siri", "Apple-only. A configured Linux voice assistant may be linked without claiming Siri support."),
+            ("Time Machine", "Apple-only. Backup status can be shown from a detected Linux backup provider."),
+            ("VPN", "NetworkManager VPN status and actions only when a safe backend is available."),
+        ];
+
+        let module_group = |title: &'static str, subtitle: &'static str, modules: &[(&'static str, &'static str)]| {
+            v_flex()
+                .gap_3()
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(title))
+                        .child(div().text_sm().text_color(cx.theme().muted_foreground).child(subtitle)),
+                )
+                .children(modules.iter().map(|(name, description)| {
+                    info_panel(*name, *description, cx)
+                }))
+        };
+
+        v_flex()
+            .size_full()
+            .gap_6()
+            .p_6()
+            .child(
+                v_flex()
+                    .gap_2()
+                    .child(div().text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().primary).child("MACOS VENTURA FIGURE C · LINUX-NATIVE ADAPTATION"))
+                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Control Center"))
+                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child("A catalog of quick controls and settings. Apple-only features are clearly marked; controls remain unavailable until backed by real Linux providers.")),
+            )
+            .child(info_panel("Provider-first behavior", "This catalog is the first UI slice. It intentionally does not fake switches, SSIDs, device lists or status. NetworkManager, BlueZ, PipeWire, MPRIS, portals and other providers are wired in subsequent implementation tasks.", cx))
+            .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
+            .child(module_group("Other Modules", "Optional modules available to add", &other_modules))
+            .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))
+    }
+
     fn render_content(&self, cx: &mut Context<Self>) -> impl IntoElement {
         match self.page {
             Page::Home => self.render_home(cx).into_any_element(),
+            Page::ControlCenter => self.render_control_center(cx).into_any_element(),
             Page::Appearance => self.render_appearance(cx).into_any_element(),
             Page::Windows => v_flex()
                 .size_full()

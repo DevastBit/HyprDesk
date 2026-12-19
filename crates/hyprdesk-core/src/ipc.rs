@@ -119,3 +119,27 @@ mod tests {
         }
     }
 }
+
+
+/// Apply a narrowly allowlisted runtime boolean setting and query it back.
+/// These changes affect the running Hyprland session only, not config files.
+pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json::Value, IpcError> {
+    const ALLOWED: &[&str] = &[
+        "animations:enabled",
+        "decoration:blur:enabled",
+        "decoration:shadow:enabled",
+        "misc:vfr",
+    ];
+    if !ALLOWED.contains(&option) {
+        return Err(IpcError::Command(format!("unsupported runtime option: {option}")));
+    }
+    let ipc = HyprlandIpc::discover()?;
+    let value = if enabled { "true" } else { "false" };
+    let output = Command::new(&ipc.session.hyprctl)
+        .args(["keyword", option, value])
+        .output()?;
+    if !output.status.success() {
+        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+    }
+    ipc.hyprctl_json(&format!("getoption {option}"))
+}

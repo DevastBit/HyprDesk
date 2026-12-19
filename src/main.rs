@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_time_snapshot, set_ntp_enabled, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -385,7 +385,7 @@ struct HyprDesk {
     brightness_percent: String,
     noctalia_status: String,
     noctalia_mode: String,
-    noctalia_palette: String,
+    noctalia_palette: String,\n    time_status: String,\n    timezone: String,\n    ntp_status: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -508,7 +508,7 @@ impl HyprDesk {
             brightness_percent: "—".to_owned(),
             noctalia_status: "Not queried yet · noctalia CLI optional".to_owned(),
             noctalia_mode: "—".to_owned(),
-            noctalia_palette: "—".to_owned(),
+            noctalia_palette: "—".to_owned(),\n            time_status: "Not queried yet · timedatectl optional".to_owned(),\n            timezone: "—".to_owned(),\n            ntp_status: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1350,6 +1350,49 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn refresh_time_settings(&mut self, cx: &mut Context<Self>) {
+        self.time_status = "Reading system time service…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_time_snapshot() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.timezone = snapshot.timezone;
+                        view.ntp_status = format!("NTP: {} · synchronized: {}",
+                            snapshot.ntp_enabled.map(|value| if value { "on" } else { "off" }).unwrap_or("unknown"),
+                            snapshot.synchronized.map(|value| if value { "yes" } else { "no" }).unwrap_or("unknown"));
+                        view.time_status = "Read from timedatectl".to_owned();
+                    }
+                    Err(error) => view.time_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn set_ntp(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.time_status = format!("Setting NTP {}…", if enabled { "on" } else { "off" });
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_ntp_enabled(enabled) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.timezone = snapshot.timezone;
+                        view.ntp_status = format!("NTP: {} · synchronized: {}",
+                            snapshot.ntp_enabled.map(|value| if value { "on" } else { "off" }).unwrap_or("unknown"),
+                            snapshot.synchronized.map(|value| if value { "yes" } else { "no" }).unwrap_or("unknown"));
+                        view.time_status = "NTP policy changed · read-back verified".to_owned();
+                    }
+                    Err(error) => view.time_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1581,6 +1624,13 @@ impl HyprDesk {
                     .child(Button::new("hypr-shadow-on").ghost().label("Shadow on").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:shadow:enabled", true, cx))))
                     .child(Button::new("hypr-shadow-off").ghost().label("Shadow off").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:shadow:enabled", false, cx)))))
                 .child(info_panel("Hyprland runtime result", &self.hypr_option_status, cx))
+                .child(info_panel("System clock · timedatectl", "Read the active timezone and NTP synchronization state; NTP changes use the system service's existing authorization policy.", cx))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Timezone: {} · {}", self.timezone, self.ntp_status)))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.time_status.clone()))
+                .child(h_flex().gap_2()
+                    .child(Button::new("time-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_time_settings(cx))))
+                    .child(Button::new("ntp-enable").ghost().label("Enable NTP").on_click(cx.listener(|view, _, _, cx| view.set_ntp(true, cx))))
+                    .child(Button::new("ntp-disable").ghost().label("Disable NTP").on_click(cx.listener(|view, _, _, cx| view.set_ntp(false, cx)))))
                 .child(info_panel("Noctalia theme bridge", "Read active mode and palette from official Noctalia IPC. Mode changes are explicit and update both Noctalia and HyprDesk; this does not yet import all palette color tokens.", cx))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Noctalia mode: {} · palette: {}", self.noctalia_mode, self.noctalia_palette)))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.noctalia_status.clone()))

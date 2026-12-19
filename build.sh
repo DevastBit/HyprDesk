@@ -10,7 +10,7 @@ if ! command -v cargo >/dev/null 2>&1 || ! command -v rustc >/dev/null 2>&1; the
 fi
 
 echo "Rust: $(rustc --version)"
-cargo build --release --workspace
+cargo build --release --workspace --locked
 
 echo
 echo "Build complete: $ROOT/target/release/hyprdesk"

@@ -263,3 +263,6 @@ The Control Center is intended to become a unified, real system-settings fronten
 
 - [x] SYS-DISPLAY-CORE-001 Read/set default Linux backlight brightness through optional brightnessctl, validate 0–100%, and verify read-back; unsupported/permission failures remain explicit.
 - [x] SYS-DISPLAY-UI-001 Add Control Center 50%/75% backlight presets and refresh, clearly scoped to brightnessctl's detected default backlight (not arbitrary external monitor DDC).
+
+
+- [x] SYS-PROVIDER-TEST-001 Add host-independent validation tests for PipeWire volume bounds, brightness percentages and malformed NetworkManager saved profile identifiers; no provider invocation occurs for rejected input.

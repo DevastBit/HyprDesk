@@ -1,31 +1,122 @@
-/* Fluid Glass dark GTK4 theme */
-window.hyprdesk-window { background:#111318; color:#f3f4f8; font-family:"Inter","Cantarell",sans-serif; font-size:14px; }
-.app-shell { background:radial-gradient(ellipse at 78% 5%,alpha(#8d9cff,.14),transparent 48%),radial-gradient(ellipse at 10% 92%,alpha(#69d6d0,.08),transparent 42%),#111318; }
-.sidebar { padding:24px 16px 18px; background:alpha(#e9edff,.035); }
-.brand-mark { min-width:34px; min-height:34px; border-radius:12px; color:#12151b; background:linear-gradient(135deg,#a9baff,#84e1db); font-size:19px; font-weight:800; }
-.brand-name { font-size:17px; font-weight:750; letter-spacing:-.3px; }
-.section-label { margin:12px 8px 5px; color:alpha(#dbe0ef,.46); font-size:10px; font-weight:800; letter-spacing:1.4px; }
-.navigation { color:#e7eaf5; }
-.navigation row { border-radius:12px; padding:7px 8px; }
-.navigation row:hover { background:alpha(#fff,.065); }
-.navigation row:selected { background:linear-gradient(100deg,alpha(#a5b5ff,.17),alpha(#9ce5de,.075)); color:#f7f8ff; }
-.profile-chip { padding:9px; border-radius:14px; background:alpha(#fff,.045); }
-.main-content { padding:28px 32px 32px; }
-.page { padding:26px 0 0; }
-.topbar { min-height:34px; }
-.eyebrow { color:alpha(#f1f3fa,.58); font-size:11px; letter-spacing:1px; }
-.status-pill { padding:7px 11px; border-radius:99px; color:#a9e8c7; background:alpha(#61d59b,.10); border:1px solid alpha(#61d59b,.17); font-size:11px; }
-.status-pill.warning { color:#f0c782; background:alpha(#e5b05a,.10); border-color:alpha(#e5b05a,.2); }
-.icon-button { min-width:34px; min-height:34px; border-radius:11px; color:#e9ecf8; background:alpha(#fff,.07); border:1px solid alpha(#fff,.08); }
-.hero { padding:18px 2px 10px; }
-.hero-title { font-size:32px; font-weight:780; letter-spacing:-1.1px; }
-.hero-subtitle,.muted { color:alpha(#e3e7f2,.58); font-size:13px; }
-.section-title { font-size:17px; font-weight:720; }
-.page-title { font-size:28px; font-weight:780; }
-.card-row { margin-bottom:3px; }
-.glass-card { min-height:108px; padding:18px; border-radius:20px; background:linear-gradient(145deg,alpha(#f4f6ff,.075),alpha(#cbd5ff,.035)); border:1px solid alpha(#f1f4ff,.10); box-shadow:inset 0 1px 0 alpha(#fff,.055),0 12px 32px alpha(#000,.10); }
-.glass-card:hover { background:linear-gradient(145deg,alpha(#f4f6ff,.10),alpha(#cbd5ff,.055)); border-color:alpha(#dbe2ff,.18); }
-.card-glyph { min-width:38px; min-height:38px; border-radius:13px; color:#c5d1ff; background:alpha(#aabaff,.12); border:1px solid alpha(#c4d0ff,.12); font-size:17px; }
-.card-title { font-size:14px; font-weight:720; }
-.primary-button { min-height:40px; padding:0 16px; border-radius:12px; color:#f7f8ff; background:alpha(#aabaff,.17); border:1px solid alpha(#8297e6,.25); }
-.shell-separator { background:alpha(#fff,.07); }
+/* HyprDesk · Fluid Glass GTK4 design system
+ * GTK-native selectors and properties only; no web CSS features.
+ */
+window.hyprdesk-window {
+  background: #111318;
+  color: #f3f4f8;
+  font-family: "Inter", "Cantarell", sans-serif;
+  font-size: 14px;
+}
+.app-shell {
+  background: #111318;
+}
+.sidebar {
+  padding: 26px 16px 18px;
+  background: #171a22;
+  border-right: 1px solid alpha(#dfe5ff, 0.07);
+}
+.brand-mark {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 12px;
+  color: #11141a;
+  background: #aabaff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.brand-name { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
+.section-label {
+  margin: 22px 10px 8px;
+  color: #747b8d;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+.navigation { color: #b9c0d0; }
+.navigation row {
+  min-height: 38px;
+  margin: 2px 0;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+.navigation row:hover { background: alpha(#e8ecff, 0.06); color: #f1f3fb; }
+.navigation row:selected {
+  color: #e4e9ff;
+  background: #292e40;
+  border: 1px solid alpha(#aabaff, 0.14);
+}
+.profile-chip {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #20232d;
+  border: 1px solid alpha(#e5e9ff, 0.06);
+}
+.main-content { padding: 0 30px 28px; background: #111318; }
+.topbar {
+  min-height: 58px;
+  padding: 0 2px;
+  border-bottom: 1px solid alpha(#e3e8ff, 0.07);
+}
+.eyebrow { color: #858da1; font-size: 10px; font-weight: 800; letter-spacing: 1.25px; }
+.status-pill {
+  padding: 7px 11px;
+  border-radius: 99px;
+  color: #9ce5c0;
+  background: #1b3029;
+  border: 1px solid #29493b;
+  font-size: 11px;
+  font-weight: 650;
+}
+.status-pill.warning { color: #f1ca8a; background: #342a1e; border-color: #59452b; }
+.icon-button {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 11px;
+  color: #d9def0;
+  background: #222630;
+  border: 1px solid #343949;
+}
+.icon-button:hover { background: #2b3040; border-color: #59617b; }
+.page { padding: 26px 0 0; }
+.hero {
+  padding: 22px 24px 24px;
+  border-radius: 22px;
+  background: #1b1e28;
+  border: 1px solid #303442;
+}
+.hero-title { font-size: 32px; font-weight: 800; letter-spacing: -1px; color: #f5f6fc; }
+.hero-subtitle, .muted { color: #969daf; font-size: 13px; }
+.section-title { margin-top: 8px; font-size: 17px; font-weight: 750; color: #e8ebf5; }
+.page-title { font-size: 28px; font-weight: 800; color: #f5f6fc; }
+.card-row { margin-bottom: 4px; }
+.glass-card {
+  min-height: 112px;
+  padding: 18px;
+  border-radius: 17px;
+  background: #1b1e27;
+  border: 1px solid #303442;
+}
+.glass-card:hover { background: #222632; border-color: #505a78; }
+.card-glyph {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 13px;
+  color: #c5ceff;
+  background: #292f43;
+  border: 1px solid #3a4564;
+  font-size: 18px;
+  font-weight: 700;
+}
+.card-title { font-size: 14px; font-weight: 750; color: #edf0fa; }
+.primary-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  color: #12151b;
+  background: #aabaff;
+  border: 1px solid #aabaff;
+  font-weight: 750;
+}
+.primary-button:hover { background: #bdc8ff; }
+.shell-separator { background: alpha(#e2e7ff, 0.08); }

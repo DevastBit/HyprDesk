@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -379,7 +379,7 @@ struct HyprDesk {
     audio_muted: String,
     media_status: String,
     media_metadata: String,
-    media_player: String,
+    media_player: String,\n    hypr_option_status: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -496,7 +496,7 @@ impl HyprDesk {
             audio_muted: "—".to_owned(),
             media_status: "Not queried yet · MPRIS provider required".to_owned(),
             media_metadata: "No player data".to_owned(),
-            media_player: "—".to_owned(),
+            media_player: "—".to_owned(),\n            hypr_option_status: "Runtime changes apply only to the current Hyprland session".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1248,6 +1248,22 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn set_hypr_option(&mut self, option: &'static str, enabled: bool, cx: &mut Context<Self>) {
+        self.hypr_option_status = format!("Applying {option} = {enabled}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_runtime_bool_option(option, enabled) }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.hypr_option_status = match result {
+                    Ok(value) => format!("Applied and read back from Hyprland: {value}"),
+                    Err(error) => error.to_string(),
+                };
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1460,6 +1476,17 @@ impl HyprDesk {
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Settings"))
                 .child(info_panel("Application runtime", "HyprDesk uses GPUI Kit and its native GPU-rendered window runtime.", cx))
                 .child(info_panel("Hyprland session", "Session state is refreshed in a background task. Missing sessions and failed values are shown as unavailable.", cx))
+                .child(info_panel("Runtime Hyprland options", "These allowlisted toggles apply immediately to the running session only. They do not rewrite your Hyprland configuration.", cx))
+                .child(h_flex().gap_2()
+                    .child(Button::new("hypr-animations-on").ghost().label("Animations on").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("animations:enabled", true, cx))))
+                    .child(Button::new("hypr-animations-off").ghost().label("Animations off").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("animations:enabled", false, cx)))))
+                .child(h_flex().gap_2()
+                    .child(Button::new("hypr-blur-on").ghost().label("Blur on").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:blur:enabled", true, cx))))
+                    .child(Button::new("hypr-blur-off").ghost().label("Blur off").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:blur:enabled", false, cx)))))
+                .child(h_flex().gap_2()
+                    .child(Button::new("hypr-shadow-on").ghost().label("Shadow on").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:shadow:enabled", true, cx))))
+                    .child(Button::new("hypr-shadow-off").ghost().label("Shadow off").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:shadow:enabled", false, cx)))))
+                .child(info_panel("Hyprland runtime result", &self.hypr_option_status, cx))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Hyprland: {}", self.snapshot.version)))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Theme preference: {}", theme_file().display()))).into_any_element(),
         }

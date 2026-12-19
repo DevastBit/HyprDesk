@@ -1,6 +1,6 @@
 # Advanced Networking & Anti-Censorship Research
 
-Research snapshot: 19 Dec 2026. This is a design specification, not a claim the current GTK app already implements a VPN engine. No protocol guarantees censorship circumvention.
+Research snapshot: 19 Dec 2026. This is a design specification, not a claim the current GPUI Kit app already implements a VPN engine. No protocol guarantees censorship circumvention.
 
 ## Protocols
 - Hysteria 2: QUIC over UDP, TLS/authentication/congestion control. Salamander scrambles packets using a shared key; Gecko is experimental handshake fragmentation/padding. Neither converts UDP to TCP, so total UDP blocking still prevents this transport. Docs: https://hy2.io/docs/developers/Protocol/ and https://hy2.io/docs/advanced/Full-Client-Config/
@@ -25,7 +25,7 @@ Its published docs describe MASQUE H3/H2, WireGuard, Gool (nested WG), gateway s
 Treat it as an external reference until source, licenses, release signatures, dependencies, privacy and platform support are audited. DPI resistance is a project claim, not a universal guarantee. SOCKS proxy mode is not system TUN; system routing needs TUN or privileged route/firewall integration.
 
 ## HyprDesk design
-GTK UI → profile store/import → versioned engine adapter → connection/DNS/route monitor → small auditable privileged helper → Linux TUN, policy routing, nftables and DNS. Prefer an established engine such as sing-box over reimplementing crypto/protocols.
+GPUI Kit UI → profile store/import → versioned engine adapter → connection/DNS/route monitor → small auditable privileged helper → Linux TUN, policy routing, nftables and DNS. Prefer an established engine such as sing-box over reimplementing crypto/protocols.
 
 Proxy mode exposes local SOCKS5/HTTP and only affects proxy-aware apps. Global/TUN routes system traffic through one selected engine and needs interface/routes/DNS/firewall management. Enforce one active system TUN owner; other profiles may remain local proxies only.
 

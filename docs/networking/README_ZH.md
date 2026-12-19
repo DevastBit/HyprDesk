@@ -1,6 +1,6 @@
 # HyprDesk 高级网络与抗审查研究
 
-研究日期：2026 年 12 月 19 日。本文是设计规范，不代表当前 GTK 程序已实现 VPN 引擎。任何协议都不能保证绕过审查。
+研究日期：2026 年 12 月 19 日。本文是设计规范，不代表当前 GPUI Kit 程序已实现 VPN 引擎。任何协议都不能保证绕过审查。
 
 ## 协议
 - Hysteria 2 基于 QUIC/UDP，使用 TLS、认证和拥塞控制。Salamander 使用共享密钥混淆数据包；Gecko 是实验性的握手分片和填充。它们不能将被封锁的 UDP 转为 TCP。https://hy2.io/docs/developers/Protocol/ https://hy2.io/docs/advanced/Full-Client-Config/
@@ -25,7 +25,7 @@
 在审计源码、许可证、发布签名、依赖、隐私和平台支持前，不应视为可信依赖。抗 DPI 是项目声明，不是通用保证。SOCKS 代理不等于系统 TUN。
 
 ## Linux 架构
-GTK → 配置存储/导入 → 版本化引擎适配器 → DNS/路由监控 → 小型可审计特权 helper → TUN、策略路由、nftables 和 Linux DNS。建议复用成熟引擎（如 sing-box），不要重新实现加密协议。
+GPUI Kit → 配置存储/导入 → 版本化引擎适配器 → DNS/路由监控 → 小型可审计特权 helper → TUN、策略路由、nftables 和 Linux DNS。建议复用成熟引擎（如 sing-box），不要重新实现加密协议。
 
 Proxy 模式提供本地 SOCKS5/HTTP，只影响支持代理的应用。Global/TUN 让系统流量通过一个引擎，需要管理接口、路由、DNS 和防火墙。强制只允许一个系统 TUN；其他配置只能作为本地代理。
 

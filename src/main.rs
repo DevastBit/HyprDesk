@@ -1,7 +1,10 @@
 use gtk::prelude::*;
-use gtk::{Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Label, Orientation, Separator};
+use gtk::{Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Label, Orientation, Separator, Stack, StackSidebar};
+use std::{fs, path::PathBuf};
 
 const APP_ID: &str = "dev.devastbit.HyprDesk";
+const CSS_DARK: &str = "/dev/devastbit/hyprdesk/style.css";
+const CSS_LIGHT: &str = "/dev/devastbit/hyprdesk/style-light.css";
 
 fn label(text: &str, class: &str) -> Label {
     let widget = Label::new(Some(text));
@@ -10,145 +13,163 @@ fn label(text: &str, class: &str) -> Label {
     widget
 }
 
-fn glass_card(title: &str, subtitle: &str, icon: &str) -> GtkBox {
-    let card = GtkBox::new(Orientation::Vertical, 12);
-    card.add_css_class("glass-card");
-    let head = GtkBox::new(Orientation::Horizontal, 10);
-    let glyph = Label::new(Some(icon));
-    glyph.add_css_class("card-glyph");
-    let texts = GtkBox::new(Orientation::Vertical, 4);
-    texts.append(&label(title, "card-title"));
-    texts.append(&label(subtitle, "muted"));
-    head.append(&glyph);
-    head.append(&texts);
-    card.append(&head);
-    card
+fn card(title: &str, subtitle: &str, glyph: &str) -> GtkBox {
+    let panel = GtkBox::new(Orientation::Vertical, 12);
+    panel.add_css_class("glass-card");
+    let head = GtkBox::new(Orientation::Horizontal, 12);
+    let icon = Label::new(Some(glyph));
+    icon.add_css_class("card-glyph");
+    let text = GtkBox::new(Orientation::Vertical, 5);
+    text.append(&label(title, "card-title"));
+    text.append(&label(subtitle, "muted"));
+    head.append(&icon);
+    head.append(&text);
+    panel.append(&head);
+    panel
 }
 
-fn nav_button(text: &str, active: bool) -> Button {
-    let button = Button::with_label(text);
-    button.add_css_class("nav-button");\n    button.set_halign(gtk::Align::Fill);\n    button.set_hexpand(true);\n    button.set_focus_on_click(false);
-    if active { button.add_css_class("active"); }
-    button
+fn theme_path() -> PathBuf {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"))
+        .join("hyprdesk/theme")
+}
+
+fn load_theme() -> bool {
+    fs::read_to_string(theme_path()).map(|s| s.trim() == "light").unwrap_or(false)
+}
+
+fn save_theme(light: bool) {
+    let path = theme_path();
+    if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
+    let _ = fs::write(path, if light { "light\n" } else { "dark\n" });
+}
+
+fn apply_theme(root: &GtkBox, provider: &CssProvider, light: bool) {
+    root.remove_css_class("theme-light");
+    root.remove_css_class("theme-dark");
+    root.add_css_class(if light { "theme-light" } else { "theme-dark" });
+    provider.load_from_resource(if light { CSS_LIGHT } else { CSS_DARK });
+    save_theme(light);
 }
 
 fn build_ui(app: &Application) {
     let window = ApplicationWindow::builder()
-        .application(app)
-        .title("HyprDesk")
-        .default_width(1120)
-        .default_height(760)
+        .application(app).title("HyprDesk")
+        .default_width(1120).default_height(760)
         .build();
     window.add_css_class("hyprdesk-window");
 
-    let root = GtkBox::new(Orientation::Horizontal, 0);
-    root.add_css_class("app-shell");
-
-    let sidebar = GtkBox::new(Orientation::Vertical, 6);
-    sidebar.add_css_class("sidebar");
-    sidebar.set_width_request(208);\n    sidebar.set_spacing(5);
-    let brand = GtkBox::new(Orientation::Horizontal, 10);
-    let mark = Label::new(Some("✦"));
-    mark.add_css_class("brand-mark");
-    brand.append(&mark);
-    brand.append(&label("HyprDesk", "brand-name"));
-    sidebar.append(&brand);
-    let workspace_label = label("WORKSPACE", "section-label");\n    workspace_label.set_margin_top(12);\n    sidebar.append(&workspace_label);
-    for (name, active) in [("⌂   Home", true), ("◈   Theme Studio", false), ("▣   Window Studio", false), ("⌨   Keybinds", false), ("▦   Workspaces", false), ("⚙   Settings", false)] {
-        sidebar.append(&nav_button(name, active));
-    }
-    let spacer = GtkBox::new(Orientation::Vertical, 0);
-    spacer.set_vexpand(true);
-    sidebar.append(&spacer);
-    let profile = GtkBox::new(Orientation::Horizontal, 8);
-    profile.add_css_class("profile-chip");
-    profile.append(&Label::new(Some("◉")));
-    profile.append(&label("Hyprland session", "muted"));
-    sidebar.append(&profile);
-
-    let content = GtkBox::new(Orientation::Vertical, 22);
-    content.add_css_class("main-content");
-    content.set_hexpand(true);
-    let top = GtkBox::new(Orientation::Horizontal, 10);
-    top.add_css_class("topbar");
-    top.append(&label("Good afternoon", "eyebrow"));
-    let top_spacer = GtkBox::new(Orientation::Horizontal, 0);
-    top_spacer.set_hexpand(true);
-    top.append(&top_spacer);
-    let status_text = if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() { "●  Hyprland session detected" } else { "○  Hyprland not detected" };
-    let status = Label::new(Some(status_text));
-    status.add_css_class("status-pill");
-    top.append(&status);
-    let theme = Button::with_label("☼");
-    theme.add_css_class("icon-button");
-    top.append(&theme);
-    content.append(&top);
-
-    let hero = GtkBox::new(Orientation::Vertical, 8);
-    hero.add_css_class("hero");
-    hero.append(&label("Your desktop, in flow.", "hero-title"));
-    hero.append(&label("A calm place to tune your Hyprland workspace.", "hero-subtitle"));
-    content.append(&hero);
-
-    let section = GtkBox::new(Orientation::Horizontal, 8);
-    section.append(&label("Overview", "section-title"));
-    let section_spacer = GtkBox::new(Orientation::Horizontal, 0);
-    section_spacer.set_hexpand(true);
-    section.append(&section_spacer);
-    section.append(&label("Live system data will appear here", "muted"));
-    content.append(&section);
-
-    let grid = GtkBox::new(Orientation::Horizontal, 14);
-    grid.add_css_class("card-row");
-    for (title, desc, glyph) in [
-        ("Appearance", "Fluid glass · Dark theme", "◐"),
-        ("Workspaces", "Workspace overview", "▦"),
-        ("Windows", "Window rules & focus", "▣"),
-    ] {
-        let card = glass_card(title, desc, glyph);
-        card.set_hexpand(true);
-        grid.append(&card);
-    }
-    content.append(&grid);
-
-    let section2 = label("Quick controls", "section-title");
-    content.append(&section2);
-    let controls = GtkBox::new(Orientation::Horizontal, 14);
-    controls.add_css_class("card-row");
-    for (title, desc, glyph) in [
-        ("Audio", "Output and microphone", "♫"),
-        ("Network", "Connection status", "⌁"),
-        ("Bluetooth", "Devices and pairing", "ᛒ"),
-    ] {
-        let card = glass_card(title, desc, glyph);
-        card.set_hexpand(true);
-        controls.append(&card);
-    }
-    content.append(&controls);
-
-    let bottom = glass_card("Design language", "Soft translucency, subtle highlights, rounded surfaces and restrained motion inspired by FluidWin.", "✧");
-    content.append(&bottom);
-
-    root.append(&sidebar);
-    let separator = Separator::new(Orientation::Vertical);
-    separator.add_css_class("shell-separator");
-    root.append(&separator);
-    root.append(&content);
-    window.set_child(Some(&root));
-
     let provider = CssProvider::new();
-    provider.load_from_path(concat!(env!("CARGO_MANIFEST_DIR"), "/data/style.css"));
+    provider.load_from_resource(CSS_DARK);
     gtk::style_context_add_provider_for_display(
         &gtk::gdk::Display::default().expect("GTK display unavailable"),
-        &provider,
-        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
     );
 
+    let root = GtkBox::new(Orientation::Horizontal, 0);
+    root.add_css_class("app-shell");
+    let sidebar = GtkBox::new(Orientation::Vertical, 7);
+    sidebar.add_css_class("sidebar");
+    sidebar.set_width_request(218);
+    let brand = GtkBox::new(Orientation::Horizontal, 10);
+    let mark = Label::new(Some("✦")); mark.add_css_class("brand-mark");
+    brand.append(&mark); brand.append(&label("HyprDesk", "brand-name"));
+    sidebar.append(&brand);
+    sidebar.append(&label("WORKSPACE", "section-label"));
+
+    let stack = Stack::builder().hexpand(true).vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).transition_duration(140).build();
+    let nav = StackSidebar::builder().stack(&stack).build();
+    nav.add_css_class("navigation");
+    sidebar.append(&nav);
+    let footer = GtkBox::new(Orientation::Horizontal, 8);
+    footer.add_css_class("profile-chip");
+    footer.append(&Label::new(Some("◉")));
+    footer.append(&label("Hyprland companion", "muted"));
+    sidebar.append(&footer);
+
+    let home = GtkBox::new(Orientation::Vertical, 22);
+    home.add_css_class("page");
+    let top = GtkBox::new(Orientation::Horizontal, 10);
+    top.append(&label("DESKTOP OVERVIEW", "eyebrow"));
+    let fill = GtkBox::new(Orientation::Horizontal, 0); fill.set_hexpand(true); top.append(&fill);
+    let detected = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some();
+    let status = Label::new(Some(if detected { "●  Hyprland session detected" } else { "○  Hyprland not detected" }));
+    status.add_css_class(if detected { "status-pill" } else { "status-pill warning" });
+    top.append(&status);
+    home.append(&top);
+    let hero = GtkBox::new(Orientation::Vertical, 8); hero.add_css_class("hero");
+    hero.append(&label("Your desktop, in flow.", "hero-title"));
+    hero.append(&label("A calm place to tune your Hyprland workspace.", "hero-subtitle"));
+    home.append(&hero);
+    home.append(&label("Workspace", "section-title"));
+    let row = GtkBox::new(Orientation::Horizontal, 14); row.add_css_class("card-row");
+    for (t,d,g) in [("Appearance","Theme and visual preferences","◐"),("Windows","Window behavior and rules","▣"),("Workspaces","Workspace layout and navigation","▦")] {
+        let c=card(t,d,g); c.set_hexpand(true); row.append(&c);
+    }
+    home.append(&row);
+    home.append(&label("Quick access", "section-title"));
+    let row2=GtkBox::new(Orientation::Horizontal,14); row2.add_css_class("card-row");
+    for (t,d,g) in [("Keybinds","Keyboard shortcuts","⌨"),("Input","Keyboard and pointer options","⌑"),("System","Optional service integrations","⚙")] {
+        let c=card(t,d,g); c.set_hexpand(true); row2.append(&c);
+    }
+    home.append(&row2);
+    let note=card("Built for Hyprland + Noctalia","A lightweight companion. It does not replace your shell or compositor.","✧");
+    home.append(&note);
+    stack.add_titled(&home, Some("home"), "⌂  Home");
+
+    let themes=GtkBox::new(Orientation::Vertical,20); themes.add_css_class("page");
+    themes.append(&label("Theme Studio","page-title"));
+    themes.append(&label("Choose the app's appearance. Your choice is saved in ~/.config/hyprdesk/theme.","muted"));
+    let theme_row=GtkBox::new(Orientation::Horizontal,14); theme_row.add_css_class("card-row");
+    let dark=card("Fluid Glass · Dark","Graphite surfaces with lavender and aqua accents","◐");
+    let light=card("Fluid Glass · Light","Bright surfaces with cool tinted highlights","☼");
+    dark.set_hexpand(true); light.set_hexpand(true); theme_row.append(&dark); theme_row.append(&light);
+    themes.append(&theme_row);
+    let toggle=Button::with_label("Toggle light / dark appearance"); toggle.add_css_class("primary-button");
+    themes.append(&toggle);
+    stack.add_titled(&themes, Some("themes"), "◈  Theme Studio");
+
+    for (name,title,desc) in [
+        ("windows","Window Studio","Window management controls will be enabled after the Hyprland IPC adapter is implemented."),
+        ("keys","Keybinds","Shortcut editor is planned. No configuration is modified in this UI milestone."),
+        ("workspaces","Workspaces","Workspace data and controls require the live Hyprland IPC adapter."),
+        ("settings","Settings","HyprDesk UI preference is stored locally. System integrations are detected and reported, never simulated."),
+    ] {
+        let page=GtkBox::new(Orientation::Vertical,18); page.add_css_class("page");
+        page.append(&label(title,"page-title"));
+        let message=card("Integration pending",desc,"ⓘ"); page.append(&message);
+        stack.add_titled(&page,Some(name),title);
+    }
+
+    let content=GtkBox::new(Orientation::Vertical,0); content.add_css_class("main-content"); content.set_hexpand(true);
+    let header=GtkBox::new(Orientation::Horizontal,10); header.add_css_class("topbar");
+    header.append(&label("HYPRDESK  /  GTK4", "eyebrow"));
+    let spacer=GtkBox::new(Orientation::Horizontal,0); spacer.set_hexpand(true); header.append(&spacer);
+    let theme_button=Button::with_label("☼"); theme_button.add_css_class("icon-button");
+    header.append(&theme_button);
+    content.append(&header); content.append(&stack);
+    root.append(&sidebar); let sep=Separator::new(Orientation::Vertical); sep.add_css_class("shell-separator"); root.append(&sep); root.append(&content);
+    window.set_child(Some(&root));
+
+    let initial=load_theme();
+    apply_theme(&root,&provider,initial);
+    let root_clone=root.clone(); let provider_clone=provider.clone();
+    toggle.connect_clicked(move |_| {
+        let light=root_clone.has_css_class("theme-light");
+        apply_theme(&root_clone,&provider_clone,!light);
+    });
+    let root_clone=root.clone(); let provider_clone=provider.clone();
+    theme_button.connect_clicked(move |_| {
+        let light=root_clone.has_css_class("theme-light");
+        apply_theme(&root_clone,&provider_clone,!light);
+    });
     window.present();
 }
 
 fn main() {
-    let app = Application::builder().application_id(APP_ID).build();
+    gio::resources_register_include!("hyprdesk.gresource").expect("HyprDesk UI resources missing");
+    let app=Application::builder().application_id(APP_ID).build();
     app.connect_activate(build_ui);
     app.run();
 }

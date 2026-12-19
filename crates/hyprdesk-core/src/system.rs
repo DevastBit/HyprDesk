@@ -22,10 +22,38 @@ pub struct CpuSnapshot {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+
+impl CpuSnapshot {
+    /// Calculate utilization between two samples. Returns None for invalid,
+    /// identical, or counter-regressing samples rather than inventing a value.
+    pub fn utilization_since(&self, previous: &Self) -> Option<f32> {
+        let total_now: u64 = self.counters.iter().sum();
+        let total_before: u64 = previous.counters.iter().sum();
+        let idle_now = self.counters[3].saturating_add(self.counters[4]);
+        let idle_before = previous.counters[3].saturating_add(previous.counters[4]);
+        let total_delta = total_now.checked_sub(total_before)?;
+        let idle_delta = idle_now.checked_sub(idle_before)?;
+        if total_delta == 0 || idle_delta > total_delta {
+            return None;
+        }
+        Some(((total_delta - idle_delta) as f64 / total_delta as f64 * 100.0) as f32)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BatterySnapshot {
+    pub name: String,
+    pub capacity_percent: Option<u8>,
+    pub status: Option<String>,
+    pub energy_now: Option<u64>,
+    pub energy_full: Option<u64>,
+}
+
 pub struct HostSnapshot {
     pub memory: MemorySnapshot,
     pub cpu: CpuSnapshot,
     pub uptime_seconds: u64,
+    pub batteries: Vec<BatterySnapshot>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,6 +131,41 @@ pub fn read_cpu() -> Result<CpuSnapshot, HostReadError> {
     Ok(CpuSnapshot { counters })
 }
 
+
+/// Read battery and UPS information from sysfs. Desktop systems without a
+/// battery return an empty list; unreadable individual attributes remain None.
+pub fn read_batteries() -> Result<Vec<BatterySnapshot>, HostReadError> {
+    let root = Path::new("/sys/class/power_supply");
+    if !root.exists() {
+        return Ok(Vec::new());
+    }
+    let entries = fs::read_dir(root)
+        .map_err(|error| HostReadError::Io(format!("{}: {error}", root.display())))?;
+    let mut batteries = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|error| HostReadError::Io(error.to_string()))?;
+        let path = entry.path();
+        let kind = fs::read_to_string(path.join("type")).unwrap_or_default();
+        if !matches!(kind.trim(), "Battery" | "UPS") {
+            continue;
+        }
+        let read_num = |field: &str| fs::read_to_string(path.join(field)).ok()?.trim().parse::<u64>().ok();
+        let capacity_percent = read_num("capacity")
+            .and_then(|value| u8::try_from(value).ok())
+            .filter(|value| *value <= 100);
+        let status = fs::read_to_string(path.join("status")).ok().map(|value| value.trim().to_owned());
+        batteries.push(BatterySnapshot {
+            name: entry.file_name().to_string_lossy().into_owned(),
+            capacity_percent,
+            status,
+            energy_now: read_num("energy_now").or_else(|| read_num("charge_now")),
+            energy_full: read_num("energy_full").or_else(|| read_num("charge_full")),
+        });
+    }
+    batteries.sort_by(|left, right| left.name.cmp(&right.name));
+    Ok(batteries)
+}
+
 /// Read uptime from /proc/uptime, truncating fractional seconds.
 pub fn read_uptime() -> Result<u64, HostReadError> {
     let text = read(Path::new("/proc/uptime"))?;
@@ -125,6 +188,7 @@ pub fn read_host_snapshot() -> Result<HostSnapshot, HostReadError> {
         memory: read_memory()?,
         cpu: read_cpu()?,
         uptime_seconds: read_uptime()?,
+        batteries: read_batteries()?,
     })
 }
 
@@ -149,5 +213,23 @@ mod tests {
     #[test]
     fn uptime_rejects_negative_values() {
         assert!(("-1.0".parse::<f64>().unwrap()) < 0.0);
+    }
+}
+
+#[cfg(test)]
+mod cpu_usage_tests {
+    use super::*;
+
+    #[test]
+    fn utilization_calculates_busy_and_idle_deltas() {
+        let previous = CpuSnapshot { counters: [100, 0, 50, 200, 10, 0, 0, 0] };
+        let current = CpuSnapshot { counters: [150, 0, 70, 220, 10, 0, 0, 0] };
+        assert_eq!(current.utilization_since(&previous), Some(75.0));
+    }
+
+    #[test]
+    fn utilization_returns_none_for_same_sample() {
+        let sample = CpuSnapshot { counters: [10; 8] };
+        assert_eq!(sample.utilization_since(&sample), None);
     }
 }

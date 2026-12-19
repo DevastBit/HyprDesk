@@ -247,3 +247,7 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [x] SYS-PROVIDER-CORE-007 Implement real BlueZ adapter powered/discovering state and paired-device listing via bluetoothctl, with honest provider/command errors.
 - [x] SYS-PROVIDER-CORE-008 Add Bluetooth power on/off actions through BlueZ and verify the resulting adapter state.
 - [x] SYS-PROVIDER-UI-003 Connect Control Center Bluetooth to asynchronous status refresh and power on/off actions; show paired-device metadata and provider feedback.
+
+
+- [x] SYS-PROVIDER-CORE-009 Read PipeWire default sink volume/mute via wpctl and expose bounded volume set/mute actions with read-back verification.
+- [x] SYS-PROVIDER-UI-004 Connect Control Center to asynchronous PipeWire default-output volume step and mute/unmute actions; show actual read-back state and provider errors.

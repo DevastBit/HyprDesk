@@ -69,3 +69,15 @@ pub fn set_default_audio_mute(muted: bool) -> Result<AudioSnapshot, AudioProvide
     let _ = wpctl(&["set-mute", "@DEFAULT_AUDIO_SINK@", value])?;
     read_default_audio()
 }
+
+
+#[cfg(test)]
+mod validation_tests {
+    use super::*;
+
+    #[test]
+    fn volume_rejects_out_of_range_before_provider_call() {
+        assert!(matches!(set_default_audio_volume(1.6), Err(AudioProviderError::InvalidOutput(_))));
+        assert!(matches!(set_default_audio_volume(f32::NAN), Err(AudioProviderError::InvalidOutput(_))));
+    }
+}

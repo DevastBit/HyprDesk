@@ -21,8 +21,6 @@ pub struct CpuSnapshot {
     pub counters: [u64; 8],
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-
 impl CpuSnapshot {
     /// Calculate utilization between two samples. Returns None for invalid,
     /// identical, or counter-regressing samples rather than inventing a value.
@@ -49,6 +47,7 @@ pub struct BatterySnapshot {
     pub energy_full: Option<u64>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostSnapshot {
     pub memory: MemorySnapshot,
     pub cpu: CpuSnapshot,

@@ -3,7 +3,7 @@ extern crate gpui_kit as gpui;
 use std::{
     fs,
     path::PathBuf,
-    sync::mpsc::{self, Receiver, Sender, TryRecvError},
+    sync::mpsc::{self, Sender, TryRecvError},
     thread,
     time::Duration,
 };
@@ -322,20 +322,22 @@ impl HyprDesk {
 
         let event_ui_task = cx.spawn(async move |this, cx| {
             loop {
-                match receiver.try_recv() {
-                    Ok(snapshot) => {
-                        if this
-                            .update(cx, |view, cx| {
-                                view.snapshot = snapshot;
-                                cx.notify();
-                            })
-                            .is_err()
-                        {
-                            break;
+                loop {
+                    match receiver.try_recv() {
+                        Ok(snapshot) => {
+                            if this
+                                .update(cx, |view, cx| {
+                                    view.snapshot = snapshot;
+                                    cx.notify();
+                                })
+                                .is_err()
+                            {
+                                return;
+                            }
                         }
+                        Err(TryRecvError::Empty) => break,
+                        Err(TryRecvError::Disconnected) => return,
                     }
-                    Err(TryRecvError::Empty) => {}
-                    Err(TryRecvError::Disconnected) => break,
                 }
 
                 cx.background_executor().timer(EVENT_UI_POLL_INTERVAL).await;

@@ -144,3 +144,11 @@ pub fn read_network_devices() -> Result<Vec<NetworkDevice>, NetworkProviderError
         Some(NetworkDevice { interface, kind, state, connection })
     }).collect())
 }
+
+/// Change the NetworkManager Wi-Fi radio state using a fixed, non-secret
+/// command and verify the result by reading authoritative state back.
+pub fn set_wifi_radio(enabled: bool) -> Result<WifiSnapshot, NetworkProviderError> {
+    let state = if enabled { "on" } else { "off" };
+    let _ = nmcli(&["radio", "wifi", state])?;
+    read_wifi_snapshot()
+}

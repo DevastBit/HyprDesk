@@ -1,6 +1,12 @@
 extern crate gpui_kit as gpui;
 
-use std::{fs, path::PathBuf, time::Duration};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::mpsc::{self, Receiver, Sender, TryRecvError},
+    thread,
+    time::Duration,
+};
 
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Theme, ThemeMode, TitleBar,
@@ -14,9 +20,12 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::HyprlandIpc;
+use hyprdesk_core::{
+    EventStream, HyprlandEvent, HyprlandIpc, requires_state_refresh,
+};
 
-const REFRESH_INTERVAL: Duration = Duration::from_secs(5);
+const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
+const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
@@ -64,47 +73,149 @@ impl Default for LiveSnapshot {
     }
 }
 
-fn read_live_snapshot() -> LiveSnapshot {
-    let ipc = match HyprlandIpc::discover() {
-        Ok(ipc) => ipc,
-        Err(error) => {
-            return LiveSnapshot {
-                status: error.to_string(),
-                ..LiveSnapshot::default()
-            };
-        }
-    };
+fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
+    let version_result = ipc.version();
+    let monitors_result = ipc.monitors();
+    let workspaces_result = ipc.workspaces();
+    let clients_result = ipc.clients();
 
-    let version = ipc.version();
-    let monitors = ipc
-        .monitors()
+    let monitors = monitors_result
+        .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
-    let workspaces = ipc
-        .workspaces()
+    let workspaces = workspaces_result
+        .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
-    let windows = ipc
-        .clients()
+    let windows = clients_result
+        .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
 
-    let unavailable = usize::from(version.is_err())
+    let unavailable = usize::from(version_result.is_err())
         + usize::from(monitors.is_none())
         + usize::from(workspaces.is_none())
         + usize::from(windows.is_none());
 
+    let status = match (unavailable, event) {
+        (0, Some(name)) => format!(
+            "Live · {} monitor(s) · {} workspace(s) · {} window(s) · event: {name}",
+            monitors.unwrap_or_default(),
+            workspaces.unwrap_or_default(),
+            windows.unwrap_or_default()
+        ),
+        (0, None) => format!(
+            "Hyprland event stream connected · {} monitor(s) · {} workspace(s) · {} window(s)",
+            monitors.unwrap_or_default(),
+            workspaces.unwrap_or_default(),
+            windows.unwrap_or_default()
+        ),
+        (_, Some(name)) => format!(
+            "Event {name} received · {unavailable} IPC value(s) unavailable"
+        ),
+        (_, None) => format!(
+            "Hyprland connected · {unavailable} IPC value(s) unavailable"
+        ),
+    };
+
     LiveSnapshot {
         connected: true,
-        status: if unavailable == 0 {
-            "Connected · live state is current".to_owned()
-        } else {
-            format!("Connected · {unavailable} IPC value(s) unavailable")
-        },
-        version: version.unwrap_or_else(|error| format!("Unavailable: {error}")),
+        status,
+        version: version_result.unwrap_or_else(|error| format!("Unavailable: {error}")),
         monitors,
         workspaces,
         windows,
+    }
+}
+
+fn read_live_snapshot() -> LiveSnapshot {
+    match HyprlandIpc::discover() {
+        Ok(ipc) => snapshot_from_ipc(&ipc, None),
+        Err(error) => LiveSnapshot {
+            status: format!("Hyprland unavailable: {error}"),
+            ..LiveSnapshot::default()
+        },
+    }
+}
+
+fn publish_status(sender: &Sender<LiveSnapshot>, message: String) -> bool {
+    sender
+        .send(LiveSnapshot {
+            connected: false,
+            status: message,
+            ..LiveSnapshot::default()
+        })
+        .is_ok()
+}
+
+fn run_event_worker(sender: Sender<LiveSnapshot>) {
+    loop {
+        match HyprlandIpc::discover() {
+            Ok(ipc) => match EventStream::connect(&ipc) {
+                Ok(mut stream) => {
+                    if sender.send(snapshot_from_ipc(&ipc, None)).is_err() {
+                        return;
+                    }
+
+                    loop {
+                        match stream.next_event() {
+                            Ok(Some(line)) => {
+                                let Some(event) = HyprlandEvent::parse(&line) else {
+                                    continue;
+                                };
+
+                                if !requires_state_refresh(&event.name) {
+                                    continue;
+                                }
+
+                                if sender
+                                    .send(snapshot_from_ipc(&ipc, Some(&event.name)))
+                                    .is_err()
+                                {
+                                    return;
+                                }
+                            }
+                            Ok(None) => {
+                                if !publish_status(
+                                    &sender,
+                                    "Hyprland event stream ended · reconnecting".to_owned(),
+                                ) {
+                                    return;
+                                }
+                                break;
+                            }
+                            Err(error) => {
+                                if !publish_status(
+                                    &sender,
+                                    format!("Hyprland event stream lost: {error} · reconnecting"),
+                                ) {
+                                    return;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+                Err(error) => {
+                    if !publish_status(
+                        &sender,
+                        format!("Hyprland event socket unavailable: {error} · retrying"),
+                    ) {
+                        return;
+                    }
+                }
+            },
+            Err(error) => {
+                if !publish_status(
+                    &sender,
+                    format!("Hyprland unavailable: {error} · retrying"),
+                ) {
+                    return;
+                }
+            }
+        }
+
+        thread::sleep(EVENT_RECONNECT_DELAY);
     }
 }
 
@@ -201,26 +312,42 @@ struct HyprDesk {
     light_theme: bool,
     preference_notice: String,
     snapshot: LiveSnapshot,
-    _monitor_task: Task<()>,
+    _event_worker_task: Task<()>,
+    _event_ui_task: Task<()>,
 }
 
 impl HyprDesk {
     fn new(cx: &mut Context<Self>, light_theme: bool) -> Self {
-        let monitor_task = cx.spawn(async move |this, cx| {
+        let (sender, receiver) = mpsc::channel();
+
+        let event_worker_task = cx.spawn(async move |_this, cx| {
+            cx.background_spawn(async move {
+                run_event_worker(sender);
+            })
+            .await;
+        });
+
+        let event_ui_task = cx.spawn(async move |this, cx| {
             loop {
-                let snapshot = cx
-                    .background_spawn(async move { read_live_snapshot() })
-                    .await;
-                if this
-                    .update(cx, |view, cx| {
-                        view.snapshot = snapshot;
-                        cx.notify();
-                    })
-                    .is_err()
-                {
-                    break;
+                match receiver.try_recv() {
+                    Ok(snapshot) => {
+                        if this
+                            .update(cx, |view, cx| {
+                                view.snapshot = snapshot;
+                                cx.notify();
+                            })
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
+                    Err(TryRecvError::Empty) => {}
+                    Err(TryRecvError::Disconnected) => break,
                 }
-                cx.background_executor().timer(REFRESH_INTERVAL).await;
+
+                cx.background_executor()
+                    .timer(EVENT_UI_POLL_INTERVAL)
+                    .await;
             }
         });
 
@@ -228,8 +355,12 @@ impl HyprDesk {
             page: Page::Home,
             light_theme,
             preference_notice: format!("Preference file: {}", theme_file().display()),
-            snapshot: LiveSnapshot::default(),
-            _monitor_task: monitor_task,
+            snapshot: LiveSnapshot {
+                status: "Connecting to Hyprland event stream…".to_owned(),
+                ..LiveSnapshot::default()
+            },
+            _event_worker_task: event_worker_task,
+            _event_ui_task: event_ui_task,
         }
     }
 

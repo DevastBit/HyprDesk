@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -370,7 +370,7 @@ struct HyprDesk {
     system_snapshot: SystemSnapshot,
     wifi_status: String,
     wifi_radio: String,
-    wifi_networks: String,
+    wifi_networks: String,\n    bluetooth_status: String,\n    bluetooth_powered: String,\n    bluetooth_devices: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -478,7 +478,7 @@ impl HyprDesk {
             system_snapshot: SystemSnapshot::default(),
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
             wifi_radio: "—".to_owned(),
-            wifi_networks: "—".to_owned(),
+            wifi_networks: "—".to_owned(),\n            bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),\n            bluetooth_powered: "—".to_owned(),\n            bluetooth_devices: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1085,6 +1085,49 @@ impl HyprDesk {
                         view.wifi_radio = "Action failed / state unknown".to_owned();
                         view.wifi_status = error.to_string();
                     }
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+
+    fn refresh_bluetooth(&mut self, cx: &mut Context<Self>) {
+        self.bluetooth_status = "Querying BlueZ…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_bluetooth_snapshot() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
+                        view.bluetooth_status = format!("BlueZ · adapter: {}", snapshot.adapter_name.unwrap_or_else(|| "unknown".to_owned()));
+                    }
+                    Err(error) => {
+                        view.bluetooth_powered = "Unavailable".to_owned();
+                        view.bluetooth_devices = "No device data".to_owned();
+                        view.bluetooth_status = error.to_string();
+                    }
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn change_bluetooth_power(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.bluetooth_status = if enabled { "Powering Bluetooth on…".to_owned() } else { "Powering Bluetooth off…".to_owned() };
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_bluetooth_power(enabled) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
+                        view.bluetooth_status = "BlueZ action completed · state verified".to_owned();
+                    }
+                    Err(error) => view.bluetooth_status = error.to_string(),
                 }
                 cx.notify();
             });

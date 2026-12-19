@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -382,7 +382,7 @@ struct HyprDesk {
     media_player: String,
     hypr_option_status: String,
     brightness_status: String,
-    brightness_percent: String,
+    brightness_percent: String,\n    noctalia_status: String,\n    noctalia_mode: String,\n    noctalia_palette: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -502,7 +502,7 @@ impl HyprDesk {
             media_player: "—".to_owned(),
             hypr_option_status: "Runtime changes apply only to the current Hyprland session".to_owned(),
             brightness_status: "Not queried yet · brightnessctl provider required".to_owned(),
-            brightness_percent: "—".to_owned(),
+            brightness_percent: "—".to_owned(),\n            noctalia_status: "Not queried yet · noctalia CLI optional".to_owned(),\n            noctalia_mode: "—".to_owned(),\n            noctalia_palette: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1304,6 +1304,46 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn refresh_noctalia_theme(&mut self, cx: &mut Context<Self>) {
+        self.noctalia_status = "Reading Noctalia theme IPC…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_noctalia_theme() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.noctalia_mode = snapshot.mode;
+                        view.noctalia_palette = snapshot.palette;
+                        view.noctalia_status = "Resolved mode/palette read from Noctalia IPC".to_owned();
+                    }
+                    Err(error) => view.noctalia_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn set_noctalia_mode(&mut self, mode: &'static str, cx: &mut Context<Self>) {
+        self.noctalia_status = format!("Changing Noctalia theme mode to {mode}… (explicit action)");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_noctalia_theme_mode(mode) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.noctalia_mode = snapshot.mode.clone();
+                        view.noctalia_palette = snapshot.palette;
+                        view.noctalia_status = "Noctalia mode changed · resolved state verified".to_owned();
+                        view.set_theme(snapshot.mode == "light", cx);
+                    }
+                    Err(error) => view.noctalia_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1535,6 +1575,13 @@ impl HyprDesk {
                     .child(Button::new("hypr-shadow-on").ghost().label("Shadow on").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:shadow:enabled", true, cx))))
                     .child(Button::new("hypr-shadow-off").ghost().label("Shadow off").on_click(cx.listener(|view, _, _, cx| view.set_hypr_option("decoration:shadow:enabled", false, cx)))))
                 .child(info_panel("Hyprland runtime result", &self.hypr_option_status, cx))
+                .child(info_panel("Noctalia theme bridge", "Read active mode and palette from official Noctalia IPC. Mode changes are explicit and update both Noctalia and HyprDesk; this does not yet import all palette color tokens.", cx))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Noctalia mode: {} · palette: {}", self.noctalia_mode, self.noctalia_palette)))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.noctalia_status.clone()))
+                .child(h_flex().gap_2()
+                    .child(Button::new("noctalia-refresh-theme").ghost().label("Read Noctalia theme").on_click(cx.listener(|view, _, _, cx| view.refresh_noctalia_theme(cx))))
+                    .child(Button::new("noctalia-dark").ghost().label("Sync dark").on_click(cx.listener(|view, _, _, cx| view.set_noctalia_mode("dark", cx))))
+                    .child(Button::new("noctalia-light").ghost().label("Sync light").on_click(cx.listener(|view, _, _, cx| view.set_noctalia_mode("light", cx)))))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Hyprland: {}", self.snapshot.version)))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Theme preference: {}", theme_file().display()))).into_any_element(),
         }

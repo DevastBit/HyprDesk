@@ -60,6 +60,7 @@ pub struct ProcessSnapshot {
 /// Return a bounded, memory-sorted process inventory from procfs. Only basic
 /// status metadata is read; command lines, environment and secrets are not.
 pub fn read_processes(limit: usize) -> Result<Vec<ProcessSnapshot>, HostReadError> {
+    if limit == 0 { return Ok(Vec::new()); }
     let root = Path::new("/proc");
     let entries = fs::read_dir(root)
         .map_err(|error| HostReadError::Io(format!("{}: {error}", root.display())))?;

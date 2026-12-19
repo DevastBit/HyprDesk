@@ -272,3 +272,8 @@ The Control Center is intended to become a unified, real system-settings fronten
 - [x] SYS-APPEAR-CORE-002 Add explicit Noctalia mode set through documented IPC with read-back verification and optional CLI detection.
 - [x] SYS-APPEAR-UI-001 Settings page reads active Noctalia mode/palette and offers explicit dark/light sync; HyprDesk theme follows verified resolved mode.
 - [ ] SYS-APPEAR-UI-002 Import validated Noctalia palette JSON roles into GPUI semantic theme tokens and live refresh on shell palette changes; precedence and fallback tests required.
+
+
+- [x] SYS-IN-CORE-001 Read system timezone and NTP/synchronization status via optional timedatectl.
+- [x] SYS-IN-CORE-002 Enable/disable NTP through timedatectl's existing system authorization and verify status.
+- [x] SYS-IN-UI-001 Settings page shows actual timezone/NTP state and provides explicit NTP on/off/refresh actions.

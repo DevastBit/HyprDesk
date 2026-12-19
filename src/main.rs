@@ -521,7 +521,7 @@ impl HyprDesk {
             )
             .child(
                 SidebarGroup::new("Workspace").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
+                    self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),\n                    self.nav_item(Page::Activity, "Activity Center", IconName::Settings, cx),
                     self.nav_item(
                         Page::ControlCenter,
                         "Control Center",

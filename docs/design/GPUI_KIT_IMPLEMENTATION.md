@@ -18,7 +18,7 @@ Upstream:
 - A GPUI Kit `TitleBar` supplies the custom title/header area.
 - GPUI Kit's semantic theme system controls light and dark appearance.
 - Views use GPUI layout primitives and theme tokens for cards, metrics and status.
-- Hyprland snapshots are read on the background executor; only the view entity is updated on the foreground executor.
+- The Hyprland socket2 reader and IPC snapshot refresh run on the GPUI background executor. Relevant compositor events update a channel-backed snapshot; only the view entity is updated on the foreground executor. Connection failures retry after two seconds.
 - The selected appearance is saved under `$XDG_CONFIG_HOME/hyprdesk/theme` or `~/.config/hyprdesk/theme`.
 
 ## Platform and packaging
@@ -30,5 +30,5 @@ The application targets Wayland first on Hyprland and retains X11 support. A com
 - No previous UI toolkit dependencies, source files, CSS resources or resource compiler hooks remain in the current source tree.
 - The application builds and tests using the documented Arch dependency set.
 - CI passes formatting, check, tests, Clippy and the release build.
-- Runtime smoke testing verifies window creation, navigation, theme persistence, live IPC refresh and shutdown on Arch + Hyprland.
+- Runtime smoke testing verifies window creation, navigation, theme persistence, event-driven IPC refresh, reconnect behavior and clean application shutdown on Arch + Hyprland.
 - Memory, startup time, scaling and the owner's reference composition are reviewed before the migration is declared fully accepted.

@@ -5,13 +5,13 @@
 - [x] M001: Replace the application UI dependency with GPUI Kit 1.x.
 - [x] M002: Rebuild startup, native window creation, navigation and title bar with GPUI.
 - [x] M003: Replace app styling with GPUI Kit semantic themes and native style primitives.
-- [x] M004: Move Hyprland snapshot reads to a GPUI background task.
+- [x] M004: Connect the Hyprland socket2 event stream to the GPUI background executor and foreground view.
 - [x] M005: Remove former UI source, stylesheet files, resource manifest and resource build script.
 - [x] M006: Remove former UI libraries and build-time dependencies from Cargo and Arch scripts.
 - [x] M007: Update CI, launcher metadata, build scripts and project documentation.
 - [ ] M008: Confirm the current Arch stable Rust toolchain builds GPUI Kit on the target installation.
 - [ ] M009: Pass CI formatting, workspace check, tests, Clippy and optimized build.
-- [ ] M010: Runtime smoke test on Hyprland Wayland: startup, navigation, theme persistence, IPC refresh and clean shutdown.
+- [ ] M010: Runtime smoke test on Hyprland Wayland: startup, navigation, theme persistence, socket2 event refresh, reconnect behavior and clean shutdown.
 - [ ] M011: Verify fractional scaling, resizing, keyboard focus and accessibility.
 - [ ] M012: Compare Home layout to the owner-provided reference image.
 - [ ] M013: Measure idle RAM, startup time and GPU use on the target machine.

@@ -7,7 +7,7 @@
 | GPUI Kit 1.x dependency and official backend | Implemented | CI build required |
 | Native window, title bar and navigation | Implemented | Runtime interaction test required |
 | Light/dark appearance and persisted choice | Implemented | Verify on target desktop |
-| Background Hyprland snapshot refresh | Implemented | Verify no-session and reconnect behavior |
+| socket2 event-driven Hyprland snapshot refresh | Implemented | Verify no-session, event filtering and reconnect behavior |
 | Former UI dependencies and assets removed | Implemented in source tree | Run repository-wide residual scan |
 | Arch setup, launcher, build scripts and CI updated | Implemented | Run CI and target build |
 | Owner reference-image comparison | Blocked | Reference image is not in repository |
@@ -25,9 +25,9 @@
 ## Remaining acceptance work
 
 1. Run `cargo fmt --all -- --check`, `cargo check --workspace`, `cargo test --workspace` and `cargo clippy --workspace --all-targets -- -D warnings`.
-2. Build and launch on the target Arch installation with Rust 1.100 or newer.
+2. Build and launch on the target Arch installation with a current stable Rust toolchain compatible with the locked dependency graph.
 3. Verify GPUI window creation, Sidebar navigation, theme persistence and background IPC updates.
-4. Test no-session and partial IPC failures, then verify task shutdown when the window closes.
+4. Test no-session and partial IPC failures, relevant and irrelevant socket events, and two-second reconnect behavior.
 5. Test fractional scaling, keyboard focus, accessibility and multiple monitors.
 6. Compare Home composition with the owner's reference screenshot once it is available.
 7. Measure startup time, idle RAM and GPU use before resuming feature work.

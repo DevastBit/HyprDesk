@@ -578,6 +578,8 @@ impl HyprDesk {
                 h_flex()
                     .gap_3()
                     .child(info_panel("Keyboard shortcuts", "The configuration core is retained; the visual keybind editor is not connected yet.", cx))
+                    .child(info_panel("Input", "Keyboard and pointer options are part of the desktop companion; their controls are not connected yet.", cx))
+                    .child(info_panel("System", "Optional service integrations are reported only when detected. No service state is simulated.", cx))
                     .child(info_panel("Safe configuration", "Backups, guarded writes and rollback logic remain in hyprdesk-core.", cx)),
             )
     }

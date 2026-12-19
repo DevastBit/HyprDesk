@@ -6,12 +6,12 @@
 - [x] GPUI Kit Sidebar navigation and custom title bar.
 - [x] Light/dark appearance through the built-in theme system.
 - [x] Persistent theme preference.
-- [x] Background Hyprland IPC snapshot refresh with explicit unavailable states.
+- [x] Socket2-driven Hyprland IPC snapshot updates, relevant-event filtering and reconnect status.
 - [x] Remove former UI source, stylesheets, resource files and build hooks.
 - [x] Update CI, Arch setup, build scripts and documentation.
 - [ ] Build, tests and Clippy pass on CI.
 - [ ] Build and launch on the owner's Arch + Hyprland desktop.
-- [ ] Verify navigation, theme persistence, IPC status and shutdown.
+- [ ] Verify navigation, theme persistence, socket event updates, reconnect and shutdown.
 - [ ] Validate scaling, layout, keyboard focus and accessibility.
 - [ ] Compare with the owner's exact Home reference image.
 - [ ] Measure RAM, startup time and GPU usage.

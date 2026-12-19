@@ -4,7 +4,8 @@
 - Rust workspace with a GPUI Kit 1.x desktop application.
 - GPUI native rendering, window lifecycle, input and event loop.
 - GPUI Kit components, semantic theme system and overlay root.
-- Hyprland IPC/CLI adapter isolated behind `hyprdesk-core`.
+- Hyprland IPC/CLI and socket2 event-stream adapter isolated behind `hyprdesk-core`.
+- A GPUI background worker consumes compositor events and publishes snapshots over a channel; only foreground GPUI tasks update view entities.
 - Optional D-Bus/system adapters for PipeWire, NetworkManager, BlueZ and other services.
 - Configuration parsing, validation, backups and safe apply/rollback in the core layer.
 
@@ -15,7 +16,7 @@
 - `.github/workflows/`: formatting, compile, test, lint and release-build checks.
 
 ## Engineering constraints
-- Keep the UI responsive; use GPUI background tasks for blocking system calls and update view entities on the foreground executor.
+- Keep the UI responsive; use GPUI background tasks for blocking system calls and socket reads, then update view entities on the foreground executor.
 - Keep presentation separate from system command execution.
 - Parse command output defensively and never shell-interpolate untrusted values.
 - Prefer documented IPC and config behavior; version-gate unsupported settings.

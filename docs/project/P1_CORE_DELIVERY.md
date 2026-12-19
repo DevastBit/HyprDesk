@@ -13,11 +13,11 @@
 
 ## Boundaries
 
-The core crate is retained separately from the GPUI application. The current GPUI view consumes monitor, workspace and client counts through a background refresh task. Full configuration editing and diagnostics views remain future work.
+The core crate is retained separately from the GPUI application. The GPUI view consumes socket2 events through a background worker, refreshes monitor/workspace/client counts only for relevant events, and retries the socket connection after failures. Full configuration editing and diagnostics views remain future work.
 
 ## Limitations
 
 - Basic validation is not a complete Lua/hyprlang parser or semantic validator.
 - Backup, metadata preservation, permissions and rollback still require additional transaction hardening and tests.
 - Hyprland command availability and output vary by version; target-version integration tests are required.
-- The existing socket event stream remains available in the core API but is not yet wired to the GPUI view's refresh loop.
+- The event stream is wired to the GPUI view. The background reader is retained by a GPUI task; explicit interruption of a blocking socket read at application shutdown remains an acceptance item.

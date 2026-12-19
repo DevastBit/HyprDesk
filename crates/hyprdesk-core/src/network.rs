@@ -54,7 +54,34 @@ fn nmcli(args: &[&str]) -> Result<String, NetworkProviderError> {
         .map_err(|error| NetworkProviderError::InvalidOutput(error.to_string()))
 }
 
-fn split_nmcli_fields(line: &str, expected: usize) -> Vec<String> {\n    let mut fields = Vec::with_capacity(expected);\n    let mut current = String::new();\n    let mut escaped = false;\n    for character in line.chars() {\n        if escaped { current.push(character); escaped = false; continue; }\n        if character == \\\\ { escaped = true; continue; }\n        if character == ':' && fields.len() + 1 < expected { fields.push(std::mem::take(&mut current)); }\n        else { current.push(character); }\n    }\n    if escaped { current.push(\\\\); }\n    fields.push(current);\n    fields\n}\n\n/// Query current Wi-Fi radio state and visible network scan results from the
+fn split_nmcli_fields(line: &str, expected: usize) -> Vec<String> {
+    let mut fields = Vec::with_capacity(expected);
+    let mut current = String::new();
+    let mut escaped = false;
+    for character in line.chars() {
+        if escaped {
+            current.push(character);
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if character == ':' && fields.len() + 1 < expected {
+            fields.push(std::mem::take(&mut current));
+        } else {
+            current.push(character);
+        }
+    }
+    if escaped {
+        current.push('\\');
+    }
+    fields.push(current);
+    fields
+}
+
+/// Query current Wi-Fi radio state and visible network scan results from the
 /// actual NetworkManager daemon. Empty SSIDs and malformed rows are skipped.
 pub fn read_wifi_snapshot() -> Result<WifiSnapshot, NetworkProviderError> {
     let radio = nmcli(&["-t", "-f", "WIFI", "general"])?;
@@ -69,14 +96,28 @@ pub fn read_wifi_snapshot() -> Result<WifiSnapshot, NetworkProviderError> {
 
     let rows = nmcli(&["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list"])?;
     let networks = rows.lines().filter_map(|line| {
-        let mut fields = line.splitn(4, ':');
-        let in_use = fields.next()? == "*";
-        let ssid = fields.next()?.trim().to_owned();
-        let signal = fields.next()?.parse::<u8>().ok().filter(|value| *value <= 100);
-        let security = fields.next()?.trim().to_owned();
-        if ssid.is_empty() { return None; }
+        let fields = split_nmcli_fields(line, 4);
+        let in_use = fields.first()?.as_str() == "*";
+        let ssid = fields.get(1)?.trim().to_owned();
+        let signal = fields.get(2)?.parse::<u8>().ok().filter(|value| *value <= 100);
+        let security = fields.get(3)?.trim().to_owned();
+        if ssid.is_empty() {
+            return None;
+        }
         Some(WifiNetwork { in_use, ssid, signal_percent: signal, security })
     }).collect();
     Ok(WifiSnapshot { radio_enabled, networks })
 }
-\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn nmcli_parser_keeps_escaped_colons_inside_ssid() {\n        assert_eq!(split_nmcli_fields(\"*:Office\\\\:Guest:82:WPA2\", 4), vec![\"*\", \"Office:Guest\", \"82\", \"WPA2\"]);\n    }\n}\n
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nmcli_parser_keeps_escaped_colons_inside_ssid() {
+        assert_eq!(
+            split_nmcli_fields("*:Office\\:Guest:82:WPA2", 4),
+            vec!["*", "Office:Guest", "82", "WPA2"]
+        );
+    }
+}

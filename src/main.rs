@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_time_snapshot, set_ntp_enabled, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -388,7 +388,7 @@ struct HyprDesk {
     noctalia_palette: String,
     time_status: String,
     timezone: String,
-    ntp_status: String,
+    ntp_status: String,\n    dnd_status: String,\n    dnd_enabled: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -514,7 +514,7 @@ impl HyprDesk {
             noctalia_palette: "—".to_owned(),
             time_status: "Not queried yet · timedatectl optional".to_owned(),
             timezone: "—".to_owned(),
-            ntp_status: "—".to_owned(),
+            ntp_status: "—".to_owned(),\n            dnd_status: "Not queried yet · Noctalia IPC optional".to_owned(),\n            dnd_enabled: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1399,6 +1399,43 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn refresh_dnd(&mut self, cx: &mut Context<Self>) {
+        self.dnd_status = "Reading Noctalia notification state…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_noctalia_dnd() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(enabled) => {
+                        view.dnd_enabled = if enabled { "Do Not Disturb enabled" } else { "Do Not Disturb disabled" }.to_owned();
+                        view.dnd_status = "Read from Noctalia IPC".to_owned();
+                    }
+                    Err(error) => view.dnd_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn set_dnd(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.dnd_status = format!("Setting Do Not Disturb {}…", if enabled { "on" } else { "off" });
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_noctalia_dnd(enabled) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(actual) => {
+                        view.dnd_enabled = if actual { "Do Not Disturb enabled" } else { "Do Not Disturb disabled" }.to_owned();
+                        view.dnd_status = "DND changed · read-back verified".to_owned();
+                    }
+                    Err(error) => view.dnd_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1569,6 +1606,14 @@ impl HyprDesk {
                     .child(Button::new("brightness-50").ghost().label("50%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(50, cx))))
                     .child(Button::new("brightness-75").ghost().label("75%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(75, cx))))
                     .child(Button::new("brightness-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_brightness(cx)))))
+            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Focus · Noctalia Do Not Disturb"))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.dnd_enabled.clone()))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.dnd_status.clone()))
+                .child(h_flex().gap_2()
+                    .child(Button::new("dnd-enable").ghost().label("Enable DND").on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))))
+                    .child(Button::new("dnd-disable").ghost().label("Disable DND").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
+                    .child(Button::new("dnd-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_dnd(cx)))))
             .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
             .child(module_group("Other Modules", "Optional modules available to add", &other_modules))
             .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))

@@ -251,3 +251,7 @@ The Control Center is intended to become a unified, real system-settings fronten
 
 - [x] SYS-PROVIDER-CORE-009 Read PipeWire default sink volume/mute via wpctl and expose bounded volume set/mute actions with read-back verification.
 - [x] SYS-PROVIDER-UI-004 Connect Control Center to asynchronous PipeWire default-output volume step and mute/unmute actions; show actual read-back state and provider errors.
+
+
+- [x] SYS-PROVIDER-CORE-010 Read active MPRIS player/status/metadata through playerctl and expose play-pause/next/previous transport actions.
+- [x] SYS-PROVIDER-UI-005 Connect Control Center Now Playing to asynchronous metadata refresh and MPRIS transport controls with honest unsupported/no-player errors.

@@ -65,7 +65,7 @@ fn build_ui(app: &Application) {
     provider.load_from_resource(CSS_DARK);
     gtk::style_context_add_provider_for_display(
         &gtk::gdk::Display::default().expect("GTK display unavailable"),
-        &provider, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        &provider, gtk::STYLE_PROVIDER_PRIORITY_USER,
     );
 
     let root = GtkBox::new(Orientation::Horizontal, 0);

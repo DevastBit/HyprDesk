@@ -8,10 +8,10 @@ pub enum ApplyError {
     Config(#[from] ConfigError),
     #[error(transparent)]
     Ipc(#[from] IpcError),
-    #[error("hyprctl reload failed: {0}")]
-    Reload(String),
-    #[error("post-reload verification failed; previous config restored. Details: {0}")]
-    Verification(String),
+    #[error("hyprctl reload failed: {0}; rollback: {1}")]
+    ReloadRollback(String, String),
+    #[error("post-reload verification failed: {0}; rollback: {1}")]
+    VerificationRollback(String, String),
 }
 
 #[derive(Debug, Clone)]
@@ -19,6 +19,16 @@ pub struct ApplyReport {
     pub backup_path: std::path::PathBuf,
     pub reload_output: String,
     pub verified: bool,
+}
+
+fn rollback(config: &ConfigFile, backup: &std::path::Path) -> Result<(), String> {
+    std::fs::copy(backup, &config.path).map_err(|e| format!("backup restore failed: {e}"))?;
+    let reload = Command::new("hyprctl").arg("reload").output()
+        .map_err(|e| format!("rollback reload could not start: {e}"))?;
+    if !reload.status.success() {
+        return Err(format!("backup restored but rollback reload failed: {}", String::from_utf8_lossy(&reload.stderr).trim()));
+    }
+    Ok(())
 }
 
 pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyError> {
@@ -29,22 +39,21 @@ pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyE
     let reload = match reload {
         Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim().to_owned(),
         Ok(out) => {
-            let _ = std::fs::copy(&backup, &config.path);
-            let _ = Command::new("hyprctl").arg("reload").output();
-            return Err(ApplyError::Reload(String::from_utf8_lossy(&out.stderr).trim().to_owned()));
+            let detail = String::from_utf8_lossy(&out.stderr).trim().to_owned();
+            let rollback_result = rollback(&config, &backup).err().unwrap_or_else(|| "restored and reloaded successfully".into());
+            return Err(ApplyError::ReloadRollback(detail, rollback_result));
         }
         Err(e) => {
-            let _ = std::fs::copy(&backup, &config.path);
-            return Err(ApplyError::Reload(e.to_string()));
+            let rollback_result = rollback(&config, &backup).err().unwrap_or_else(|| "restored and reloaded successfully".into());
+            return Err(ApplyError::ReloadRollback(e.to_string(), rollback_result));
         }
     };
 
     std::thread::sleep(Duration::from_millis(250));
     let verified = HyprlandIpc::discover().and_then(|ipc| ipc.version()).is_ok();
     if !verified {
-        let _ = std::fs::copy(&backup, &config.path);
-        let _ = Command::new("hyprctl").arg("reload").output();
-        return Err(ApplyError::Verification("Hyprland IPC did not respond after reload".into()));
+        let rollback_result = rollback(&config, &backup).err().unwrap_or_else(|| "restored and reloaded successfully".into());
+        return Err(ApplyError::VerificationRollback("Hyprland IPC did not respond after reload".into(), rollback_result));
     }
     Ok(ApplyReport { backup_path: backup, reload_output: reload, verified })
 }

@@ -1,0 +1,66 @@
+//! Optional Noctalia Shell theme IPC integration.
+//! Reads the shell's resolved mode/palette and changes it only on explicit UI
+//! action. It never edits Noctalia settings files directly.
+
+use std::{env, process::Command};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoctaliaThemeSnapshot {
+    pub mode: String,
+    pub palette: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NoctaliaProviderError {
+    ProviderMissing,
+    CommandFailed(String),
+    InvalidOutput(String),
+}
+
+impl std::fmt::Display for NoctaliaProviderError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::ProviderMissing => write!(f, "Noctalia CLI is unavailable"),
+            Self::CommandFailed(message) => write!(f, "Noctalia theme IPC failed: {message}"),
+            Self::InvalidOutput(message) => write!(f, "Noctalia returned unexpected theme data: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for NoctaliaProviderError {}
+
+fn noctalia(args: &[&str]) -> Result<String, NoctaliaProviderError> {
+    let path = env::var_os("PATH").ok_or(NoctaliaProviderError::ProviderMissing)?;
+    if !env::split_paths(&path).any(|directory| directory.join("noctalia").is_file()) {
+        return Err(NoctaliaProviderError::ProviderMissing);
+    }
+    let output = Command::new("noctalia")
+        .args(args)
+        .output()
+        .map_err(|error| NoctaliaProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(NoctaliaProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+/// Read Noctalia's currently resolved mode and active palette through official IPC.
+pub fn read_noctalia_theme() -> Result<NoctaliaThemeSnapshot, NoctaliaProviderError> {
+    let mode = noctalia(&["msg", "theme-mode-get"])?;
+    if !matches!(mode.as_str(), "dark" | "light") {
+        return Err(NoctaliaProviderError::InvalidOutput(mode));
+    }
+    let palette = noctalia(&["msg", "color-scheme-get"])?;
+    Ok(NoctaliaThemeSnapshot { mode, palette })
+}
+
+/// Set Noctalia's global mode by explicit user request, then verify read-back.
+pub fn set_noctalia_theme_mode(mode: &str) -> Result<NoctaliaThemeSnapshot, NoctaliaProviderError> {
+    if !matches!(mode, "dark" | "light" | "auto") {
+        return Err(NoctaliaProviderError::InvalidOutput("mode must be dark, light or auto".to_owned()));
+    }
+    let _ = noctalia(&["msg", "theme-mode-set", mode])?;
+    read_noctalia_theme()
+}

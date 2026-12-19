@@ -1013,55 +1013,52 @@ impl Render for HyprDesk {
                     ),
             )
             .child(
-                h_flex()
-                    .flex_1()
-                    .child(self.render_sidebar(cx))
-                    .child(
-                        v_flex()
-                            .size_full()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                h_flex()
-                                    .h(px(64.))
-                                    .px_6()
-                                    .items_center()
-                                    .justify_between()
-                                    .border_1()
-                                    .border_color(cx.theme().border)
-                                    .child(
-                                        v_flex()
-                                            .gap_0()
-                                            .child(
-                                                div()
-                                                    .text_sm()
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(cx.theme().foreground)
-                                                    .child(self.page.title()),
-                                            )
-                                            .child(
-                                                div()
-                                                    .text_xs()
-                                                    .text_color(cx.theme().muted_foreground)
-                                                    .child("Manage and inspect your desktop session"),
-                                            ),
-                                    )
-                                    .child(
-                                        Button::new("header-refresh")
-                                            .ghost()
-                                            .label("Refresh")
-                                            .on_click(cx.listener(|view, _, _, cx| {
-                                                view.refresh_now(cx);
-                                            })),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .overflow_y_scrollbar()
-                                    .child(self.render_content(cx)),
-                            ),
-                    ),
+                h_flex().flex_1().child(self.render_sidebar(cx)).child(
+                    v_flex()
+                        .size_full()
+                        .flex_1()
+                        .min_w_0()
+                        .child(
+                            h_flex()
+                                .h(px(64.))
+                                .px_6()
+                                .items_center()
+                                .justify_between()
+                                .border_1()
+                                .border_color(cx.theme().border)
+                                .child(
+                                    v_flex()
+                                        .gap_0()
+                                        .child(
+                                            div()
+                                                .text_sm()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(cx.theme().foreground)
+                                                .child(self.page.title()),
+                                        )
+                                        .child(
+                                            div()
+                                                .text_xs()
+                                                .text_color(cx.theme().muted_foreground)
+                                                .child("Manage and inspect your desktop session"),
+                                        ),
+                                )
+                                .child(
+                                    Button::new("header-refresh")
+                                        .ghost()
+                                        .label("Refresh")
+                                        .on_click(cx.listener(|view, _, _, cx| {
+                                            view.refresh_now(cx);
+                                        })),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .flex_1()
+                                .overflow_y_scrollbar()
+                                .child(self.render_content(cx)),
+                        ),
+                ),
             )
     }
 }

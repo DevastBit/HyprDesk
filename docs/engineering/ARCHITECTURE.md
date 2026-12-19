@@ -1,27 +1,25 @@
 # Architecture
 
 ## Stack
-- Rust workspace
-- GTK4 native UI
-- GLib/GIO integration where useful
-- Hyprland IPC/CLI adapter isolated behind a core interface
-- Optional D-Bus/system adapters for PipeWire, NetworkManager, BlueZ, and other services
-- TOML/JSON configuration and profile storage, with schema validation
+- Rust workspace with a GPUI Kit 1.x desktop application.
+- GPUI native rendering, window lifecycle, input and event loop.
+- GPUI Kit components, semantic theme system and overlay root.
+- Hyprland IPC/CLI adapter isolated behind `hyprdesk-core`.
+- Optional D-Bus/system adapters for PipeWire, NetworkManager, BlueZ and other services.
+- Configuration parsing, validation, backups and safe apply/rollback in the core layer.
 
-## Suggested crate boundaries
-- `app`: executable, startup, application lifecycle
-- `ui`: GTK widgets, navigation, view models, design tokens
-- `core`: domain models, capability detection, errors, orchestration
-- `hyprland`: IPC, version/capability probing, config parsing and validation
-- `system`: optional system-service adapters
-- `theme`: theme tokens, palette import/export, safe apply
-- `storage`: config paths, backups, atomic writes, profiles
+## Boundaries
+- `src/main.rs`: GPUI Kit startup, navigation, view state and UI composition.
+- `crates/hyprdesk-core`: domain logic, Hyprland IPC, socket events, config discovery, validation and safe writes.
+- `scripts/`: Arch dependency installation and build/run helpers.
+- `.github/workflows/`: formatting, compile, test, lint and release-build checks.
 
 ## Engineering constraints
-- Keep UI responsive; use async/worker patterns for blocking system calls.
-- Separate presentation from system command execution.
+- Keep the UI responsive; use GPUI background tasks for blocking system calls and update view entities on the foreground executor.
+- Keep presentation separate from system command execution.
 - Parse command output defensively and never shell-interpolate untrusted values.
 - Prefer documented IPC and config behavior; version-gate unsupported settings.
-- Use atomic file writes and preserve permissions.
+- Use atomic file writes and preserve permissions and backups.
 - Include structured errors and diagnostics without leaking secrets.
-- Add tests for parsers, config transformations, rollback, and capability detection.
+- Add tests for parsers, validation, safe file writes and behavior-bearing views.
+- Keep the desktop UI native; do not introduce a browser-hosted interface or another widget toolkit.

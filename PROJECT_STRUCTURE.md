@@ -1,33 +1,33 @@
-# Planned Project Structure
+# Project Structure
 
 ```text
 HyprDesk/
 ├── Cargo.toml
-├── README.md
 ├── AGENTS.md
+├── README.md
 ├── REPORT.md
 ├── PROJECT_STRUCTURE.md
-├── docs/
-│   ├── product/PRODUCT_SPEC.md
-│   ├── design/UI_REFERENCE.md
-│   ├── design/FLUID_GLASS_DESIGN_SYSTEM.md
-│   ├── engineering/ARCHITECTURE.md
-│   └── project/{ROADMAP,TASKS,AI_WORKFLOW,CONTRIBUTING}.md
-├── design/
-│   └── reference/home-reference.png
-├── design-system/
-│   ├── README.md
-│   └── tokens/
+├── src/
+│   └── main.rs                 # GPUI Kit application shell and views
 ├── crates/
-│   ├── app/
-│   ├── ui/
-│   ├── core/
-│   ├── hyprland/
-│   ├── system/
-│   ├── theme/
-│   └── storage/
-├── tests/
+│   └── hyprdesk-core/          # Hyprland IPC, config safety and diagnostics
+├── docs/
+│   ├── design/
+│   │   ├── UI_REFERENCE.md
+│   │   ├── FLUID_GLASS_DESIGN_SYSTEM.md
+│   │   └── GPUI_KIT_IMPLEMENTATION.md
+│   ├── engineering/
+│   │   ├── ARCHITECTURE.md
+│   │   └── BUILDING_ARCH.md
+│   └── project/
+│       ├── ROADMAP.md
+│       └── TASKS.md
+├── scripts/
+│   ├── install-arch-deps.sh
+│   └── run.sh
 └── .github/workflows/
+    ├── build.yml
+    └── ci.yml
 ```
 
-This is a planned modular structure. Create modules incrementally and keep the workspace compiling.
+The application shell is built with GPUI Kit. Hyprland IPC and configuration-safety code remains isolated in `crates/hyprdesk-core`.

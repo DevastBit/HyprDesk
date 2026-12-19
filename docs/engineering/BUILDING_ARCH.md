@@ -2,85 +2,56 @@
 
 ## Required packages
 
-Install the native GTK4 development library, Rust/Cargo, the C/C++ build toolchain,
-and pkg-config:
+GPUI's Linux backends require a C toolchain, Fontconfig, Wayland/X11 development libraries and a graphics loader:
 
 ```bash
-bash ./scripts/install-arch-deps.sh
+sudo pacman -S --needed base-devel rust pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
 ```
 
-The script uses pacman and asks sudo to install the packages.
+GPUI Kit 1.0 requires Rust 1.100 or newer. Verify the active toolchain:
 
-## Compile
+```bash
+rustc --version
+cargo --version
+```
+
+## Check, build and run
 
 From the repository root:
 
 ```bash
-bash ./build.sh
+cargo fmt --all -- --check
+cargo check --workspace
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build --release --workspace
 ```
 
-The optimized executable is written to:
-
-```text
-target/release/hyprdesk
-```
-
-Alternative commands:
-
-```bash
-cargo check
-cargo build
-cargo build --release
-make build
-```
-
-## Run
+Run the optimized application:
 
 ```bash
 bash ./scripts/run.sh
 ```
 
-Or run the release binary directly:
+Or launch it directly:
 
 ```bash
 ./target/release/hyprdesk
 ```
 
-## GTK version
+## Runtime requirements
 
-Check the system GTK4 version with:
-
-```bash
-pkg-config --modversion gtk4
-```
-
-The Rust gtk4 crate is configured with the `v4_20` API feature, so the build expects
-GTK 4.20 or newer development files. If your distribution ships an older GTK4,
-remove or lower that Cargo feature only after verifying that the source does not use
-newer APIs.
-
-## Troubleshooting
-
-- `pkg-config: gtk4 not found`: install the `gtk4` and `pkgconf` Arch packages.
-- `cargo: command not found`: install the `rust` package.
-- Linker/compiler errors: install `base-devel`.
-- Build errors in Rust source are code issues; capture the complete output from
-  `cargo build --release` before diagnosing them.
+- Launch from a graphical Wayland or X11 session.
+- A compatible graphics adapter and system driver must be available.
+- GPUI selects the Wayland backend when `WAYLAND_DISPLAY` is set and retains X11 support.
+- Native file dialogs require `xdg-desktop-portal` and a suitable file chooser backend; the base application window does not.
 
 ## Desktop launcher
 
-After building, install the desktop entry locally:
-
 ```bash
-mkdir -p ~/.local/share/applications
-cp hyprdesk.desktop ~/.local/share/applications/
-```
-
-The launcher expects the executable to be on PATH. For a local installation:
-
-```bash
-mkdir -p ~/.local/bin
+mkdir -p ~/.local/bin ~/.local/share/applications
 install -Dm755 target/release/hyprdesk ~/.local/bin/hyprdesk
+install -Dm644 hyprdesk.desktop ~/.local/share/applications/hyprdesk.desktop
 ```
 
 Ensure `~/.local/bin` is included in PATH before launching from the application menu.

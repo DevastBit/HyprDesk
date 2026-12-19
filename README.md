@@ -1,36 +1,68 @@
 # HyprDesk
 
-A lightweight Rust + GTK4 desktop companion for Hyprland, designed to coexist with Noctalia.
+A lightweight Rust + GPUI Kit desktop companion and configuration studio for Hyprland. It is designed to coexist with Noctalia, which remains responsible for the shell, panel and dock.
 
-## Current milestone
+## Application stack
 
-The GTK4 shell includes Home, sidebar navigation, Fluid Glass dark/light themes, a Theme Studio toggle, persistent theme selection, and explicit pending states for integrations not yet implemented. Theme CSS is embedded through GResource and does not depend on the process working directory.
+- GPUI Kit 1.x for the native application UI, reusable components and themes.
+- GPUI for the GPU-rendered desktop window and event loop.
+- `hyprdesk-core` for Hyprland IPC, event parsing, configuration safety and diagnostics.
+- Native Wayland and X11 backends; Wayland is the primary target on Hyprland.
 
-FluidWin is visual inspiration only; its Windows-specific rendering code is not ported. See [GTK4 adaptation notes](docs/design/FLUIDWIN_GTK4_IMPLEMENTATION.md).
+The application UI uses GPUI Kit exclusively.
 
 ## Build on Arch Linux
 
+Install the native toolchain and GPUI platform libraries:
+
 ```bash
-sudo pacman -S --needed rust gtk4 pkgconf glib2
-cargo run
+sudo pacman -S --needed base-devel rust pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
 ```
 
-`glib-compile-resources` is provided by `glib2` and used by `build.rs`.
+GPUI Kit 1.0 requires Rust 1.100 or newer. Check the active toolchain:
+
+```bash
+rustc --version
+cargo --version
+```
+
+Build and run:
+
+```bash
+cargo build --release --workspace
+cargo run --release
+```
+
+Or use the project scripts:
+
+```bash
+bash ./scripts/install-arch-deps.sh
+bash ./build.sh
+bash ./scripts/run.sh
+```
+
+## Verify
+
+```bash
+cargo fmt --all -- --check
+cargo check --workspace
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+A graphical Wayland or X11 session and a working graphics driver are required to open the application window.
 
 ## Project status
 
-- [P0 UI foundation delivery](docs/project/P0_DELIVERY.md)
+- GPUI Kit migration: source migration in progress until CI and target Arch/Hyprland runtime verification pass.
 - [Task board](docs/project/TASKS.md)
 - [Roadmap](docs/project/ROADMAP.md)
-- [AI engineering rules](AGENTS.md)
+- [Architecture](docs/engineering/ARCHITECTURE.md)
+- [Build instructions](docs/engineering/BUILDING_ARCH.md)
 
 ## Principles
 
 - Hyprland + Noctalia first; do not replace the existing shell.
 - Real system state only; no fake metrics or controls.
-- Safe config edits must use backup, validation, apply, reload, verification and rollback.
+- Safe configuration edits require backup, validation, apply, reload, verification and rollback.
 - Keep code and docs in English.
-
-## P1 core integration
-
-Hyprland IPC and config-management core implementation snapshot: [P1 delivery notes](docs/project/P1_CORE_DELIVERY.md). Core diagnostics command: `cargo run -p hyprdesk-core --bin hyprdesk-core-check`.

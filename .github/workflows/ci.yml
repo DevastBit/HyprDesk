@@ -1,17 +1,22 @@
-name: Rust GTK4 CI
+name: Rust GPUI Kit CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - name: Install GTK4 development dependencies
-        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev pkg-config
-      - run: cargo fmt --check
-      - run: cargo check
-      - run: cargo clippy -- -D warnings
+      - name: Install Rust and GPUI platform libraries
+        run: pacman -Syu --noconfirm --needed rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Check
+        run: cargo check --workspace
+      - name: Test
+        run: cargo test --workspace
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings

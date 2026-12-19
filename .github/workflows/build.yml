@@ -1,15 +1,18 @@
-name: GTK4 build check
+name: GPUI Kit Arch build
 on:
   push:
   pull_request:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Arch build dependencies
-        run: pacman -Syu --noconfirm rust gtk4 pkgconf glib2
-      - name: Compile GTK resources and check Rust
-        run: cargo check
+      - name: Install native GPUI dependencies
+        run: pacman -Syu --noconfirm --needed rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
+      - name: Check workspace
+        run: cargo check --workspace
+      - name: Build release application
+        run: cargo build --release --workspace

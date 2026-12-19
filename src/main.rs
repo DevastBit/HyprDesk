@@ -1,249 +1,526 @@
-use gtk::prelude::*;
-use gtk::{Application, ApplicationWindow, Box as GtkBox, Button, CssProvider, Label, Orientation, Separator, Stack, StackSidebar};
-use std::{fs, path::PathBuf, sync::{Arc, Mutex}};
+extern crate gpui_kit as gpui;
+
+use std::{fs, path::PathBuf, time::Duration};
+
+use gpui_kit::component::{
+    ActiveTheme as _, IconName, Selectable as _, Theme, ThemeMode, TitleBar,
+    button::{Button, ButtonVariants as _},
+    sidebar::{
+        Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
+        SidebarMenuItem,
+    },
+};
+use gpui_kit::{
+    AppContext as _, Context, IntoElement, ParentElement as _, Render, Styled as _, Task, Window,
+    WindowBounds, WindowOptions, div, h_flex, px, size, v_flex,
+};
 use hyprdesk_core::HyprlandIpc;
 
-const APP_ID: &str = "dev.devastbit.HyprDesk";
-const CSS_DARK: &str = "/dev/devastbit/hyprdesk/style.css";
-const CSS_LIGHT: &str = "/dev/devastbit/hyprdesk/style-light.css";
+const REFRESH_INTERVAL: Duration = Duration::from_secs(5);
 
-fn label(text: &str, class: &str) -> Label {
-    let widget = Label::new(Some(text));
-    widget.add_css_class(class);
-    widget.set_xalign(0.0);
-    widget
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Page {
+    Home,
+    Appearance,
+    Windows,
+    Keybinds,
+    Workspaces,
+    Settings,
 }
 
-fn card(title: &str, subtitle: &str, glyph: &str) -> GtkBox {
-    let panel = GtkBox::new(Orientation::Vertical, 12);
-    panel.add_css_class("glass-card");
-    let head = GtkBox::new(Orientation::Horizontal, 12);
-    let icon = Label::new(Some(glyph));
-    icon.add_css_class("card-glyph");
-    let text = GtkBox::new(Orientation::Vertical, 5);
-    text.append(&label(title, "card-title"));
-    text.append(&label(subtitle, "muted"));
-    head.append(&icon);
-    head.append(&text);
-    panel.append(&head);
-    panel
+impl Page {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Home => "Desktop Overview",
+            Self::Appearance => "Theme Studio",
+            Self::Windows => "Window Studio",
+            Self::Keybinds => "Keybinds",
+            Self::Workspaces => "Workspaces",
+            Self::Settings => "Settings",
+        }
+    }
 }
 
-fn theme_path() -> PathBuf {
-    std::env::var_os("XDG_CONFIG_HOME")
+#[derive(Clone)]
+struct LiveSnapshot {
+    connected: bool,
+    status: String,
+    version: String,
+    monitors: Option<usize>,
+    workspaces: Option<usize>,
+    windows: Option<usize>,
+}
+
+impl Default for LiveSnapshot {
+    fn default() -> Self {
+        Self {
+            connected: false,
+            status: "Waiting for Hyprland IPC".to_owned(),
+            version: "—".to_owned(),
+            monitors: None,
+            workspaces: None,
+            windows: None,
+        }
+    }
+}
+
+fn read_live_snapshot() -> LiveSnapshot {
+    let ipc = match HyprlandIpc::discover() {
+        Ok(ipc) => ipc,
+        Err(error) => {
+            return LiveSnapshot {
+                status: error.to_string(),
+                ..LiveSnapshot::default()
+            };
+        }
+    };
+
+    let version = ipc.version();
+    let monitors = ipc.monitors().ok().and_then(|value| value.as_array().map(Vec::len));
+    let workspaces = ipc.workspaces().ok().and_then(|value| value.as_array().map(Vec::len));
+    let windows = ipc.clients().ok().and_then(|value| value.as_array().map(Vec::len));
+
+    let unavailable = usize::from(version.is_err())
+        + usize::from(monitors.is_none())
+        + usize::from(workspaces.is_none())
+        + usize::from(windows.is_none());
+
+    LiveSnapshot {
+        connected: true,
+        status: if unavailable == 0 {
+            "Connected · live state is current".to_owned()
+        } else {
+            format!("Connected · {unavailable} IPC value(s) unavailable")
+        },
+        version: version.unwrap_or_else(|error| format!("Unavailable: {error}")),
+        monitors,
+        workspaces,
+        windows,
+    }
+}
+
+fn theme_file() -> PathBuf {
+    let config_home = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".config"))
-        .join("hyprdesk/theme")
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
+        .unwrap_or_else(|| PathBuf::from(".config"));
+    config_home.join("hyprdesk").join("theme")
 }
 
-fn load_theme() -> bool {
-    fs::read_to_string(theme_path()).map(|s| s.trim() == "light").unwrap_or(false)
+fn load_light_theme() -> bool {
+    fs::read_to_string(theme_file())
+        .map(|value| value.trim().eq_ignore_ascii_case("light"))
+        .unwrap_or(false)
 }
 
-fn save_theme(light: bool) {
-    let path = theme_path();
-    if let Some(parent) = path.parent() { let _ = fs::create_dir_all(parent); }
-    let _ = fs::write(path, if light { "light\n" } else { "dark\n" });
+fn save_theme(light: bool) -> Result<(), String> {
+    let path = theme_file();
+    let parent = path.parent().ok_or_else(|| "Invalid theme preference path".to_owned())?;
+    fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    fs::write(&path, if light { "light\n" } else { "dark\n" })
+        .map_err(|error| format!("Could not save {}: {error}", path.display()))
 }
 
-fn apply_theme(root: &GtkBox, provider: &CssProvider, light: bool) {
-    root.remove_css_class("theme-light");
-    root.remove_css_class("theme-dark");
-    root.add_css_class(if light { "theme-light" } else { "theme-dark" });
-    provider.load_from_resource(if light { CSS_LIGHT } else { CSS_DARK });
-    save_theme(light);
+fn metric_card(title: &'static str, value: String, detail: &'static str, cx: &Context<HyprDesk>) -> impl IntoElement {
+    v_flex()
+        .flex_1()
+        .min_w_0()
+        .gap_2()
+        .p_4()
+        .rounded(px(16.))
+        .bg(cx.theme().surface)
+        .border_1()
+        .border_color(cx.theme().border)
+        .child(div().text_xs().font_bold().text_color(cx.theme().muted_foreground).child(title))
+        .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child(value))
+        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
 }
 
-fn build_ui(app: &Application) {
-    let window = ApplicationWindow::builder()
-        .application(app).title("HyprDesk")
-        .default_width(1120).default_height(760)
-        .build();
-    window.add_css_class("hyprdesk-window");
+fn info_panel(title: &'static str, description: &'static str, cx: &Context<HyprDesk>) -> impl IntoElement {
+    v_flex()
+        .flex_1()
+        .gap_2()
+        .p_5()
+        .rounded(px(16.))
+        .bg(cx.theme().surface)
+        .border_1()
+        .border_color(cx.theme().border)
+        .child(div().font_semibold().text_color(cx.theme().foreground).child(title))
+        .child(div().text_sm().text_color(cx.theme().muted_foreground).child(description))
+}
 
-    let provider = CssProvider::new();
-    provider.load_from_resource(CSS_DARK);
-    gtk::style_context_add_provider_for_display(
-        &gtk::gdk::Display::default().expect("GTK display unavailable"),
-        &provider, gtk::STYLE_PROVIDER_PRIORITY_USER,
-    );
+struct HyprDesk {
+    page: Page,
+    light_theme: bool,
+    preference_notice: String,
+    snapshot: LiveSnapshot,
+    _monitor_task: Task<()>,
+}
 
-    let root = GtkBox::new(Orientation::Horizontal, 0);
-    root.add_css_class("app-shell");
-    let sidebar = GtkBox::new(Orientation::Vertical, 7);
-    sidebar.add_css_class("sidebar");
-    sidebar.set_width_request(218);
-    let brand = GtkBox::new(Orientation::Horizontal, 10);
-    let mark = Label::new(Some("✦")); mark.add_css_class("brand-mark");
-    brand.append(&mark); brand.append(&label("HyprDesk", "brand-name"));
-    sidebar.append(&brand);
-    sidebar.append(&label("WORKSPACE", "section-label"));
-
-    let stack = Stack::builder().hexpand(true).vexpand(true).transition_type(gtk::StackTransitionType::Crossfade).transition_duration(140).build();
-    let nav = StackSidebar::builder().stack(&stack).build();
-    nav.add_css_class("navigation");
-    nav.set_vexpand(true);
-    nav.set_hexpand(true);
-    sidebar.append(&nav);
-    let footer = GtkBox::new(Orientation::Horizontal, 8);
-    footer.add_css_class("profile-chip");
-    footer.append(&Label::new(Some("◉")));
-    footer.append(&label("Hyprland companion", "muted"));
-    sidebar.append(&footer);
-
-    let home = GtkBox::new(Orientation::Vertical, 22);
-    home.add_css_class("page");
-    let top = GtkBox::new(Orientation::Horizontal, 10);
-    top.append(&label("DESKTOP OVERVIEW", "eyebrow"));
-    let fill = GtkBox::new(Orientation::Horizontal, 0); fill.set_hexpand(true); top.append(&fill);
-    let detected = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some();
-    let status = Label::new(Some(if detected { "●  Hyprland session detected" } else { "○  Hyprland not detected" }));
-    status.add_css_class(if detected { "status-pill" } else { "status-pill warning" });
-    top.append(&status);
-    home.append(&top);
-    let hero = GtkBox::new(Orientation::Vertical, 8); hero.add_css_class("hero");
-    hero.append(&label("Your desktop, in flow.", "hero-title"));
-    hero.append(&label("A calm place to tune your Hyprland workspace.", "hero-subtitle"));
-    home.append(&hero);
-    let live_state = label("Hyprland live state: loading…", "muted");
-    home.append(&live_state);
-    home.append(&label("Workspace", "section-title"));
-    let row = GtkBox::new(Orientation::Horizontal, 14); row.add_css_class("card-row");
-    for (t,d,g) in [("Appearance","Theme and visual preferences","◐"),("Windows","Window behavior and rules","▣"),("Workspaces","Workspace layout and navigation","▦")] {
-        let c=card(t,d,g); c.set_hexpand(true); row.append(&c);
-    }
-    home.append(&row);
-    home.append(&label("Quick access", "section-title"));
-    let row2=GtkBox::new(Orientation::Horizontal,14); row2.add_css_class("card-row");
-    for (t,d,g) in [("Keybinds","Keyboard shortcuts","⌨"),("Input","Keyboard and pointer options","⌑"),("System","Optional service integrations","⚙")] {
-        let c=card(t,d,g); c.set_hexpand(true); row2.append(&c);
-    }
-    home.append(&row2);
-    let note=card("Built for Hyprland + Noctalia","A lightweight companion. It does not replace your shell or compositor.","✧");
-    home.append(&note);
-    stack.add_titled(&home, Some("home"), "⌂  Home");
-
-    let themes=GtkBox::new(Orientation::Vertical,20); themes.add_css_class("page");
-    themes.append(&label("Theme Studio","page-title"));
-    themes.append(&label("Choose the app's appearance. Your choice is saved in ~/.config/hyprdesk/theme.","muted"));
-    let theme_row=GtkBox::new(Orientation::Horizontal,14); theme_row.add_css_class("card-row");
-    let dark=card("Fluid Glass · Dark","Graphite surfaces with lavender and aqua accents","◐");
-    let light=card("Fluid Glass · Light","Bright surfaces with cool tinted highlights","☼");
-    dark.set_hexpand(true); light.set_hexpand(true); theme_row.append(&dark); theme_row.append(&light);
-    themes.append(&theme_row);
-    let toggle=Button::with_label("Toggle light / dark appearance"); toggle.add_css_class("primary-button");
-    themes.append(&toggle);
-    stack.add_titled(&themes, Some("themes"), "◈  Theme Studio");
-
-    for (name,title,desc) in [
-        ("windows","Window Studio","Window management controls will be enabled after the Hyprland IPC adapter is implemented."),
-        ("keys","Keybinds","Shortcut editor is planned. No configuration is modified in this UI milestone."),
-        ("workspaces","Workspaces","Workspace data and controls require the live Hyprland IPC adapter."),
-        ("settings","Settings","HyprDesk UI preference is stored locally. System integrations are detected and reported, never simulated."),
-    ] {
-        let page=GtkBox::new(Orientation::Vertical,18); page.add_css_class("page");
-        page.append(&label(title,"page-title"));
-        let message=card("Integration pending",desc,"ⓘ"); page.append(&message);
-        stack.add_titled(&page,Some(name),title);
-    }
-
-    let content=GtkBox::new(Orientation::Vertical,0); content.add_css_class("main-content"); content.set_hexpand(true);
-    let header=GtkBox::new(Orientation::Horizontal,10); header.add_css_class("topbar");
-    header.append(&label("HYPRDESK  /  GTK4", "eyebrow"));
-    let spacer=GtkBox::new(Orientation::Horizontal,0); spacer.set_hexpand(true); header.append(&spacer);
-    let theme_button=Button::with_label("☼"); theme_button.add_css_class("icon-button");
-    header.append(&theme_button);
-    content.append(&header); content.append(&stack);
-    root.append(&sidebar); let sep=Separator::new(Orientation::Vertical); sep.add_css_class("shell-separator"); root.append(&sep); root.append(&content);
-    window.set_child(Some(&root));
-
-    let initial=load_theme();
-    apply_theme(&root,&provider,initial);
-    let root_clone=root.clone(); let provider_clone=provider.clone();
-    toggle.connect_clicked(move |_| {
-        let light=root_clone.has_css_class("theme-light");
-        apply_theme(&root_clone,&provider_clone,!light);
-    });
-    let root_clone=root.clone(); let provider_clone=provider.clone();
-    theme_button.connect_clicked(move |_| {
-        let light=root_clone.has_css_class("theme-light");
-        apply_theme(&root_clone,&provider_clone,!light);
-    });
-    // Keep the event socket reader off the GTK thread. On relevant compositor
-    // events, refresh the compact live-state summary; reconnect after disconnects.
-    let live_result = Arc::new(Mutex::new(String::from("Hyprland live state: connecting…")));
-    let worker_result = Arc::clone(&live_result);
-    std::thread::spawn(move || {
-        use hyprdesk_core::{EventStream, HyprlandEvent, requires_state_refresh};
-        use std::time::Duration;
-
-        loop {
-            match HyprlandIpc::discover() {
-                Ok(ipc) => match EventStream::connect(&ipc) {
-                    Ok(mut stream) => {
-                        if let Ok(mut value) = worker_result.lock() {
-                            *value = "Hyprland event stream connected · waiting for updates".to_owned();
-                        }
-                        loop {
-                            match stream.next_event() {
-                                Ok(Some(line)) => {
-                                    let Some(event) = HyprlandEvent::parse(&line) else { continue };
-                                    if !requires_state_refresh(&event.name) {
-                                        continue;
-                                    }
-                                    let summary = match (ipc.monitors(), ipc.workspaces(), ipc.clients()) {
-                                        (Ok(m), Ok(w), Ok(c)) => format!(
-                                            "Live · {} monitor(s) · {} workspace(s) · {} window(s) · event: {}",
-                                            m.as_array().map_or(0, Vec::len),
-                                            w.as_array().map_or(0, Vec::len),
-                                            c.as_array().map_or(0, Vec::len),
-                                            event.name
-                                        ),
-                                        (Err(e), _, _) | (_, Err(e), _) | (_, _, Err(e)) =>
-                                            format!("Hyprland refresh failed: {e}"),
-                                    };
-                                    if let Ok(mut value) = worker_result.lock() {
-                                        *value = summary;
-                                    }
-                                }
-                                Ok(None) => break,
-                                Err(e) => {
-                                    if let Ok(mut value) = worker_result.lock() {
-                                        *value = format!("Hyprland event stream lost: {e} · reconnecting");
-                                    }
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    Err(e) => {
-                        if let Ok(mut value) = worker_result.lock() {
-                            *value = format!("Hyprland event socket unavailable: {e} · retrying");
-                        }
-                    }
-                },
-                Err(e) => {
-                    if let Ok(mut value) = worker_result.lock() {
-                        *value = format!("Hyprland unavailable: {e} · retrying");
-                    }
+impl HyprDesk {
+    fn new(cx: &mut Context<Self>, light_theme: bool) -> Self {
+        let monitor_task = cx.spawn(async move |this, cx| {
+            loop {
+                let snapshot = cx.background_spawn(async move { read_live_snapshot() }).await;
+                if this.update(cx, |view, cx| {
+                    view.snapshot = snapshot;
+                    cx.notify();
+                }).is_err() {
+                    break;
                 }
+                cx.background_executor().timer(REFRESH_INTERVAL).await;
             }
-            std::thread::sleep(Duration::from_secs(2));
+        });
+
+        Self {
+            page: Page::Home,
+            light_theme,
+            preference_notice: format!("Preference file: {}", theme_file().display()),
+            snapshot: LiveSnapshot::default(),
+            _monitor_task: monitor_task,
         }
-    });
-    let label_for_update = live_state.clone();
-    glib::timeout_add_seconds_local(1, move || {
-        if let Ok(value) = live_result.lock() {
-            label_for_update.set_text(&value);
+    }
+
+    fn nav_item(&self, page: Page, title: &'static str, icon: IconName, cx: &mut Context<Self>) -> SidebarMenuItem {
+        SidebarMenuItem::new(title)
+            .icon(icon)
+            .active(self.page == page)
+            .on_click(cx.listener(move |view, _, _, cx| {
+                view.page = page;
+                cx.notify();
+            }))
+    }
+
+    fn render_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        Sidebar::new("hyprdesk-sidebar")
+            .collapsible(SidebarCollapsible::None)
+            .w(px(248.))
+            .header(
+                SidebarHeader::new().child(
+                    h_flex()
+                        .items_center()
+                        .gap_3()
+                        .child(
+                            div()
+                                .size_10()
+                                .rounded(px(13.))
+                                .bg(cx.theme().primary)
+                                .text_color(cx.theme().primary_foreground)
+                                .items_center()
+                                .justify_center()
+                                .font_bold()
+                                .child("H"),
+                        )
+                        .child(
+                            v_flex()
+                                .gap_0()
+                                .child(div().font_bold().text_color(cx.theme().foreground).child("HyprDesk"))
+                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("HYPRLAND CONTROL")),
+                        ),
+                ),
+            )
+            .child(
+                SidebarGroup::new("Workspace").child(
+                    SidebarMenu::new().children([
+                        self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
+                        self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
+                        self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
+                    ]),
+                ),
+            )
+            .child(
+                SidebarGroup::new("Configuration").child(
+                    SidebarMenu::new().children([
+                        self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
+                        self.nav_item(Page::Keybinds, "Keybinds", IconName::Inbox, cx),
+                        self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
+                    ]),
+                ),
+            )
+            .footer(
+                SidebarFooter::new().child(
+                    v_flex()
+                        .gap_1()
+                        .child(div().text_xs().font_bold().text_color(cx.theme().muted_foreground).child("SESSION"))
+                        .child(div().text_sm().text_color(cx.theme().foreground).child(
+                            if self.snapshot.connected { "Hyprland connected" } else { "Waiting for Hyprland" },
+                        ))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Noctalia remains your shell")),
+                ),
+            )
+    }
+
+    fn set_theme(&mut self, light: bool, cx: &mut Context<Self>) {
+        self.light_theme = light;
+        Theme::change(if light { ThemeMode::Light } else { ThemeMode::Dark }, None, cx);
+        cx.refresh_windows();
+        self.preference_notice = match save_theme(light) {
+            Ok(()) => format!("Saved {} appearance", if light { "light" } else { "dark" }),
+            Err(error) => format!("Appearance changed; preference save failed: {error}"),
+        };
+        cx.notify();
+    }
+
+    fn refresh_now(&mut self, cx: &mut Context<Self>) {
+        self.snapshot.status = "Refreshing Hyprland state…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let snapshot = cx.background_spawn(async move { read_live_snapshot() }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.snapshot = snapshot;
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn render_home(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let monitor_count = self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
+        let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
+        let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
+
+        v_flex()
+            .size_full()
+            .gap_5()
+            .p_6()
+            .child(
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        v_flex()
+                            .gap_1()
+                            .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Desktop Overview"))
+                            .child(div().text_sm().text_color(cx.theme().muted_foreground).child("A focused control room for your Hyprland session.")),
+                    )
+                    .child(
+                        Button::new("refresh-status")
+                            .ghost()
+                            .label("Refresh status")
+                            .on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx))),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_4()
+                    .p_5()
+                    .rounded(px(20.))
+                    .bg(cx.theme().surface)
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_2()
+                            .child(div().text_xs().font_bold().text_color(cx.theme().primary).child("HYPRLAND WORKSPACE"))
+                            .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Your desktop, in flow."))
+                            .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Manage the compositor from one consistent native interface. Noctalia stays in charge of your panel and dock."))
+                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.snapshot.status.clone())),
+                    )
+                    .child(
+                        v_flex()
+                            .items_end()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .rounded(px(999.))
+                                    .bg(cx.theme().primary.opacity(0.12))
+                                    .px_3()
+                                    .py_2()
+                                    .text_xs()
+                                    .font_bold()
+                                    .text_color(cx.theme().primary)
+                                    .child(if self.snapshot.connected { "HYPRLAND ONLINE" } else { "SESSION OFFLINE" }),
+                            )
+                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.snapshot.version.clone())),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(metric_card("MONITORS", monitor_count, "Detected through Hyprland IPC", cx))
+                    .child(metric_card("WORKSPACES", workspace_count, "Current compositor workspaces", cx))
+                    .child(metric_card("WINDOWS", window_count, "Current compositor clients", cx)),
+            )
+            .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Control spaces"))
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(info_panel("Appearance", "Choose the application theme and keep it consistent across views.", cx))
+                    .child(info_panel("Window management", "Window counts come from the live compositor. Editing rules is not enabled yet.", cx)),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(info_panel("Keyboard shortcuts", "The configuration core is retained; the visual keybind editor is not connected yet.", cx))
+                    .child(info_panel("Safe configuration", "Backups, guarded writes and rollback logic remain in hyprdesk-core.", cx)),
+            )
+    }
+
+    fn render_appearance(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .gap_5()
+            .p_6()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Theme Studio"))
+                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Choose the appearance for the complete application.")),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_3()
+                            .p_5()
+                            .rounded(px(16.))
+                            .bg(cx.theme().surface)
+                            .border_1()
+                            .border_color(cx.theme().border)
+                            .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Dark appearance"))
+                            .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Deep surfaces with restrained accents and high-contrast text."))
+                            .child(
+                                Button::new("use-dark-theme")
+                                    .primary()
+                                    .label(if self.light_theme { "Use dark" } else { "Current theme" })
+                                    .on_click(cx.listener(|view, _, _, cx| view.set_theme(false, cx))),
+                            ),
+                    )
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .gap_3()
+                            .p_5()
+                            .rounded(px(16.))
+                            .bg(cx.theme().surface)
+                            .border_1()
+                            .border_color(cx.theme().border)
+                            .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Light appearance"))
+                            .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Bright surfaces with clear separators and readable secondary text."))
+                            .child(
+                                Button::new("use-light-theme")
+                                    .primary()
+                                    .label(if self.light_theme { "Current theme" } else { "Use light" })
+                                    .on_click(cx.listener(|view, _, _, cx| view.set_theme(true, cx))),
+                            ),
+                    ),
+            )
+            .child(info_panel("Preference storage", "The selected mode is stored in the HyprDesk user configuration directory.", cx))
+            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.preference_notice.clone()))
+    }
+
+    fn render_content(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        match self.page {
+            Page::Home => self.render_home(cx),
+            Page::Appearance => self.render_appearance(cx),
+            Page::Windows => v_flex()
+                .size_full()
+                .gap_5()
+                .p_6()
+                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Window Studio"))
+                .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
+                .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx)),
+            Page::Keybinds => v_flex()
+                .size_full()
+                .gap_5()
+                .p_6()
+                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Keybinds"))
+                .child(info_panel("Editor not connected", "The configuration core is retained. The keybind editor will be enabled after parsing, conflict detection, preview and rollback are connected.", cx)),
+            Page::Workspaces => v_flex()
+                .size_full()
+                .gap_5()
+                .p_6()
+                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Workspaces"))
+                .child(h_flex().gap_3()
+                    .child(metric_card("WORKSPACES", self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Read from Hyprland IPC", cx))
+                    .child(metric_card("MONITORS", self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Detected display outputs", cx)))
+                .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)),
+            Page::Settings => v_flex()
+                .size_full()
+                .gap_5()
+                .p_6()
+                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Settings"))
+                .child(info_panel("Application runtime", "HyprDesk uses GPUI Kit and its native GPU-rendered window runtime.", cx))
+                .child(info_panel("Hyprland session", "Session state is refreshed in a background task. Missing sessions and failed values are shown as unavailable.", cx))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Hyprland: {}", self.snapshot.version)))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Theme preference: {}", theme_file().display()))),
         }
-        glib::ControlFlow::Continue
-    });
-    window.present();
+    }
+}
+
+impl Render for HyprDesk {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .bg(cx.theme().background)
+            .child(TitleBar::new().child(
+                h_flex()
+                    .w_full()
+                    .h(px(44.))
+                    .px_4()
+                    .items_center()
+                    .justify_between()
+                    .child(h_flex().items_center().gap_2()
+                        .child(div().size_2().rounded(px(99.)).bg(cx.theme().primary))
+                        .child(div().font_semibold().text_color(cx.theme().foreground).child("HyprDesk")))
+                    .child(div().text_xs().text_color(cx.theme().muted_foreground).child("HYPRLAND DESKTOP COMPANION")),
+            ))
+            .child(
+                h_flex()
+                    .flex_1()
+                    .child(self.render_sidebar(cx))
+                    .child(
+                        v_flex()
+                            .size_full()
+                            .flex_1()
+                            .min_w_0()
+                            .child(
+                                h_flex()
+                                    .h(px(56.))
+                                    .px_6()
+                                    .items_center()
+                                    .justify_between()
+                                    .border_1()
+                                    .border_color(cx.theme().border)
+                                    .child(div().text_sm().font_semibold().text_color(cx.theme().foreground).child(self.page.title()))
+                                    .child(
+                                        Button::new("toggle-appearance")
+                                            .ghost()
+                                            .label(if self.light_theme { "Light mode" } else { "Dark mode" })
+                                            .on_click(cx.listener(|view, _, _, cx| {
+                                                let next = !view.light_theme;
+                                                view.set_theme(next, cx);
+                                            })),
+                                    ),
+                            )
+                            .child(div().id("hyprdesk-page-scroll").flex_1().overflow_y_scroll().child(self.render_content(cx))),
+                    ),
+            )
+    }
 }
 
 fn main() {
-    gio::resources_register_include!("hyprdesk.gresource").expect("HyprDesk UI resources missing");
-    let app=Application::builder().application_id(APP_ID).build();
-    app.connect_activate(build_ui);
-    app.run();
+    let light_theme = load_light_theme();
+    gpui_kit::application()
+        .with_assets(gpui_kit::assets::Assets)
+        .run(move |cx| {
+            gpui_kit::init(cx);
+            Theme::change(if light_theme { ThemeMode::Light } else { ThemeMode::Dark }, None, cx);
+
+            let window_options = WindowOptions {
+                window_bounds: Some(WindowBounds::centered(None, size(px(1120.), px(760.)), cx)),
+                ..TitleBar::window_options()
+            };
+
+            gpui_kit::open_window(window_options, cx, |window, cx| {
+                window.activate_window();
+                window.set_window_title("HyprDesk");
+                cx.new(|cx| HyprDesk::new(cx, light_theme))
+            })
+            .detach_and_log_err(cx);
+        });
 }

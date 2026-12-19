@@ -4,13 +4,13 @@ resolver = "2"
 
 [package]
 name = "hyprdesk"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
-description = "A lightweight GTK4 desktop companion for Hyprland"
+rust-version = "1.100"
+description = "A lightweight GPUI Kit desktop companion for Hyprland"
 license = "MIT"
+default-run = "hyprdesk"
 
 [dependencies]
-gtk = { package = "gtk4", version = "0.10", features = ["v4_20"] }
-glib = "0.21"
-gio = "0.21"
+gpui-kit = { version = "1.0.0", default-features = false, features = ["gpui-pre", "component", "assets", "x11"] }
 hyprdesk-core = { path = "crates/hyprdesk-core" }

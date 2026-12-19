@@ -1,25 +1,28 @@
-.PHONY: deps check build run clean fmt fmt-check lint
+.PHONY: deps check test build run clean fmt fmt-check lint
 
 deps:
-	./scripts/install-arch-deps.sh
+	bash ./scripts/install-arch-deps.sh
 
 check:
-	cargo check
+	cargo check --workspace
+
+test:
+	cargo test --workspace
 
 fmt:
-	cargo fmt
+	cargo fmt --all
 
 fmt-check:
 	cargo fmt --all -- --check
 
 lint:
-	cargo clippy --all-targets --all-features -- -D warnings
+	cargo clippy --workspace --all-targets -- -D warnings
 
 build:
 	bash ./build.sh
 
 run:
-	cargo run
+	bash ./scripts/run.sh
 
 clean:
 	cargo clean

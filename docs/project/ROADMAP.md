@@ -1,48 +1,36 @@
 # Roadmap
 
-## Phase 0 — UI foundation
-- [x] GTK4 application shell and sidebar navigation
-- [x] Home overview composition and Fluid Glass visual system
-- [x] Dark/light CSS theme switch
-- [x] Persist selected theme in user config
-- [x] Embed CSS resources for launch-from-anywhere behavior
-- [ ] Pixel-match approved Home reference (reference image unavailable in repo)
-- [ ] Build and run on target Arch/Hyprland system
-- [ ] Verify responsive layout, GTK warnings, RAM and startup footprint
+## Phase 0 — GPUI Kit migration (active gate)
 
-## Phase 1 — Native Hyprland integration (partial implementation)
-- [x] Session/socket discovery and version query
-- [x] IPC adapter for monitor/workspace/client/active-window data
-- [x] socket2 event-stream reader
-- [x] Config discovery (Lua default + legacy hyprlang)
-- [x] Basic backup, atomic replace, permission preservation and concurrent-edit guard
-- [x] Initial reload/verify/rollback pipeline with surfaced rollback errors
-- [x] Home background query for monitor/workspace/window counts
-- [x] Standalone diagnostics CLI
-- [ ] Build, test and Clippy pass for full workspace
-- [ ] Verify live Home data on target session and handle no-session/errors
-- [ ] Event-driven UI refresh, reconnect and cancellation
-- [ ] Config Studio editor, Preview, Diff and confirmation
-- [ ] Format-aware validation of unsaved Lua/hyprlang config
-- [ ] Harden transaction against races, permissions/metadata loss and failed rollback
-- [ ] Unit and supported-version Hyprland integration tests
-- [ ] Arch/Hyprland runtime acceptance and evidence
+- [x] GPUI Kit 1.x application entry point and native window.
+- [x] GPUI Kit Sidebar navigation and custom title bar.
+- [x] Light/dark appearance through the built-in theme system.
+- [x] Persistent theme preference.
+- [x] Background Hyprland IPC snapshot refresh with explicit unavailable states.
+- [x] Remove former UI source, stylesheets, resource files and build hooks.
+- [x] Update CI, Arch setup, build scripts and documentation.
+- [ ] Build, tests and Clippy pass on CI.
+- [ ] Build and launch on the owner's Arch + Hyprland desktop.
+- [ ] Verify navigation, theme persistence, IPC status and shutdown.
+- [ ] Validate scaling, layout, keyboard focus and accessibility.
+- [ ] Compare with the owner's exact Home reference image.
+- [ ] Measure RAM, startup time and GPU usage.
+- [ ] Evaluate Wayland Layer Shell behavior after normal window stability.
 
-## Phase 2 — Studios
-- [ ] Theme Studio palette import/export
-- [ ] Keybind and Window Studio
-- [ ] Workspace, Layout, Animation and Input Studio
+Feature development remains paused until Phase 0 acceptance is complete.
 
-## Phase 3 — System controls
-- [ ] XDG App Launcher
-- [ ] Audio/microphone adapter
-- [ ] NetworkManager and BlueZ adapters
-- [ ] Optional display/power controls
+## Phase 1 — Native Hyprland integration
 
-## Phase 4 — Quality and release
-- [ ] UI/reference comparison and accessibility review
-- [ ] Integration tests on supported Hyprland versions
-- [ ] Packaging, install/uninstall and user documentation
-- [ ] Release checklist and known-limitations page
+- [x] Session/socket discovery and version query.
+- [x] IPC adapter for monitor/workspace/client/active-window data.
+- [x] Socket event-stream reader and event refresh policy.
+- [x] Config discovery and guarded atomic replacement.
+- [x] Backup, reload, IPC verification and rollback attempt.
+- [ ] Connect config diagnostics and editing workflows to GPUI views.
+- [ ] Add complete Lua/hyprlang parsing and validation.
+- [ ] Add supported-version Hyprland integration tests.
+- [ ] Harden metadata preservation and rollback reporting.
 
-See [P0/P1 completion status and acceptance work](P0_P1_COMPLETION.md).
+## Later phases
+
+After migration acceptance: Theme Studio, Keybind Studio, Window Studio, Workspace Studio, Layout/Animation Studio, Input Studio, XDG App Launcher and optional system-control adapters.

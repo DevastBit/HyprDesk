@@ -48,7 +48,8 @@ impl std::fmt::Display for HostReadError {
 impl std::error::Error for HostReadError {}
 
 fn read(path: &Path) -> Result<String, HostReadError> {
-    fs::read_to_string(path).map_err(|error| HostReadError::Io(format!("{}: {error}", path.display())))
+    fs::read_to_string(path)
+        .map_err(|error| HostReadError::Io(format!("{}: {error}", path.display())))
 }
 
 /// Read current memory/swap figures from /proc/meminfo.
@@ -63,7 +64,12 @@ pub fn read_memory() -> Result<MemorySnapshot, HostReadError> {
             values.insert(key.trim_end_matches(':'), value);
         }
     }
-    let get = |key: &'static str| values.get(key).copied().ok_or(HostReadError::MissingField(key));
+    let get = |key: &'static str| {
+        values
+            .get(key)
+            .copied()
+            .ok_or(HostReadError::MissingField(key))
+    };
     let total = get("MemTotal")?;
     let available = get("MemAvailable")?;
     let swap_total = get("SwapTotal")?;
@@ -80,14 +86,19 @@ pub fn read_memory() -> Result<MemorySnapshot, HostReadError> {
 /// Read the aggregate CPU counters from the first line of /proc/stat.
 pub fn read_cpu() -> Result<CpuSnapshot, HostReadError> {
     let text = read(Path::new("/proc/stat"))?;
-    let line = text.lines().next().ok_or(HostReadError::MissingField("cpu"))?;
+    let line = text
+        .lines()
+        .next()
+        .ok_or(HostReadError::MissingField("cpu"))?;
     let mut parts = line.split_whitespace();
     if parts.next() != Some("cpu") {
         return Err(HostReadError::InvalidField("cpu"));
     }
     let mut counters = [0_u64; 8];
     for (index, part) in parts.take(8).enumerate() {
-        counters[index] = part.parse().map_err(|_| HostReadError::InvalidField("cpu counter"))?;
+        counters[index] = part
+            .parse()
+            .map_err(|_| HostReadError::InvalidField("cpu counter"))?;
     }
     Ok(CpuSnapshot { counters })
 }
@@ -95,8 +106,13 @@ pub fn read_cpu() -> Result<CpuSnapshot, HostReadError> {
 /// Read uptime from /proc/uptime, truncating fractional seconds.
 pub fn read_uptime() -> Result<u64, HostReadError> {
     let text = read(Path::new("/proc/uptime"))?;
-    let first = text.split_whitespace().next().ok_or(HostReadError::MissingField("uptime"))?;
-    let seconds: f64 = first.parse().map_err(|_| HostReadError::InvalidField("uptime"))?;
+    let first = text
+        .split_whitespace()
+        .next()
+        .ok_or(HostReadError::MissingField("uptime"))?;
+    let seconds: f64 = first
+        .parse()
+        .map_err(|_| HostReadError::InvalidField("uptime"))?;
     if !seconds.is_finite() || seconds < 0.0 {
         return Err(HostReadError::InvalidField("uptime"));
     }

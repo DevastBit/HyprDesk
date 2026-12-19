@@ -12,7 +12,7 @@ use gpui_kit::component::{
     },
     v_flex,
 };
-use gpui_kit::{prelude::FluentBuilder as _, *};
+use gpui_kit::*;
 use hyprdesk_core::HyprlandIpc;
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(5);
@@ -149,14 +149,14 @@ fn metric_card(
         .child(
             div()
                 .text_xs()
-                .font_bold()
+                .font_weight(FontWeight::BOLD)
                 .text_color(cx.theme().muted_foreground)
                 .child(title),
         )
         .child(
             div()
                 .text_2xl()
-                .font_bold()
+                .font_weight(FontWeight::BOLD)
                 .text_color(cx.theme().foreground)
                 .child(value),
         )
@@ -183,7 +183,7 @@ fn info_panel(
         .border_color(cx.theme().border)
         .child(
             div()
-                .font_semibold()
+                .font_weight(FontWeight::SEMIBOLD)
                 .text_color(cx.theme().foreground)
                 .child(title),
         )
@@ -265,7 +265,7 @@ impl HyprDesk {
                                 .text_color(cx.theme().primary_foreground)
                                 .items_center()
                                 .justify_center()
-                                .font_bold()
+                                .font_weight(FontWeight::BOLD)
                                 .child("H"),
                         )
                         .child(
@@ -273,7 +273,7 @@ impl HyprDesk {
                                 .gap_0()
                                 .child(
                                     div()
-                                        .font_bold()
+                                        .font_weight(FontWeight::BOLD)
                                         .text_color(cx.theme().foreground)
                                         .child("HyprDesk"),
                                 )
@@ -307,7 +307,7 @@ impl HyprDesk {
                         .child(
                             div()
                                 .text_xs()
-                                .font_bold()
+                                .font_weight(FontWeight::BOLD)
                                 .text_color(cx.theme().muted_foreground)
                                 .child("SESSION"),
                         )
@@ -390,7 +390,7 @@ impl HyprDesk {
                     .child(
                         v_flex()
                             .gap_1()
-                            .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Desktop Overview"))
+                            .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Desktop Overview"))
                             .child(div().text_sm().text_color(cx.theme().muted_foreground).child("A focused control room for your Hyprland session.")),
                     )
                     .child(
@@ -414,8 +414,8 @@ impl HyprDesk {
                         v_flex()
                             .flex_1()
                             .gap_2()
-                            .child(div().text_xs().font_bold().text_color(cx.theme().primary).child("HYPRLAND WORKSPACE"))
-                            .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Your desktop, in flow."))
+                            .child(div().text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().primary).child("HYPRLAND WORKSPACE"))
+                            .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Your desktop, in flow."))
                             .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Manage the compositor from one consistent native interface. Noctalia stays in charge of your panel and dock."))
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.snapshot.status.clone())),
                     )
@@ -430,7 +430,7 @@ impl HyprDesk {
                                     .px_3()
                                     .py_2()
                                     .text_xs()
-                                    .font_bold()
+                                    .font_weight(FontWeight::BOLD)
                                     .text_color(cx.theme().primary)
                                     .child(if self.snapshot.connected { "HYPRLAND ONLINE" } else { "SESSION OFFLINE" }),
                             )
@@ -444,7 +444,7 @@ impl HyprDesk {
                     .child(metric_card("WORKSPACES", workspace_count, "Current compositor workspaces", cx))
                     .child(metric_card("WINDOWS", window_count, "Current compositor clients", cx)),
             )
-            .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Control spaces"))
+            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Control spaces"))
             .child(
                 h_flex()
                     .gap_3()
@@ -467,7 +467,7 @@ impl HyprDesk {
             .child(
                 v_flex()
                     .gap_1()
-                    .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Theme Studio"))
+                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Theme Studio"))
                     .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Choose the appearance for the complete application.")),
             )
             .child(
@@ -482,7 +482,7 @@ impl HyprDesk {
                             .bg(cx.theme().popover)
                             .border_1()
                             .border_color(cx.theme().border)
-                            .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Dark appearance"))
+                            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Dark appearance"))
                             .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Deep surfaces with restrained accents and high-contrast text."))
                             .child(
                                 Button::new("use-dark-theme")
@@ -500,7 +500,7 @@ impl HyprDesk {
                             .bg(cx.theme().popover)
                             .border_1()
                             .border_color(cx.theme().border)
-                            .child(div().text_lg().font_semibold().text_color(cx.theme().foreground).child("Light appearance"))
+                            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Light appearance"))
                             .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Bright surfaces with clear separators and readable secondary text."))
                             .child(
                                 Button::new("use-light-theme")
@@ -522,20 +522,20 @@ impl HyprDesk {
                 .size_full()
                 .gap_5()
                 .p_6()
-                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Window Studio"))
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Window Studio"))
                 .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
                 .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx)).into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()
                 .p_6()
-                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Keybinds"))
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Keybinds"))
                 .child(info_panel("Editor not connected", "The configuration core is retained. The keybind editor will be enabled after parsing, conflict detection, preview and rollback are connected.", cx)).into_any_element(),
             Page::Workspaces => v_flex()
                 .size_full()
                 .gap_5()
                 .p_6()
-                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Workspaces"))
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Workspaces"))
                 .child(h_flex().gap_3()
                     .child(metric_card("WORKSPACES", self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Read from Hyprland IPC", cx))
                     .child(metric_card("MONITORS", self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Detected display outputs", cx)))
@@ -544,7 +544,7 @@ impl HyprDesk {
                 .size_full()
                 .gap_5()
                 .p_6()
-                .child(div().text_2xl().font_bold().text_color(cx.theme().foreground).child("Settings"))
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Settings"))
                 .child(info_panel("Application runtime", "HyprDesk uses GPUI Kit and its native GPU-rendered window runtime.", cx))
                 .child(info_panel("Hyprland session", "Session state is refreshed in a background task. Missing sessions and failed values are shown as unavailable.", cx))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Hyprland: {}", self.snapshot.version)))
@@ -573,7 +573,7 @@ impl Render for HyprDesk {
                                 .child(div().size_2().rounded(px(99.)).bg(cx.theme().primary))
                                 .child(
                                     div()
-                                        .font_semibold()
+                                        .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(cx.theme().foreground)
                                         .child("HyprDesk"),
                                 ),
@@ -603,7 +603,7 @@ impl Render for HyprDesk {
                                 .child(
                                     div()
                                         .text_sm()
-                                        .font_semibold()
+                                        .font_weight(FontWeight::SEMIBOLD)
                                         .text_color(cx.theme().foreground)
                                         .child(self.page.title()),
                                 )
@@ -624,7 +624,7 @@ impl Render for HyprDesk {
                         .child(
                             div()
                                 .flex_1()
-                                .overflow_y_scroll()
+                                .overflow_y_scrollbar()
                                 .child(self.render_content(cx)),
                         ),
                 ),
@@ -656,7 +656,7 @@ fn main() {
             gpui_kit::open_window(window_options, cx, |window, cx| {
                 window.activate_window();
                 window.set_window_title("HyprDesk");
-                cx.new(|cx| HyprDesk::new(cx, light_theme))
+                cx.new(move |cx| HyprDesk::new(cx, light_theme))
             })
             .detach_and_log_err(cx);
         });

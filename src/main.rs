@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -376,7 +376,7 @@ struct HyprDesk {
     bluetooth_devices: String,
     audio_status: String,
     audio_volume: String,
-    audio_muted: String,
+    audio_muted: String,\n    media_status: String,\n    media_metadata: String,\n    media_player: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -489,7 +489,7 @@ impl HyprDesk {
             bluetooth_powered: "—".to_owned(),
             bluetooth_devices: "—".to_owned(),
             audio_status: "Not queried yet · wpctl provider required".to_owned(),\n            audio_volume: "—".to_owned(),
-            audio_muted: "—".to_owned(),
+            audio_muted: "—".to_owned(),\n            media_status: "Not queried yet · MPRIS provider required".to_owned(),\n            media_metadata: "No player data".to_owned(),\n            media_player: "—".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1206,6 +1206,41 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn refresh_media(&mut self, cx: &mut Context<Self>) {
+        self.media_status = "Querying MPRIS players…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_media_snapshot() }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.media_player = snapshot.player.unwrap_or_else(|| "No active player".to_owned());
+                        view.media_status = snapshot.status.unwrap_or_else(|| "Status unavailable".to_owned());
+                        view.media_metadata = snapshot.metadata.unwrap_or_else(|| "Metadata unavailable".to_owned());
+                    }
+                    Err(error) => view.media_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn media_action(&mut self, action: &'static str, cx: &mut Context<Self>) {
+        self.media_status = format!("Sending MPRIS action: {action}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { media_transport(action) }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.media_status = match result {
+                    Ok(()) => "Transport command sent · refresh to verify player state".to_owned(),
+                    Err(error) => error.to_string(),
+                };
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [
             (
@@ -1359,6 +1394,15 @@ impl HyprDesk {
                     .child(Button::new("audio-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(true, cx))))
                     .child(Button::new("audio-unmute").ghost().label("Unmute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(false, cx))))
                     .child(Button::new("audio-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx)))))
+            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Now Playing · MPRIS"))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.media_metadata.clone()))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("Player: {} · {}", self.media_player, self.media_status)))
+                .child(h_flex().gap_2()
+                    .child(Button::new("media-previous").ghost().label("Previous").on_click(cx.listener(|view, _, _, cx| view.media_action("previous", cx))))
+                    .child(Button::new("media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
+                    .child(Button::new("media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
+                    .child(Button::new("media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx)))))
             .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
             .child(module_group("Other Modules", "Optional modules available to add", &other_modules))
             .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))

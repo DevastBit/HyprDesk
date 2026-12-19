@@ -26,3 +26,6 @@ pub use network::{NetworkDevice, NetworkProviderError, SavedConnection, WifiNetw
 
 pub mod bluetooth;
 pub use bluetooth::{BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot, set_bluetooth_power};
+
+pub mod audio;
+pub use audio::{AudioProviderError, AudioSnapshot, read_default_audio, set_default_audio_mute, set_default_audio_volume};

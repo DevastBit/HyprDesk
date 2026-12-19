@@ -38,7 +38,7 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 - [ ] GPUI-only Control Center overview and module catalog, grouped like macOS Ventura Figure C.
 - [ ] Wi-Fi tile and dedicated network settings panel inspired by UTokyo macOS Wi-Fi Step 1, with real NetworkManager state/actions and secure system fallback.
 - [ ] Bluetooth state, devices and safe actions through real BlueZ backend.
-- [ ] Focus/DND, Display, Sound, Now Playing, Battery and VPN integrations through detected Linux providers.
+- [x] Initial real Wi-Fi radio/scan/device status and radio enable/disable through NetworkManager, with Control Center refresh and read-back.\n- [x] Real BlueZ adapter power/status/paired-device query and power controls in Control Center.\n- [x] PipeWire default sink volume/mute query and controls in Control Center.\n- [x] MPRIS Now Playing metadata/status and play-pause/next/previous controls in Control Center.\n- [ ] Saved Wi-Fi profile selection/activation UI, credential-safe network editor, and complete Ethernet/VPN/Proxy/DNS controls.\n- [ ] Focus/DND, Display, advanced Sound device routing, Battery policy and VPN integrations through detected Linux providers.
 - [ ] Honest support map for AirDrop, Stage Manager, Screen Mirroring, True Tone, Siri, Time Machine and other Apple-only functions; Linux equivalents must be clearly named and backed by real capabilities.
 - [ ] Other Modules: Accessibility Shortcuts, Hearing, Fast User Switching and Keyboard Brightness, with device/service capability detection.
 - [ ] Module search, category filters, visibility, order, pinning, persistence and unavailable states.

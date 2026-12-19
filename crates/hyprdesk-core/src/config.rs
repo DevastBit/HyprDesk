@@ -48,7 +48,7 @@ impl ConfigFile {
     }
 
     pub fn save_with_backup(&self, new_content: &str) -> Result<PathBuf, ConfigError> {
-        self.validate_syntax()?;
+        if new_content.contains('\0') { return Err(ConfigError::Io(io::Error::new(io::ErrorKind::InvalidData, "NUL byte in proposed config"))); }
         let parent = self.path.parent().ok_or(ConfigError::NoParent)?;
         fs::create_dir_all(parent)?;
         let stamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();

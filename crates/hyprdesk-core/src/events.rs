@@ -1,5 +1,5 @@
 use crate::{HyprlandIpc, IpcError};
-use std::{io::{BufRead, BufReader}, os::unix::net::UnixStream, path::PathBuf};
+use std::{io::{BufRead, BufReader}, os::unix::net::UnixStream};
 use thiserror::Error;
 
 #[derive(Debug, Error)]

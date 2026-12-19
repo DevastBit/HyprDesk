@@ -1,0 +1,15 @@
+name: GTK4 build check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Arch build dependencies
+        run: pacman -Syu --noconfirm rust gtk4 pkgconf glib2
+      - name: Compile GTK resources and check Rust
+        run: cargo check --locked

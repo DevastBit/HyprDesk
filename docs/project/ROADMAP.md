@@ -31,6 +31,40 @@ Feature development remains paused until Phase 0 acceptance is complete.
 - [ ] Add supported-version Hyprland integration tests.
 - [ ] Harden metadata preservation and rollback reporting.
 
+## Phase 2 — Control Center & macOS-inspired module catalog
+
+Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARANCE_TASKS.md)
+
+- [ ] GPUI-only Control Center overview and module catalog, grouped like macOS Ventura Figure C.
+- [ ] Wi-Fi tile and dedicated network settings panel inspired by UTokyo macOS Wi-Fi Step 1, with real NetworkManager state/actions and secure system fallback.
+- [ ] Bluetooth state, devices and safe actions through real BlueZ backend.
+- [ ] Focus/DND, Display, Sound, Now Playing, Battery and VPN integrations through detected Linux providers.
+- [ ] Honest support map for AirDrop, Stage Manager, Screen Mirroring, True Tone, Siri, Time Machine and other Apple-only functions; Linux equivalents must be clearly named and backed by real capabilities.
+- [ ] Other Modules: Accessibility Shortcuts, Hearing, Fast User Switching and Keyboard Brightness, with device/service capability detection.
+- [ ] Module search, category filters, visibility, order, pinning, persistence and unavailable states.
+- [ ] Provider tests, error/permission/disconnect states and target Arch + Hyprland runtime acceptance.
+
+## Phase 3 — Unified System / Noctalia / HyprDesk appearance
+
+Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARANCE_TASKS.md)
+
+- [ ] System / Light / Dark appearance modes with backwards-compatible preference migration.
+- [ ] Read system color scheme through XDG Desktop Portal when available, with verified optional fallbacks.
+- [ ] HyprDesk follows system appearance at startup and updates live.
+- [ ] GPUI semantic theme tokens cover all components and states.
+- [ ] Verified Noctalia palette integration with opt-in, source indicators and deterministic precedence.
+- [ ] Separate appearance-mode sync from exact palette sync; never assume Noctalia exports all colors.
+- [ ] User accent/palette override, preview, validation and persistence.
+- [ ] No silent system-wide theme mutation; no GTK reintroduction.
+- [ ] Light/dark visual audit and tests for source failure, precedence and live updates.
+
 ## Later phases
 
-After migration acceptance: Theme Studio, Keybind Studio, Window Studio, Workspace Studio, Layout/Animation Studio, Input Studio, XDG App Launcher and optional system-control adapters.
+- [ ] Theme Studio advanced palette editor.
+- [ ] Keybind Studio with full parser, conflict detection and guarded apply.
+- [ ] Window Studio with real window rules and safe actions.
+- [ ] Workspace Studio, Layout Studio and HyprDesk Workspace Focus presets.
+- [ ] Animation Studio and Input Studio.
+- [ ] XDG App Launcher.
+- [ ] Activity Center and resource monitoring.
+- [ ] Profiles, backups and restore UI.

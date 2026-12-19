@@ -20,9 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{
-    EventStream, HyprlandEvent, HyprlandIpc, requires_state_refresh,
-};
+use hyprdesk_core::{EventStream, HyprlandEvent, HyprlandIpc, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -110,12 +108,10 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
             workspaces.unwrap_or_default(),
             windows.unwrap_or_default()
         ),
-        (_, Some(name)) => format!(
-            "Event {name} received · {unavailable} IPC value(s) unavailable"
-        ),
-        (_, None) => format!(
-            "Hyprland connected · {unavailable} IPC value(s) unavailable"
-        ),
+        (_, Some(name)) => {
+            format!("Event {name} received · {unavailable} IPC value(s) unavailable")
+        }
+        (_, None) => format!("Hyprland connected · {unavailable} IPC value(s) unavailable"),
     };
 
     LiveSnapshot {
@@ -206,10 +202,7 @@ fn run_event_worker(sender: Sender<LiveSnapshot>) {
                 }
             },
             Err(error) => {
-                if !publish_status(
-                    &sender,
-                    format!("Hyprland unavailable: {error} · retrying"),
-                ) {
+                if !publish_status(&sender, format!("Hyprland unavailable: {error} · retrying")) {
                     return;
                 }
             }
@@ -345,9 +338,7 @@ impl HyprDesk {
                     Err(TryRecvError::Disconnected) => break,
                 }
 
-                cx.background_executor()
-                    .timer(EVENT_UI_POLL_INTERVAL)
-                    .await;
+                cx.background_executor().timer(EVENT_UI_POLL_INTERVAL).await;
             }
         });
 

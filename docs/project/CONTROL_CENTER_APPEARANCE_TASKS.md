@@ -266,3 +266,9 @@ The Control Center is intended to become a unified, real system-settings fronten
 
 
 - [x] SYS-PROVIDER-TEST-001 Add host-independent validation tests for PipeWire volume bounds, brightness percentages and malformed NetworkManager saved profile identifiers; no provider invocation occurs for rejected input.
+
+
+- [x] SYS-APPEAR-CORE-001 Query Noctalia resolved theme mode and palette through documented `noctalia msg theme-mode-get` / `color-scheme-get` IPC; do not scrape or rewrite shell config.
+- [x] SYS-APPEAR-CORE-002 Add explicit Noctalia mode set through documented IPC with read-back verification and optional CLI detection.
+- [x] SYS-APPEAR-UI-001 Settings page reads active Noctalia mode/palette and offers explicit dark/light sync; HyprDesk theme follows verified resolved mode.
+- [ ] SYS-APPEAR-UI-002 Import validated Noctalia palette JSON roles into GPUI semantic theme tokens and live refresh on shell palette changes; precedence and fallback tests required.

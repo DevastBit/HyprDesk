@@ -152,3 +152,42 @@ pub fn set_wifi_radio(enabled: bool) -> Result<WifiSnapshot, NetworkProviderErro
     let _ = nmcli(&["radio", "wifi", state])?;
     read_wifi_snapshot()
 }
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SavedConnection {
+    pub name: String,
+    pub kind: String,
+}
+
+/// List saved NetworkManager profiles. Profile names are returned as data and
+/// must be passed as a single argv value, never interpolated into a shell.
+pub fn read_saved_connections() -> Result<Vec<SavedConnection>, NetworkProviderError> {
+    let output = nmcli(&["-t", "-f", "NAME,TYPE", "connection", "show"])?;
+    Ok(output.lines().filter_map(|line| {
+        let fields = split_nmcli_fields(line, 2);
+        let name = fields.first()?.trim().to_owned();
+        let kind = fields.get(1)?.trim().to_owned();
+        if name.is_empty() { return None; }
+        Some(SavedConnection { name, kind })
+    }).collect())
+}
+
+/// Activate an existing saved profile without accepting or logging secrets.
+/// NetworkManager's configured secret agent handles authentication; missing
+/// credentials return an explicit backend error instead of an interactive UI hang.
+pub fn activate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, NetworkProviderError> {
+    if name.trim().is_empty() || name.chars().any(char::is_control) {
+        return Err(NetworkProviderError::InvalidOutput("invalid saved profile name".to_owned()));
+    }
+    let output = Command::new("nmcli")
+        .args(["--wait", "15", "connection", "up", "id", name])
+        .output()
+        .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(NetworkProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    read_network_devices()
+}

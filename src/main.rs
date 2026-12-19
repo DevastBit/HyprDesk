@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_wifi_snapshot, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, requires_state_refresh};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -315,6 +315,7 @@ struct SystemSnapshot {
     cpu_percent: String,
     uptime: String,
     battery: String,
+    processes: String,
     status: String,
 }
 
@@ -324,7 +325,7 @@ impl Default for SystemSnapshot {
             memory_used: "—".to_owned(), memory_total: "—".to_owned(),
             memory_percent: "—".to_owned(), swap_used: "—".to_owned(),
             swap_total: "—".to_owned(), cpu_percent: "—".to_owned(),
-            uptime: "—".to_owned(), battery: "No battery detected".to_owned(),
+            uptime: "—".to_owned(), battery: "No battery detected".to_owned(), processes: "Waiting for process sample…".to_owned(),
             status: "Collecting Linux telemetry…".to_owned(),
         }
     }
@@ -334,7 +335,7 @@ fn format_kib(kib: u64) -> String {
     format!("{:.1} GiB", kib as f64 / 1024.0 / 1024.0)
 }
 
-fn system_snapshot_from_host(host: &HostSnapshot, previous_cpu: Option<&hyprdesk_core::CpuSnapshot>) -> SystemSnapshot {
+fn system_snapshot_from_host(host: &HostSnapshot, previous_cpu: Option<&hyprdesk_core::CpuSnapshot>, processes: String) -> SystemSnapshot {
     let memory_percent = if host.memory.total_kib == 0 {
         "—".to_owned()
     } else {
@@ -356,7 +357,7 @@ fn system_snapshot_from_host(host: &HostSnapshot, previous_cpu: Option<&hyprdesk
     SystemSnapshot {
         memory_used: format_kib(host.memory.used_kib), memory_total: format_kib(host.memory.total_kib),
         memory_percent, swap_used: format_kib(swap_used), swap_total: format_kib(host.memory.swap_total_kib),
-        cpu_percent, uptime, battery,
+        cpu_percent, uptime, battery, processes,
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
 }
@@ -391,10 +392,24 @@ impl HyprDesk {
         let system_worker_task = cx.spawn(async move |_this, cx| {
             cx.background_spawn(async move {
                 let mut previous_cpu = None;
+                let mut process_summary = "Sampling processes…".to_owned();
+                let mut process_sample_counter = 0_u8;
                 loop {
+                    process_sample_counter = process_sample_counter.wrapping_add(1);
+                    if process_sample_counter % 5 == 0 {
+                        process_summary = match read_processes(8) {
+                            Ok(processes) => processes.iter().map(|process| format!(
+                                "PID {} · {} · {}",
+                                process.pid, process.name,
+                                process.resident_kib.map(|value| format_kib(value)).unwrap_or_else(|| "RSS n/a".to_owned())
+                            )).collect::<Vec<_>>().join("\n"),
+                            Err(error) => format!("Process inventory unavailable: {error}"),
+                        };
+                    }
                     match read_host_snapshot() {
+
                         Ok(host) => {
-                            let snapshot = system_snapshot_from_host(&host, previous_cpu.as_ref());
+                            let snapshot = system_snapshot_from_host(&host, previous_cpu.as_ref(), process_summary.clone());
                             previous_cpu = Some(host.cpu.clone());
                             if system_sender.send(snapshot).is_err() { return; }
                         }
@@ -1193,6 +1208,7 @@ impl HyprDesk {
                 .child(h_flex().gap_3().child(metric_card("SWAP USED", self.system_snapshot.swap_used.clone(), "Used / total", cx)).child(metric_card("SWAP TOTAL", self.system_snapshot.swap_total.clone(), "Swap capacity", cx)))
                 .child(info_panel("System uptime", &self.system_snapshot.uptime, cx))
                 .child(info_panel("Battery / UPS", &self.system_snapshot.battery, cx))
+                .child(info_panel("Top resident-memory processes", &self.system_snapshot.processes, cx))
                 .into_any_element(),
 
             Page::Appearance => self.render_appearance(cx).into_any_element(),

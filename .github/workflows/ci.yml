@@ -15,11 +15,23 @@ jobs:
       - name: Install Git, Rust and GPUI platform libraries
         run: pacman -Syu --noconfirm --needed git rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
       - uses: actions/checkout@v4
+      - name: Initialize Git metadata for formatter
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          git init
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin main
+          git checkout -B main FETCH_HEAD
       - name: Format Rust sources
         run: cargo fmt --all
       - name: Verify formatting
         run: cargo fmt --all -- --check
       - name: Commit rustfmt changes when needed
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           if ! git diff --quiet -- '*.rs'; then
             git config user.name "github-actions[bot]"

@@ -38,7 +38,12 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 - [ ] GPUI-only Control Center overview and module catalog, grouped like macOS Ventura Figure C.
 - [ ] Wi-Fi tile and dedicated network settings panel inspired by UTokyo macOS Wi-Fi Step 1, with real NetworkManager state/actions and secure system fallback.
 - [ ] Bluetooth state, devices and safe actions through real BlueZ backend.
-- [x] Initial real Wi-Fi radio/scan/device status and radio enable/disable through NetworkManager, with Control Center refresh and read-back.\n- [x] Real BlueZ adapter power/status/paired-device query and power controls in Control Center.\n- [x] PipeWire default sink volume/mute query and controls in Control Center.\n- [x] MPRIS Now Playing metadata/status and play-pause/next/previous controls in Control Center.\n- [ ] Saved Wi-Fi profile selection/activation UI, credential-safe network editor, and complete Ethernet/VPN/Proxy/DNS controls.\n- [ ] Focus/DND, Display, advanced Sound device routing, Battery policy and VPN integrations through detected Linux providers.
+- [x] Initial real Wi-Fi radio/scan/device status and radio enable/disable through NetworkManager, with Control Center refresh and read-back.
+- [x] Real BlueZ adapter power/status/paired-device query and power controls in Control Center.
+- [x] PipeWire default sink volume/mute query and controls in Control Center.
+- [x] MPRIS Now Playing metadata/status and play-pause/next/previous controls in Control Center.
+- [ ] Saved Wi-Fi profile selection/activation UI, credential-safe network editor, and complete Ethernet/VPN/Proxy/DNS controls.
+- [ ] Focus/DND, Display, advanced Sound device routing, Battery policy and VPN integrations through detected Linux providers.
 - [ ] Honest support map for AirDrop, Stage Manager, Screen Mirroring, True Tone, Siri, Time Machine and other Apple-only functions; Linux equivalents must be clearly named and backed by real capabilities.
 - [ ] Other Modules: Accessibility Shortcuts, Hearing, Fast User Switching and Keyboard Brightness, with device/service capability detection.
 - [ ] Module search, category filters, visibility, order, pinning, persistence and unavailable states.
@@ -66,5 +71,11 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 - [ ] Workspace Studio, Layout Studio and HyprDesk Workspace Focus presets.
 - [ ] Animation Studio and Input Studio.
 - [ ] XDG App Launcher.
-- [ ] Activity Center and resource monitoring.\n  - [x] Core procfs/sysfs readers for real RAM/Swap, aggregate CPU counters, uptime, battery/UPS and bounded process inventory.\n  - [x] CPU delta math and live procfs/process-bound tests.\n  - [x] CPU usage delta calculation rejects zero/regressing samples rather than reporting fabricated percentages.\n  - [x] Background 1-second polling and GPUI Activity Center cards for CPU load, RAM, swap, uptime, battery/UPS; top 8 resident processes sampled every 5 seconds (CI and live desktop validation pending).\n  - [ ] Add process table, GPU/VRAM and sensor providers with runtime capability detection.\n  - [ ] Verify build, unit tests and runtime behavior on Arch + Hyprland.
+- [ ] Activity Center and resource monitoring.
+  - [x] Core procfs/sysfs readers for real RAM/Swap, aggregate CPU counters, uptime, battery/UPS and bounded process inventory.
+  - [x] CPU delta math and live procfs/process-bound tests.
+  - [x] CPU usage delta calculation rejects zero/regressing samples rather than reporting fabricated percentages.
+  - [x] Background 1-second polling and GPUI Activity Center cards for CPU load, RAM, swap, uptime, battery/UPS; top 8 resident processes sampled every 5 seconds (CI and live desktop validation pending).
+  - [ ] Add process table, GPU/VRAM and sensor providers with runtime capability detection.
+  - [ ] Verify build, unit tests and runtime behavior on Arch + Hyprland.
 - [ ] Profiles, backups and restore UI.

@@ -17,3 +17,6 @@ pub use system::{
     CpuSnapshot, HostReadError, HostSnapshot, MemorySnapshot, read_cpu, read_host_snapshot,
     read_memory, read_uptime,
 };
+
+pub mod providers;
+pub use providers::{ProviderCapabilities, discover_provider_capabilities};

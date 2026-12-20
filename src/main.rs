@@ -1850,7 +1850,7 @@ fn provider_diagnostics() -> String {
         format!("Brightness control (brightnessctl): {}", status(providers.brightness_cli)),
         format!("System D-Bus socket: {}", status(providers.system_bus_socket)),
         format!("User D-Bus session: {}", status(providers.user_bus_socket)),
-    ].join("\\n")
+    ].join("\n")
 }
 
 fn main() {

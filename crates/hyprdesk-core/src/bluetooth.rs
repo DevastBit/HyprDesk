@@ -58,12 +58,11 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         })
     };
     let powered = field("Powered")
-        .map(|value| match value.as_str() {
+        .and_then(|value| match value.as_str() {
             "yes" => Some(true),
             "no" => Some(false),
             _ => None,
-        })
-        .flatten();
+        });
     let discovering = field("Discovering")
         .map(|value| match value.as_str() {
             "yes" => Some(true),
@@ -138,18 +137,6 @@ pub fn set_bluetooth_device_connection(
     read_bluetooth_snapshot()
 }
 
-#[cfg(test)]
-mod device_address_tests {
-    use super::*;
-
-    #[test]
-    fn bluetooth_addresses_require_six_hex_octets() {
-        assert!(validate_device_address("AA:BB:CC:11:22:33").is_ok());
-        assert!(validate_device_address("AA:BB:CC:11:22:3Z").is_err());
-        assert!(validate_device_address("AA:BB:CC:11:22").is_err());
-        assert!(validate_device_address("AA:BB:CC:11:22:33; power off").is_err());
-    }
-}
 
 /// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
 pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
@@ -165,3 +152,17 @@ pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, Bluet
     }
     read_bluetooth_snapshot()
 }
+
+#[cfg(test)]
+mod device_address_tests {
+    use super::*;
+
+    #[test]
+    fn bluetooth_addresses_require_six_hex_octets() {
+        assert!(validate_device_address("AA:BB:CC:11:22:33").is_ok());
+        assert!(validate_device_address("AA:BB:CC:11:22:3Z").is_err());
+        assert!(validate_device_address("AA:BB:CC:11:22").is_err());
+        assert!(validate_device_address("AA:BB:CC:11:22:33; power off").is_err());
+    }
+}
+

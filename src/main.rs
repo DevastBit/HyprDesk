@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, ConfigFile, validate_config, read_host_snapshot, read_gpu_snapshots, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, ConfigFile, validate_config, read_host_snapshot, read_gpu_snapshots, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window, close_window};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -629,6 +629,27 @@ impl HyprDesk {
             let result = cx.background_spawn(async move { focus_window(&address) }).await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot.status = match result { Ok(()) => "Focused first listed client".to_owned(), Err(error) => format!("Window focus failed: {error}") };
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn close_first_window(&mut self, cx: &mut Context<Self>) {
+        let address = self.snapshot.windows_first_address.clone();
+        if address.is_empty() {
+            self.snapshot.status = "No window address available to close".to_owned();
+            cx.notify();
+            return;
+        }
+        self.snapshot.status = format!("Closing client {address}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { close_window(&address) }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.snapshot = match result {
+                    Ok(()) => read_live_snapshot(),
+                    Err(error) => LiveSnapshot { status: format!("Window close failed: {error}"), ..view.snapshot.clone() },
+                };
                 cx.notify();
             });
         }).detach();
@@ -1907,7 +1928,7 @@ impl HyprDesk {
                 .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
                 .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx))
                 .child(info_panel("Live window inventory", &self.snapshot.windows_summary, cx))
-                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))
+                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))\n                .child(Button::new("close-first-window").ghost().label("Close first listed window").on_click(cx.listener(|view, _, _, cx| view.close_first_window(cx))))
                 .into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()

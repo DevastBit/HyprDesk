@@ -406,13 +406,18 @@ struct HyprDesk {
     wifi_status: String,
     wifi_radio: String,
     wifi_networks: String,
-    wifi_saved_profiles: String,\n    wifi_first_profile: String,
+    wifi_saved_profiles: String,
+    wifi_first_profile: String,
     bluetooth_status: String,
     bluetooth_powered: String,
-    bluetooth_devices: String,\n    bluetooth_known_devices: String,\n    bluetooth_first_address: String,
+    bluetooth_devices: String,
+    bluetooth_known_devices: String,
+    bluetooth_first_address: String,
     audio_status: String,
     audio_volume: String,
-    audio_muted: String,\n    audio_devices: String,\n    audio_first_sink: Option<u32>,
+    audio_muted: String,
+    audio_devices: String,
+    audio_first_sink: Option<u32>,
     media_status: String,
     media_metadata: String,
     media_player: String,
@@ -537,10 +542,14 @@ impl HyprDesk {
             wifi_networks: "—".to_owned(),
             bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),
             bluetooth_powered: "—".to_owned(),
-            bluetooth_devices: "—".to_owned(),\n            bluetooth_known_devices: "No discovered devices".to_owned(),\n            bluetooth_first_address: String::new(),
+            bluetooth_devices: "—".to_owned(),
+            bluetooth_known_devices: "No discovered devices".to_owned(),
+            bluetooth_first_address: String::new(),
             audio_status: "Not queried yet · wpctl provider required".to_owned(),
             audio_volume: "—".to_owned(),
-            audio_muted: "—".to_owned(),\n            audio_devices: "Device inventory not queried".to_owned(),\n            audio_first_sink: None,
+            audio_muted: "—".to_owned(),
+            audio_devices: "Device inventory not queried".to_owned(),
+            audio_first_sink: None,
             media_status: "Not queried yet · MPRIS provider required".to_owned(),
             media_metadata: "No player data".to_owned(),
             media_player: "—".to_owned(),
@@ -1157,7 +1166,8 @@ impl HyprDesk {
                                 if network.security.is_empty() { "Open/unknown security" } else { &network.security }
                             )).collect::<Vec<_>>().join("\n")
                         };
-                        view.wifi_first_profile = profiles.as_ref().ok().and_then(|items| items.first()).map(|item| item.name.clone()).unwrap_or_default();\n                        view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
+                        view.wifi_first_profile = profiles.as_ref().ok().and_then(|items| items.first()).map(|item| item.name.clone()).unwrap_or_default();
+                        view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
                             "No saved NetworkManager profiles".to_owned()
                         } else {
                             items.iter().map(|item| format!("{} · {}", item.name, item.kind)).collect::<Vec<_>>().join("\n")
@@ -1167,7 +1177,8 @@ impl HyprDesk {
                     (Err(error), _) => {
                         view.wifi_radio = "Unavailable".to_owned();
                         view.wifi_networks = "No network data".to_owned();
-                        view.wifi_saved_profiles = "Saved profile list unavailable".to_owned();\n                        view.wifi_first_profile.clear();
+                        view.wifi_saved_profiles = "Saved profile list unavailable".to_owned();
+                        view.wifi_first_profile.clear();
                         view.wifi_status = error.to_string();
                     }
                 }
@@ -1191,7 +1202,7 @@ impl HyprDesk {
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\\n");
+                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
                         view.wifi_status = "Saved profile activation completed · NetworkManager device state read back".to_owned();
                     }
                     Err(error) => view.wifi_status = format!("Profile activation failed: {error}"),
@@ -1215,7 +1226,7 @@ impl HyprDesk {
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\\n");
+                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
                         view.wifi_status = "Profile disconnected · NetworkManager device state read back".to_owned();
                     }
                     Err(error) => view.wifi_status = format!("Profile disconnect failed: {error}"),
@@ -1264,12 +1275,16 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
-                        view.bluetooth_known_devices = if snapshot.known_devices.is_empty() { "No known/discovered devices".to_owned() } else { snapshot.known_devices.join("\\n") };\n                        view.bluetooth_first_address = snapshot.paired_devices.first().and_then(|entry| entry.split_whitespace().next()).unwrap_or("").to_owned();\n                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
+                        view.bluetooth_known_devices = if snapshot.known_devices.is_empty() { "No known/discovered devices".to_owned() } else { snapshot.known_devices.join("\n") };
+                        view.bluetooth_first_address = snapshot.paired_devices.first().and_then(|entry| entry.split_whitespace().next()).unwrap_or("").to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
                         view.bluetooth_status = format!("BlueZ · adapter: {}", snapshot.adapter_name.unwrap_or_else(|| "unknown".to_owned()));
                     }
                     Err(error) => {
                         view.bluetooth_powered = "Unavailable".to_owned();
-                        view.bluetooth_devices = "No device data".to_owned();\n                        view.bluetooth_known_devices = "Device inventory unavailable".to_owned();\n                        view.bluetooth_first_address.clear();
+                        view.bluetooth_devices = "No device data".to_owned();
+                        view.bluetooth_known_devices = "Device inventory unavailable".to_owned();
+                        view.bluetooth_first_address.clear();
                         view.bluetooth_status = error.to_string();
                     }
                 }
@@ -1287,7 +1302,7 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
-                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\\n") };
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
                         view.bluetooth_status = format!("Discovery command completed · discovering: {}", snapshot.discovering.map(|value| value.to_string()).unwrap_or_else(|| "unknown".to_owned()));
                     }
                     Err(error) => view.bluetooth_status = format!("Discovery failed: {error}"),
@@ -1311,7 +1326,7 @@ impl HyprDesk {
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\\n") };
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
                         view.bluetooth_status = "BlueZ device action completed; paired-device list read back".to_owned();
                     }
                     Err(error) => view.bluetooth_status = format!("Bluetooth device action failed: {error}"),
@@ -1353,7 +1368,7 @@ impl HyprDesk {
                         view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_devices = devices.map(|items| {
                             view.audio_first_sink = items.iter().find(|item| !item.is_input).map(|item| item.id);
-                            if items.is_empty() { "No PipeWire devices listed".to_owned() } else { items.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\\n") }
+                            if items.is_empty() { "No PipeWire devices listed".to_owned() } else { items.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\n") }
                         }).unwrap_or_else(|error| format!("Device inventory unavailable: {error}"));
                         view.audio_status = "Read from wpctl · default output and device inventory".to_owned();
                     }
@@ -1373,7 +1388,7 @@ impl HyprDesk {
             let result = cx.background_spawn(async move { set_default_audio_device(id) }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(devices) => view.audio_devices = devices.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\\n"),
+                    Ok(devices) => view.audio_devices = devices.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\n"),
                     Err(error) => view.audio_status = format!("Output selection failed: {error}"),
                 }
                 cx.notify();
@@ -1768,7 +1783,7 @@ impl HyprDesk {
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Bluetooth · BlueZ"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_powered.clone()))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_devices.clone()))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Known/discovered:\\n{}", self.bluetooth_known_devices.clone())))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Known/discovered:\n{}", self.bluetooth_known_devices.clone())))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.bluetooth_status.clone()))
                 .child(h_flex().gap_2()
                     .child(Button::new("bluetooth-enable").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))
@@ -1844,7 +1859,8 @@ impl HyprDesk {
                 .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
                 .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx))
                 .child(info_panel("Live window inventory", &self.snapshot.windows_summary, cx))
-                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))\n                .into_any_element(),
+                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))
+                .into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()

@@ -202,3 +202,19 @@ mod profile_validation_tests {
         assert!(activate_saved_connection("  ").is_err());
     }
 }
+
+
+/// Deactivate an existing NetworkManager profile without shell interpolation.
+pub fn deactivate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, NetworkProviderError> {
+    if name.trim().is_empty() || name.chars().any(char::is_control) {
+        return Err(NetworkProviderError::InvalidOutput("invalid saved profile name".to_owned()));
+    }
+    let output = Command::new("nmcli")
+        .args(["--wait", "15", "connection", "down", "id", name])
+        .output()
+        .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(NetworkProviderError::CommandFailed(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+    }
+    read_network_devices()
+}

@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -96,6 +96,7 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
+    let windows_first_address = clients_result.as_ref().ok().and_then(|value| value.as_array()).and_then(|clients| clients.first()).and_then(|client| client.get("address")).and_then(|value| value.as_str()).unwrap_or("").to_owned();
     let windows_summary = clients_result.as_ref().ok().and_then(|value| value.as_array()).map(|clients| {
         if clients.is_empty() { return "No open windows".to_owned(); }
         clients.iter().map(|client| {
@@ -538,6 +539,22 @@ impl HyprDesk {
             _system_worker_task: system_worker_task,
             _system_ui_task: system_ui_task,
         }
+    }
+
+    fn focus_first_window(&mut self, cx: &mut Context<Self>) {
+        let address = self.snapshot.windows_first_address.clone();
+        if address.is_empty() {
+            self.snapshot.status = "No window address available to focus".to_owned();
+            cx.notify();
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { focus_window(&address) }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.snapshot.status = match result { Ok(()) => "Focused first listed client".to_owned(), Err(error) => format!("Window focus failed: {error}") };
+                cx.notify();
+            });
+        }).detach();
     }
 
     fn switch_to_workspace(&mut self, workspace: u32, cx: &mut Context<Self>) {
@@ -1750,7 +1767,7 @@ impl HyprDesk {
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Window Studio"))
                 .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
                 .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx))
-                .child(info_panel("Live window inventory", &self.snapshot.windows_summary, cx)).into_any_element(),
+                .child(info_panel("Live window inventory", &self.snapshot.windows_summary, cx))\n                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))\n                .into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()

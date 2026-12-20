@@ -314,3 +314,60 @@ mod linux_procfs_tests {
         assert!(read_processes(0).expect("procfs query should work").is_empty());
     }
 }
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GpuSnapshot {
+    pub name: String,
+    pub busy_percent: Option<u32>,
+    pub vram_used_bytes: Option<u64>,
+    pub vram_total_bytes: Option<u64>,
+    pub temperatures_millidegrees: Vec<(String, i64)>,
+}
+
+/// Read available AMD DRM sysfs GPU utilization, VRAM and hwmon temperatures.
+/// Unsupported vendors/files simply produce absent metrics, never synthetic zeros.
+pub fn read_gpu_snapshots() -> Vec<GpuSnapshot> {
+    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else { return Vec::new(); };
+    entries.filter_map(Result::ok).filter_map(|entry| {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.starts_with("card") || name.contains('-') { return None; }
+        let device = entry.path().join("device");
+        let read_u64 = |file: &str| std::fs::read_to_string(device.join(file)).ok()?.trim().parse::<u64>().ok();
+        let busy_percent = read_u64("gpu_busy_percent").map(|value| value.min(100) as u32);
+        let vram_used_bytes = read_u64("mem_info_vram_used");
+        let vram_total_bytes = read_u64("mem_info_vram_total");
+        let hwmon_root = device.join("hwmon");
+        let mut temperatures = Vec::new();
+        if let Ok(hwmon_dirs) = std::fs::read_dir(hwmon_root) {
+            for hwmon in hwmon_dirs.filter_map(Result::ok) {
+                let Ok(files) = std::fs::read_dir(hwmon.path()) else { continue; };
+                for file in files.filter_map(Result::ok) {
+                    let filename = file.file_name().to_string_lossy().into_owned();
+                    if !filename.starts_with("temp") || !filename.ends_with("_input") { continue; }
+                    let Ok(value) = std::fs::read_to_string(file.path()) else { continue; };
+                    let Ok(millidegrees) = value.trim().parse::<i64>() else { continue; };
+                    let label_path = file.path().with_file_name(filename.replace("_input", "_label"));
+                    let label = std::fs::read_to_string(label_path).map(|text| text.trim().to_owned()).unwrap_or_else(|_| filename.trim_end_matches("_input").to_owned());
+                    temperatures.push((label, millidegrees));
+                }
+            }
+        }
+        if busy_percent.is_none() && vram_used_bytes.is_none() && vram_total_bytes.is_none() && temperatures.is_empty() { return None; }
+        Some(GpuSnapshot { name, busy_percent, vram_used_bytes, vram_total_bytes, temperatures_millidegrees: temperatures })
+    }).collect()
+}
+
+#[cfg(test)]
+mod gpu_snapshot_tests {
+    use super::*;
+
+    #[test]
+    fn gpu_snapshot_reader_is_safe_when_no_supported_gpu_metrics_exist() {
+        let snapshots = read_gpu_snapshots();
+        for gpu in snapshots {
+            assert!(gpu.busy_percent.map(|value| value <= 100).unwrap_or(true));
+            assert!(gpu.vram_used_bytes.zip(gpu.vram_total_bytes).map(|(used, total)| used <= total).unwrap_or(true));
+        }
+    }
+}

@@ -1750,11 +1750,9 @@ impl HyprDesk {
         .detach();
     }
 
-    fn change_bluetooth_device(&mut self, connected: bool, cx: &mut Context<Self>) {
-        let address = self.bluetooth_first_address.clone();
+    fn change_bluetooth_device(&mut self, address: String, connected: bool, cx: &mut Context<Self>) {
         if address.is_empty() {
-            self.bluetooth_status =
-                "No paired device address available; refresh BlueZ first".to_owned();
+            self.bluetooth_status = "Select a paired device after refreshing BlueZ".to_owned();
             cx.notify();
             return;
         }
@@ -1765,11 +1763,9 @@ impl HyprDesk {
         };
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx
-                .background_spawn(
-                    async move { set_bluetooth_device_connection(&address, connected) },
-                )
-                .await;
+            let result = cx.background_spawn(async move {
+                set_bluetooth_device_connection(&address, connected)
+            }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
@@ -1778,18 +1774,13 @@ impl HyprDesk {
                         } else {
                             snapshot.paired_devices.join("\n")
                         };
-                        view.bluetooth_status =
-                            "BlueZ device action completed; paired-device list read back"
-                                .to_owned();
+                        view.bluetooth_status = format!("BlueZ action completed for {address}; paired-device inventory refreshed");
                     }
-                    Err(error) => {
-                        view.bluetooth_status = format!("Bluetooth device action failed: {error}")
-                    }
+                    Err(error) => view.bluetooth_status = format!("Bluetooth device action failed: {error}"),
                 }
                 cx.notify();
             });
-        })
-        .detach();
+        }).detach();
     }
 
     fn change_bluetooth_power(&mut self, enabled: bool, cx: &mut Context<Self>) {
@@ -2379,16 +2370,23 @@ impl HyprDesk {
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Bluetooth · BlueZ"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_powered.clone()))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_devices.clone()))
+                .child(v_flex().gap_2().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
+                    let address = entry.split_whitespace().nth(1).unwrap_or("").to_owned();
+                    let display = entry.strip_prefix("Device ").unwrap_or(entry).to_owned();
+                    let connect_address = address.clone();
+                    let disconnect_address = address.clone();
+                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().background)
+                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(display))
+                        .child(Button::new(format!("bt-connect-{index}")).ghost().label("Connect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
+                        .child(Button::new(format!("bt-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
+                })))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Known/discovered:\n{}", self.bluetooth_known_devices.clone())))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.bluetooth_status.clone()))
                 .child(h_flex().gap_2()
                     .child(Button::new("bluetooth-enable").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))
                     .child(Button::new("bluetooth-disable").ghost().label("Power off").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(false, cx))))
-                    .child(Button::new("bluetooth-connect").ghost().label("Connect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(true, cx))))
                     .child(Button::new("bluetooth-scan-on").ghost().label("Start discovery").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(true, cx))))
                     .child(Button::new("bluetooth-scan-off").ghost().label("Stop discovery").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(false, cx))))
-                    .child(Button::new("bluetooth-disconnect").ghost().label("Disconnect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(false, cx))))
                     .child(Button::new("bluetooth-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx))))))
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Audio · PipeWire"))

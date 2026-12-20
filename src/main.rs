@@ -593,7 +593,11 @@ impl HyprDesk {
             timezone: "—".to_owned(),
             ntp_status: "—".to_owned(),
             dnd_status: "Not queried yet · Noctalia IPC optional".to_owned(),
-            dnd_enabled: "—".to_owned(),\n            keybind_config_path: "Not queried".to_owned(),\n            keybind_inventory: "Press refresh to read current Hyprland config".to_owned(),\n            keybind_status: "Read-only inventory; no config changes made".to_owned(),\n            keybind_validation: "Not validated yet".to_owned(),
+            dnd_enabled: "—".to_owned(),
+            keybind_config_path: "Not queried".to_owned(),
+            keybind_inventory: "Press refresh to read current Hyprland config".to_owned(),
+            keybind_status: "Read-only inventory; no config changes made".to_owned(),
+            keybind_validation: "Not validated yet".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1875,7 +1879,7 @@ impl HyprDesk {
                     .child(Button::new("audio-up").ghost().label("Volume +").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx))))
                     .child(Button::new("audio-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(true, cx))))
                     .child(Button::new("audio-unmute").ghost().label("Unmute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(false, cx))))
-                    .child(Button::new("audio-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx)))))
+                    .child(Button::new("audio-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx))))))
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Now Playing · MPRIS"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.media_metadata.clone()))

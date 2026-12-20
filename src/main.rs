@@ -8,9 +8,8 @@ use std::{
     time::Duration,
 };
 
-use gpui::gpui_base::Disableable;
 use gpui_kit::component::{
-    ActiveTheme as _, IconName, Theme, ThemeMode,
+    ActiveTheme as _, Disableable, IconName, Theme, ThemeMode,
     button::{Button, ButtonVariants as _},
     h_flex,
     scroll::ScrollableElement as _,
@@ -1142,10 +1141,10 @@ impl HyprDesk {
             )
             .child(
                 SidebarGroup::new("Modules").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Network, "Network", IconName::Wifi, cx),
-                    self.nav_item(Page::Bluetooth, "Bluetooth", IconName::Bluetooth, cx),
-                    self.nav_item(Page::Sound, "Sound", IconName::Volume2, cx),
-                    self.nav_item(Page::Display, "Display", IconName::Monitor, cx),
+                    self.nav_item(Page::Network, "Network", IconName::Globe, cx),
+                    self.nav_item(Page::Bluetooth, "Bluetooth", IconName::Bot, cx),
+                    self.nav_item(Page::Sound, "Sound", IconName::Settings, cx),
+                    self.nav_item(Page::Display, "Display", IconName::LayoutDashboard, cx),
                 ])),
             )
             .child(

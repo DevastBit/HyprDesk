@@ -76,6 +76,6 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
   - [x] CPU delta math and live procfs/process-bound tests.
   - [x] CPU usage delta calculation rejects zero/regressing samples rather than reporting fabricated percentages.
   - [x] Background 1-second polling and GPUI Activity Center cards for CPU load, RAM, swap, uptime, battery/UPS; top 8 resident processes sampled every 5 seconds (CI and live desktop validation pending).
-  - [ ] Add process table, GPU/VRAM and sensor providers with runtime capability detection.
+  - [x] Add AMD DRM sysfs GPU busy percentage, VRAM used/total and hwmon temperature telemetry with unsupported metrics explicitly absent; Activity Center displays the available snapshot.\n- [ ] Add interactive sortable process table, multi-vendor GPU providers, sensor labels (edge/hotspot/memory junction/fan) and target hardware validation.
   - [ ] Verify build, unit tests and runtime behavior on Arch + Hyprland.
 - [ ] Profiles, backups and restore UI.

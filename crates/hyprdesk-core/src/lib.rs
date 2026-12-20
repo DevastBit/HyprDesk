@@ -25,7 +25,7 @@ pub mod network;
 pub use network::{NetworkDevice, NetworkProviderError, SavedConnection, WifiNetwork, WifiSnapshot, activate_saved_connection, read_network_devices, read_saved_connections, read_wifi_snapshot, set_wifi_radio};
 
 pub mod bluetooth;
-pub use bluetooth::{BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot, set_bluetooth_power};
+pub use bluetooth::{BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection};
 
 pub mod audio;
 pub use audio::{AudioProviderError, AudioSnapshot, read_default_audio, set_default_audio_mute, set_default_audio_volume};

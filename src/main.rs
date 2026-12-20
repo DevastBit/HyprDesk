@@ -1297,16 +1297,20 @@ impl HyprDesk {
 
 
     fn refresh_audio(&mut self, cx: &mut Context<Self>) {
-        self.audio_status = "Querying PipeWire default sink…".to_owned();
+        self.audio_status = "Querying PipeWire default sink and device list…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move { (read_default_audio(), read_audio_devices()) }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(snapshot) => {
+                    (Ok(snapshot), devices) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
                         view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
-                        view.audio_devices = devices.map(|items| {\n                            view.audio_first_sink = items.iter().find(|item| !item.is_input).map(|item| item.id);\n                            if items.is_empty() { "No PipeWire devices listed".to_owned() } else { items.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\\\\n") }\n                        }).unwrap_or_else(|error| format!("Device inventory unavailable: {error}"));\n                        view.audio_status = "Read from wpctl · default output and device inventory".to_owned();
+                        view.audio_devices = devices.map(|items| {
+                            view.audio_first_sink = items.iter().find(|item| !item.is_input).map(|item| item.id);
+                            if items.is_empty() { "No PipeWire devices listed".to_owned() } else { items.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\\n") }
+                        }).unwrap_or_else(|error| format!("Device inventory unavailable: {error}"));
+                        view.audio_status = "Read from wpctl · default output and device inventory".to_owned();
                     }
                     (Err(error), _) => view.audio_status = error.to_string(),
                 }
@@ -1314,6 +1318,7 @@ impl HyprDesk {
             });
         }).detach();
     }
+
 
     fn select_first_audio_sink(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.audio_first_sink else { self.audio_status = "No output device ID available; refresh audio first".to_owned(); cx.notify(); return; };

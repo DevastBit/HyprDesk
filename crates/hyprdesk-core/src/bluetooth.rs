@@ -124,7 +124,14 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
 pub fn set_bluetooth_power(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let command = if enabled { "on" } else { "off" };
     let _ = bluetoothctl(&["power", command])?;
-    read_bluetooth_snapshot()
+    let snapshot = read_bluetooth_snapshot()?;
+    if snapshot.powered != Some(enabled) {
+        return Err(BluetoothProviderError::CommandFailed(format!(
+            "BlueZ power command returned but read-back is {:?}, expected {enabled}",
+            snapshot.powered
+        )));
+    }
+    Ok(snapshot)
 }
 
 fn validate_device_address(address: &str) -> Result<(), BluetoothProviderError> {

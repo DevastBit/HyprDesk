@@ -488,9 +488,11 @@ impl HyprDesk {
                     if process_sample_counter % 5 == 0 {
                         process_summary = match read_processes(20) {
                             Ok(processes) => processes.iter().map(|process| format!(
-                                "PID {} · {} · {}",
+                                "PID {} · {} · {} · UID {} · {}",
                                 process.pid, process.name,
-                                process.resident_kib.map(|value| format_kib(value)).unwrap_or_else(|| "RSS n/a".to_owned())
+                                process.resident_kib.map(|value| format_kib(value)).unwrap_or_else(|| "RSS n/a".to_owned()),
+                                process.uid.map(|value| value.to_string()).unwrap_or_else(|| "n/a".to_owned()),
+                                process.state.as_deref().unwrap_or("state n/a")
                             )).collect::<Vec<_>>().join("\n"),
                             Err(error) => format!("Process inventory unavailable: {error}"),
                         };

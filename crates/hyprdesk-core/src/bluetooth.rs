@@ -57,12 +57,11 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
             (key.trim() == name).then(|| value.trim().to_owned())
         })
     };
-    let powered = field("Powered")
-        .and_then(|value| match value.as_str() {
-            "yes" => Some(true),
-            "no" => Some(false),
-            _ => None,
-        });
+    let powered = field("Powered").and_then(|value| match value.as_str() {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ => None,
+    });
     let discovering = field("Discovering")
         .map(|value| match value.as_str() {
             "yes" => Some(true),
@@ -137,7 +136,6 @@ pub fn set_bluetooth_device_connection(
     read_bluetooth_snapshot()
 }
 
-
 /// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
 pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let action = if enabled { "on" } else { "off" };
@@ -165,4 +163,3 @@ mod device_address_tests {
         assert!(validate_device_address("AA:BB:CC:11:22:33; power off").is_err());
     }
 }
-

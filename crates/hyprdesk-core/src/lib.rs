@@ -14,8 +14,8 @@ mod config_tests;
 
 pub mod system;
 pub use system::{
-    BatterySnapshot, CpuSnapshot, HostReadError, HostSnapshot, MemorySnapshot, ProcessSnapshot,
-    read_batteries, read_cpu, read_host_snapshot, read_memory, read_processes, read_uptime,
+    BatterySnapshot, CpuSnapshot, GpuSnapshot, HostReadError, HostSnapshot, MemorySnapshot, ProcessSnapshot,
+    read_batteries, read_cpu, read_gpu_snapshots, read_host_snapshot, read_memory, read_processes, read_uptime,
 };
 
 pub mod providers;

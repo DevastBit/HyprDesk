@@ -72,6 +72,9 @@ struct LiveSnapshot {
     monitors: Option<usize>,
     workspaces: Option<usize>,
     windows: Option<usize>,
+    monitors_summary: String,
+    workspaces_summary: String,
+    windows_first_address: String,
     windows_summary: String,
 }
 
@@ -84,6 +87,9 @@ impl Default for LiveSnapshot {
             monitors: None,
             workspaces: None,
             windows: None,
+            monitors_summary: "No live monitor inventory".to_owned(),
+            workspaces_summary: "No live workspace inventory".to_owned(),
+            windows_first_address: String::new(),
             windows_summary: "No live client inventory".to_owned(),
         }
     }
@@ -255,6 +261,9 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         monitors,
         workspaces,
         windows,
+        monitors_summary,
+        workspaces_summary,
+        windows_first_address,
         windows_summary,
     }
 }
@@ -636,6 +645,10 @@ struct HyprDesk {
     ntp_status: String,
     dnd_status: String,
     dnd_enabled: String,
+    keybind_config_path: String,
+    keybind_inventory: String,
+    keybind_status: String,
+    keybind_validation: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,

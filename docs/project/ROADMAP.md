@@ -66,7 +66,7 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 ## Later phases
 
 - [ ] Theme Studio advanced palette editor.
-- [x] Keybinds page reads current config path, inventories simple hyprlang bind directives and displays live `hyprctl configerrors` diagnostics; explicitly read-only and incomplete for Lua.\n- [ ] Keybind Studio with Lua/hyprlang parser, conflict detection, preview and guarded apply/rollback.
+- [x] Keybinds page reads current config path, inventories simple hyprlang bind directives, flags repeated key chords as possible conflicts and displays live `hyprctl configerrors` diagnostics; explicitly read-only and incomplete for Lua.\n- [ ] Keybind Studio with Lua/hyprlang parser, conflict detection, preview and guarded apply/rollback.
 - [x] Window Studio shows live Hyprland client class/title/workspace/address inventory and can focus or close the first listed client by validated address.\n- [ ] Per-window action list, full window rules editor, preview and safe apply/rollback.
 - [x] Workspace Studio has live workspace/monitor counts, ID/name/monitor/window inventory and direct switching controls for workspaces 1–5.\n- [ ] Workspace creation, dynamic workspace actions, Layout Studio and HyprDesk Workspace Focus presets.
 - [ ] Animation Studio and Input Studio.

@@ -43,12 +43,40 @@ This file is the detailed, authoritative checklist for the requested macOS-inspi
 
 ## 3. Bluetooth\n\nImplemented: BlueZ adapter power/status and paired-device inventory, discovery on/off, connect/disconnect for first paired device. Remaining items include a proper device picker, connected-state tracking, forget/pair workflow, and runtime integration tests.
 
-- [ ] BT-001 Detect BlueZ adapter, power and connection state.
-- [x] BT-002 Real Bluetooth radio toggle and paired-device list via BlueZ; connected-state detail is still limited by current CLI parsing.
-- [x] BT-003 Paired-device connect/disconnect action for the first listed device using validated address and argv-safe BlueZ command. [ ] Per-device chooser, connected-state display, forget confirmation.
+- [x] BT-001 Detect BlueZ adapter and power; per-device connection state is read from `bluetoothctl info` and only explicit `Connected: yes` is shown as connected. Power changes are read back and verified.
+- [x] BT-002 Real Bluetooth radio toggle and paired-device list via BlueZ; connected state is shown per device from BlueZ info and is not inferred from pairing.
+- [x] BT-003 Each paired-device row has validated argv-safe connect/disconnect actions; connection state is read back after the operation. Forget is implemented per row with explicit second-click confirmation and verified inventory read-back.
 - [ ] BT-004 Pairing only through a supported secure agent/backend; otherwise open system settings.
 - [ ] BT-005 No adapter/service, permission, pairing and disconnected states.
-- [ ] BT-006 Provider parsing tests and target runtime test.
+- [ ] BT-006 Provider parsing tests and target runtime test. Unit coverage now includes MAC validation and strict connected-state parsing; target Arch/BlueZ runtime test remains required.
+
+
+### Bluetooth incremental acceptance ledger (implementation evidence)
+- [x] BT-LEDGER-01 Parse adapter power only from BlueZ's explicit yes/no property.
+- [x] BT-LEDGER-02 Parse discovery only from explicit BlueZ property; unknown remains unknown.
+- [x] BT-LEDGER-03 List all paired devices instead of selecting only the first.
+- [x] BT-LEDGER-04 List known/discovered devices separately from paired inventory.
+- [x] BT-LEDGER-05 Validate device address as six hexadecimal octets before any device command.
+- [x] BT-LEDGER-06 Reject shell metacharacter injection in address validation.
+- [x] BT-LEDGER-07 Pass device address as one argv item; no shell interpolation.
+- [x] BT-LEDGER-08 Read per-device connection state through BlueZ info output.
+- [x] BT-LEDGER-09 Treat missing/unknown Connected property as disconnected, not as a false positive connected state.
+- [x] BT-LEDGER-10 Add positive Connected: yes parser test.
+- [x] BT-LEDGER-11 Add negative Connected: no parser test.
+- [x] BT-LEDGER-12 Add missing/unexpected-property parser test.
+- [x] BT-LEDGER-13 Add case-sensitivity guard test for BlueZ property parsing.
+- [x] BT-LEDGER-14 Verify connect operation by reading back Connected state.
+- [x] BT-LEDGER-15 Verify disconnect operation by reading back Connected state.
+- [x] BT-LEDGER-16 Verify Bluetooth power toggle by reading back adapter power.
+- [x] BT-LEDGER-17 Show connection state in each paired-device row.
+- [x] BT-LEDGER-18 Disable Connect action while device is already connected.
+- [x] BT-LEDGER-19 Disable Disconnect action while device is not confirmed connected.
+- [x] BT-LEDGER-20 Require second-click confirmation before forgetting a paired device.
+- [x] BT-LEDGER-21 Verify paired-device inventory after Forget and report mismatch as failure.
+- [ ] BT-LEDGER-22 Test real BlueZ behavior on target Arch host (not available from remote code editing).
+- [ ] BT-LEDGER-23 CI green for this commit and target runtime behavior recorded.
+- [ ] BT-LEDGER-24 Pairing/PIN/passkey secure agent workflow; not implemented yet.
+- [ ] BT-LEDGER-25 Provider command timeout/cancellation and robust daemon disappearance handling; still open.
 
 ## 4. Sharing / AirDrop-inspired
 

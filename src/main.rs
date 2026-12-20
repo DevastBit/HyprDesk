@@ -8,6 +8,7 @@ use std::{
     time::Duration,
 };
 
+use gpui::gpui_base::Disableable;
 use gpui_kit::component::{
     ActiveTheme as _, IconName, Theme, ThemeMode,
     button::{Button, ButtonVariants as _},
@@ -20,7 +21,6 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use gpui::gpui_base::Disableable;
 use hyprdesk_core::{
     AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
@@ -1786,18 +1786,26 @@ impl HyprDesk {
         };
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_wifi_radio(enabled) }).await;
+            let result = cx
+                .background_spawn(async move { set_wifi_radio(enabled) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.wifi_radio = if snapshot.radio_enabled { "Enabled".to_owned() } else { "Disabled".to_owned() };
-                        view.wifi_status = "Wi-Fi radio command completed · state read back".to_owned();
+                        view.wifi_radio = if snapshot.radio_enabled {
+                            "Enabled".to_owned()
+                        } else {
+                            "Disabled".to_owned()
+                        };
+                        view.wifi_status =
+                            "Wi-Fi radio command completed · state read back".to_owned();
                     }
                     Err(error) => view.wifi_status = format!("Wi-Fi radio change failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn refresh_bluetooth(&mut self, cx: &mut Context<Self>) {

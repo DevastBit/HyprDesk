@@ -287,7 +287,10 @@ fn read_keybind_inventory() -> Result<(String, String, String), String> {
         Some(format!("{}: {}", index + 1, trimmed))
     }).collect::<Vec<_>>();
     let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\\n") };
-    let validation = validate_config(&config.path).map(|report| if report.is_empty() { \"Hyprland reports no config errors\".to_owned() } else { report }).unwrap_or_else(|error| format!(\"Config validation failed: {error}\"));\n    Ok((config.path.display().to_string(), result, validation))
+    let validation = validate_config(&config.path).map(|report| {
+        if report.is_empty() || report.eq_ignore_ascii_case("no errors") { "Hyprland reports no config errors".to_owned() } else { report }
+    }).unwrap_or_else(|error| format!("Config validation failed: {error}"));
+    Ok((config.path.display().to_string(), result, validation))
 }
 
 fn metric_card(
@@ -596,13 +599,18 @@ impl HyprDesk {
     }
 
     fn refresh_keybind_inventory(&mut self, cx: &mut Context<Self>) {
-        self.keybind_status = "Reading current Hyprland config…".to_owned();
+        self.keybind_status = "Reading current Hyprland config and diagnostics…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move { read_keybind_inventory() }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok((path, bindings)) => { view.keybind_config_path = path; view.keybind_inventory = bindings; view.keybind_status = "Config read complete · inventory is read-only".to_owned(); }
+                    Ok((path, bindings, validation)) => {
+                        view.keybind_config_path = path;
+                        view.keybind_inventory = bindings;
+                        view.keybind_validation = validation;
+                        view.keybind_status = "Config read complete · inventory is read-only".to_owned();
+                    }
                     Err(error) => view.keybind_status = format!("Config read failed: {error}"),
                 }
                 cx.notify();

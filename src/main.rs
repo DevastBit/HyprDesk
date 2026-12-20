@@ -2502,7 +2502,7 @@ impl HyprDesk {
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("Workspace {} · {}", window.workspace, window.address))))
                         .child(Button::new(format!("focus-client-{index}")).ghost().label("Focus").on_click(cx.listener(move |view, _, _, cx| view.focus_window_address(address_focus.clone(), cx))))
                         .child(Button::new(format!("close-client-{index}")).ghost().label("Close").on_click(cx.listener(move |view, _, _, cx| view.close_window_address(address_close.clone(), cx))))
-                }))
+                })))
                 .into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()

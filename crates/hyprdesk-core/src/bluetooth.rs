@@ -64,7 +64,12 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         "no" => Some(false),
         _ => None,
     }).flatten();
-    let devices = bluetoothctl(&["devices", "Paired"])?;\n    let all_devices = bluetoothctl(&["devices"])?;\n    let known_devices = all_devices.lines().filter_map(|line| {\n        let text = line.trim();\n        text.strip_prefix("Device ").map(|value| value.to_owned())\n    }).collect();
+    let devices = bluetoothctl(&["devices", "Paired"])?;
+    let all_devices = bluetoothctl(&["devices"])?;
+    let known_devices = all_devices.lines().filter_map(|line| {
+        let text = line.trim();
+        text.strip_prefix("Device ").map(|value| value.to_owned())
+    }).collect();
     let paired_devices = devices.lines().filter_map(|line| {
         let text = line.trim();
         text.strip_prefix("Device ").map(|value| value.to_owned())

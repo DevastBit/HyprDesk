@@ -163,3 +163,38 @@ mod device_address_tests {
         assert!(validate_device_address("AA:BB:CC:11:22:33; power off").is_err());
     }
 }
+
+/// Remove a paired/known device from BlueZ using its validated hardware address.
+/// The operation is confirmed by reading the adapter/device inventory again.
+pub fn forget_bluetooth_device(address: &str) -> Result<BluetoothSnapshot, BluetoothProviderError> {
+    validate_device_address(address)?;
+    let output = Command::new("bluetoothctl")
+        .args(["remove", address])
+        .output()
+        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(BluetoothProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    let snapshot = read_bluetooth_snapshot()?;
+    if snapshot.paired_devices.iter().any(|device| {
+        device.split_whitespace().next() == Some(address)
+    }) {
+        return Err(BluetoothProviderError::CommandFailed(
+            "BlueZ completed remove but the device remains paired".to_owned(),
+        ));
+    }
+    Ok(snapshot)
+}
+
+#[cfg(test)]
+mod forget_validation_tests {
+    use super::*;
+
+    #[test]
+    fn forget_rejects_invalid_address_before_provider_call() {
+        assert!(forget_bluetooth_device("not-an-address").is_err());
+        assert!(forget_bluetooth_device("AA:BB:CC:DD:EE:FF; remove *").is_err());
+    }
+}

@@ -166,7 +166,9 @@ pub fn set_bluetooth_device_connection(
         )));
     }
     read_bluetooth_snapshot()
-}\n\n/// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
+}
+
+/// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
 pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let action = if enabled { "on" } else { "off" };
     let output = Command::new("bluetoothctl")

@@ -67,8 +67,8 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 
 - [ ] Theme Studio advanced palette editor.
 - [ ] Keybind Studio with full parser, conflict detection and guarded apply.
-- [ ] Window Studio with real window rules and safe actions.
-- [ ] Workspace Studio, Layout Studio and HyprDesk Workspace Focus presets.
+- [x] Window Studio shows live Hyprland client class/title/workspace/address inventory and can focus the first listed client by validated address.\n- [ ] Per-window action list, full window rules editor, preview and safe apply/rollback.
+- [x] Workspace Studio has live workspace/monitor counts and direct switching controls for workspaces 1–5.\n- [ ] Workspace creation, dynamic workspace list, Layout Studio and HyprDesk Workspace Focus presets.
 - [ ] Animation Studio and Input Studio.
 - [ ] XDG App Launcher.
 - [ ] Activity Center and resource monitoring.

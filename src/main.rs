@@ -23,13 +23,14 @@ use gpui_kit::*;
 use hyprdesk_core::{
     AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
-    discover_provider_capabilities, focus_window, media_transport, read_audio_devices,
-    read_backlight_brightness, read_bluetooth_snapshot, read_default_audio, read_gpu_snapshots,
-    read_host_snapshot, read_media_snapshot, read_noctalia_dnd, read_noctalia_theme,
-    read_processes, read_saved_connections, read_time_snapshot, read_wifi_snapshot,
-    requires_state_refresh, set_backlight_brightness, set_bluetooth_device_connection,
-    set_bluetooth_discovery, set_bluetooth_power, forget_bluetooth_device, set_default_audio_device, set_default_audio_mute,
-    set_default_audio_volume, set_default_audio_source, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
+    discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
+    read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
+    read_gpu_snapshots, read_host_snapshot, read_media_snapshot, read_noctalia_dnd,
+    read_noctalia_theme, read_processes, read_saved_connections, read_time_snapshot,
+    read_wifi_snapshot, requires_state_refresh, set_backlight_brightness,
+    set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
+    set_default_audio_device, set_default_audio_mute, set_default_audio_source,
+    set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
     set_runtime_bool_option, set_wifi_radio, switch_workspace, validate_config,
 };
 
@@ -2119,22 +2120,34 @@ impl HyprDesk {
         self.audio_status = format!("Selecting PipeWire input {id}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_default_audio_source(id) }).await;
+            let result = cx
+                .background_spawn(async move { set_default_audio_source(id) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
                         view.audio_inventory = devices.clone();
-                        view.audio_devices = devices.iter().map(|item| format!(
-                            "{}{} · {}", if item.is_default { "Default: " } else { "" },
-                            item.name, if item.is_input { "Input" } else { "Output" }
-                        )).collect::<Vec<_>>().join("\\n");
-                        view.audio_status = "Input selected · PipeWire device inventory verified".to_owned();
+                        view.audio_devices = devices
+                            .iter()
+                            .map(|item| {
+                                format!(
+                                    "{}{} · {}",
+                                    if item.is_default { "Default: " } else { "" },
+                                    item.name,
+                                    if item.is_input { "Input" } else { "Output" }
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\\n");
+                        view.audio_status =
+                            "Input selected · PipeWire device inventory verified".to_owned();
                     }
                     Err(error) => view.audio_status = format!("Input selection failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {

@@ -51,7 +51,10 @@ pub fn parse_default_audio_output(output: &str) -> Result<AudioSnapshot, AudioPr
         .find_map(|field| field.parse::<f32>().ok())
         .filter(|value| value.is_finite() && (0.0..=10.0).contains(value))
         .ok_or_else(|| AudioProviderError::InvalidOutput(output.trim().to_owned()))?;
-    Ok(AudioSnapshot { volume, muted: output.split_whitespace().any(|field| field == "MUTED") })
+    Ok(AudioSnapshot {
+        volume,
+        muted: output.split_whitespace().any(|field| field == "MUTED"),
+    })
 }
 
 /// Read the real default PipeWire sink volume and mute state.
@@ -171,10 +174,13 @@ pub fn set_default_audio_source(id: u32) -> Result<Vec<AudioDevice>, AudioProvid
         ));
     }
     let devices = read_audio_devices()?;
-    if !devices.iter().any(|device| device.id == id && device.is_input) {
-        return Err(AudioProviderError::InvalidOutput(
-            format!("device {id} is not present in the current input-source inventory"),
-        ));
+    if !devices
+        .iter()
+        .any(|device| device.id == id && device.is_input)
+    {
+        return Err(AudioProviderError::InvalidOutput(format!(
+            "device {id} is not present in the current input-source inventory"
+        )));
     }
     let value = id.to_string();
     let _ = wpctl(&["set-default", value.as_str()])?;
@@ -189,10 +195,13 @@ pub fn set_default_audio_device(id: u32) -> Result<Vec<AudioDevice>, AudioProvid
         ));
     }
     let devices = read_audio_devices()?;
-    if !devices.iter().any(|device| device.id == id && !device.is_input) {
-        return Err(AudioProviderError::InvalidOutput(
-            format!("device {id} is not present in the current output-sink inventory"),
-        ));
+    if !devices
+        .iter()
+        .any(|device| device.id == id && !device.is_input)
+    {
+        return Err(AudioProviderError::InvalidOutput(format!(
+            "device {id} is not present in the current output-sink inventory"
+        )));
     }
     let value = id.to_string();
     let _ = wpctl(&["set-default", value.as_str()])?;
@@ -228,26 +237,43 @@ mod output_parser_tests {
 
     #[test]
     fn parses_explicit_muted_marker() {
-        assert!(parse_default_audio_output("Volume: 0.50 [MUTED]").unwrap().muted);
+        assert!(
+            parse_default_audio_output("Volume: 0.50 [MUTED]")
+                .unwrap()
+                .muted
+        );
         assert!(!parse_default_audio_output("Volume: 0.50").unwrap().muted);
     }
 
     #[test]
     fn rejects_missing_volume_value() {
-        assert!(matches!(parse_default_audio_output("Volume: unknown"), Err(AudioProviderError::InvalidOutput(_))));
-        assert!(matches!(parse_default_audio_output(""), Err(AudioProviderError::InvalidOutput(_))));
+        assert!(matches!(
+            parse_default_audio_output("Volume: unknown"),
+            Err(AudioProviderError::InvalidOutput(_))
+        ));
+        assert!(matches!(
+            parse_default_audio_output(""),
+            Err(AudioProviderError::InvalidOutput(_))
+        ));
     }
 
     #[test]
     fn rejects_non_finite_and_out_of_range_readback() {
         for output in ["Volume: NaN", "Volume: inf", "Volume: -0.1", "Volume: 11.0"] {
-            assert!(parse_default_audio_output(output).is_err(), "accepted {output}");
+            assert!(
+                parse_default_audio_output(output).is_err(),
+                "accepted {output}"
+            );
         }
     }
 
     #[test]
     fn parser_does_not_treat_unrelated_words_as_muted() {
-        assert!(!parse_default_audio_output("Volume: 0.8 NOT_MUTED").unwrap().muted);
+        assert!(
+            !parse_default_audio_output("Volume: 0.8 NOT_MUTED")
+                .unwrap()
+                .muted
+        );
     }
 }
 
@@ -257,21 +283,26 @@ mod inventory_validation_tests {
 
     #[test]
     fn output_inventory_parser_keeps_sources_separate() {
-        let devices = parse_audio_devices("Audio\\n ├─ Sinks:\\n │  * 20. Speakers\\n ├─ Sources:\\n │  * 21. Microphone\\n");
+        let devices = parse_audio_devices(
+            "Audio\\n ├─ Sinks:\\n │  * 20. Speakers\\n ├─ Sources:\\n │  * 21. Microphone\\n",
+        );
         assert!(devices.iter().any(|d| d.id == 20 && !d.is_input));
         assert!(devices.iter().any(|d| d.id == 21 && d.is_input));
     }
 
     #[test]
     fn ignores_malformed_and_empty_device_rows() {
-        let devices = parse_audio_devices("Audio\\n ├─ Sinks:\\n │  * x. Broken\\n │  23. \\n │  24. Valid device\\n");
+        let devices = parse_audio_devices(
+            "Audio\\n ├─ Sinks:\\n │  * x. Broken\\n │  23. \\n │  24. Valid device\\n",
+        );
         assert_eq!(devices.len(), 1);
         assert_eq!(devices[0].id, 24);
     }
 
     #[test]
     fn marks_default_only_when_provider_row_has_star() {
-        let devices = parse_audio_devices("Audio\\n ├─ Sinks:\\n │  * 1. Default\\n │    2. Other\\n");
+        let devices =
+            parse_audio_devices("Audio\\n ├─ Sinks:\\n │  * 1. Default\\n │    2. Other\\n");
         assert!(devices[0].is_default);
         assert!(!devices[1].is_default);
     }

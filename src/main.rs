@@ -834,6 +834,8 @@ impl HyprDesk {
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
             wifi_radio: "—".to_owned(),
             wifi_networks: "—".to_owned(),
+            wifi_saved_profiles: "Saved profile inventory not queried".to_owned(),
+            wifi_first_profile: String::new(),
             bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),
             bluetooth_powered: "—".to_owned(),
             bluetooth_devices: "—".to_owned(),

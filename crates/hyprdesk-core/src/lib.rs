@@ -28,7 +28,7 @@ pub mod bluetooth;
 pub use bluetooth::{BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery};
 
 pub mod audio;
-pub use audio::{AudioProviderError, AudioSnapshot, read_default_audio, set_default_audio_mute, set_default_audio_volume};
+pub use audio::{AudioProviderError, AudioSnapshot, AudioDevice, read_default_audio, read_audio_devices, parse_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume};
 
 pub mod media;
 pub use media::{MediaProviderError, MediaSnapshot, media_transport, read_media_snapshot};

@@ -48,6 +48,18 @@ fn bluetoothctl(args: &[&str]) -> Result<String, BluetoothProviderError> {
         .map_err(|error| BluetoothProviderError::InvalidOutput(error.to_string()))
 }
 
+
+/// Parse BlueZ's explicit Connected property. Unknown/missing output is not
+/// treated as connected, preventing the UI from showing an unverified state.
+fn parse_connected_state(output: &str) -> bool {
+    output.lines().any(|line| {
+        let Some((key, value)) = line.trim().split_once(':') else {
+            return false;
+        };
+        key.trim() == "Connected" && value.trim() == "yes"
+    })
+}
+
 /// Read BlueZ's actual default adapter and paired device list.
 pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let adapter = bluetoothctl(&["show"])?;
@@ -78,11 +90,24 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
             text.strip_prefix("Device ").map(|value| value.to_owned())
         })
         .collect();
-    let paired_devices = devices
+    let paired_devices: Vec<String> = devices
         .lines()
         .filter_map(|line| {
             let text = line.trim();
-            text.strip_prefix("Device ").map(|value| value.to_owned())
+            text.strip_prefix("Device ").map(str::to_owned)
+        })
+        .map(|device| {
+            let address = device.split_whitespace().next().unwrap_or_default();
+            let connected = bluetoothctl(&["info", address])
+                .ok()
+                .as_deref()
+                .map(parse_connected_state)
+                .unwrap_or(false);
+            if connected {
+                format!("{device} · Connected")
+            } else {
+                format!("{device} · Paired, not connected")
+            }
         })
         .collect();
     Ok(BluetoothSnapshot {
@@ -133,10 +158,15 @@ pub fn set_bluetooth_device_connection(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
         ));
     }
+    let info = bluetoothctl(&["info", address])?;
+    let actual_connected = parse_connected_state(&info);
+    if actual_connected != connected {
+        return Err(BluetoothProviderError::CommandFailed(format!(
+            "BlueZ action returned but read-back says device connected={actual_connected}, expected {connected}"
+        )));
+    }
     read_bluetooth_snapshot()
-}
-
-/// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
+}\n\n/// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
 pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let action = if enabled { "on" } else { "off" };
     let output = Command::new("bluetoothctl")
@@ -198,5 +228,24 @@ mod forget_validation_tests {
     fn forget_rejects_invalid_address_before_provider_call() {
         assert!(forget_bluetooth_device("not-an-address").is_err());
         assert!(forget_bluetooth_device("AA:BB:CC:DD:EE:FF; remove *").is_err());
+    }
+}
+
+#[cfg(test)]
+mod connected_state_tests {
+    use super::*;
+
+    #[test]
+    fn connected_state_requires_explicit_yes() {
+        assert!(parse_connected_state("Device AA:BB:CC:DD:EE:FF\n\\tConnected: yes\n"));
+        assert!(!parse_connected_state("Device AA:BB:CC:DD:EE:FF\n\\tConnected: no\n"));
+        assert!(!parse_connected_state("Device AA:BB:CC:DD:EE:FF\n\\tPaired: yes\n"));
+        assert!(!parse_connected_state("unexpected bluetoothctl output"));
+    }
+
+    #[test]
+    fn connected_state_is_case_sensitive_to_blue_z_property() {
+        assert!(!parse_connected_state("connected: yes"));
+        assert!(!parse_connected_state("Connected: YES"));
     }
 }

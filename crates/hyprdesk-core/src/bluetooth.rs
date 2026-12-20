@@ -48,7 +48,6 @@ fn bluetoothctl(args: &[&str]) -> Result<String, BluetoothProviderError> {
         .map_err(|error| BluetoothProviderError::InvalidOutput(error.to_string()))
 }
 
-
 /// Parse BlueZ's explicit Connected property. Unknown/missing output is not
 /// treated as connected, preventing the UI from showing an unverified state.
 fn parse_connected_state(output: &str) -> bool {
@@ -246,9 +245,15 @@ mod connected_state_tests {
 
     #[test]
     fn connected_state_requires_explicit_yes() {
-        assert!(parse_connected_state("Device AA:BB:CC:DD:EE:FF\n\\tConnected: yes\n"));
-        assert!(!parse_connected_state("Device AA:BB:CC:DD:EE:FF\n\\tConnected: no\n"));
-        assert!(!parse_connected_state("Device AA:BB:CC:DD:EE:FF\n\\tPaired: yes\n"));
+        assert!(parse_connected_state(
+            "Device AA:BB:CC:DD:EE:FF\n\\tConnected: yes\n"
+        ));
+        assert!(!parse_connected_state(
+            "Device AA:BB:CC:DD:EE:FF\n\\tConnected: no\n"
+        ));
+        assert!(!parse_connected_state(
+            "Device AA:BB:CC:DD:EE:FF\n\\tPaired: yes\n"
+        ));
         assert!(!parse_connected_state("unexpected bluetoothctl output"));
     }
 

@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -374,7 +374,7 @@ struct HyprDesk {
     wifi_saved_profiles: String,
     bluetooth_status: String,
     bluetooth_powered: String,
-    bluetooth_devices: String,
+    bluetooth_devices: String,\n    bluetooth_first_address: String,
     audio_status: String,
     audio_volume: String,
     audio_muted: String,
@@ -502,7 +502,7 @@ impl HyprDesk {
             wifi_networks: "—".to_owned(),
             bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),
             bluetooth_powered: "—".to_owned(),
-            bluetooth_devices: "—".to_owned(),
+            bluetooth_devices: "—".to_owned(),\n            bluetooth_first_address: String::new(),
             audio_status: "Not queried yet · wpctl provider required".to_owned(),
             audio_volume: "—".to_owned(),
             audio_muted: "—".to_owned(),
@@ -1150,14 +1150,38 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
-                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
+                        view.bluetooth_first_address = snapshot.paired_devices.first().and_then(|entry| entry.split_whitespace().next()).unwrap_or("").to_owned();\n                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
                         view.bluetooth_status = format!("BlueZ · adapter: {}", snapshot.adapter_name.unwrap_or_else(|| "unknown".to_owned()));
                     }
                     Err(error) => {
                         view.bluetooth_powered = "Unavailable".to_owned();
-                        view.bluetooth_devices = "No device data".to_owned();
+                        view.bluetooth_devices = "No device data".to_owned();\n                        view.bluetooth_first_address.clear();
                         view.bluetooth_status = error.to_string();
                     }
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn change_bluetooth_device(&mut self, connected: bool, cx: &mut Context<Self>) {
+        let address = self.bluetooth_first_address.clone();
+        if address.is_empty() {
+            self.bluetooth_status = "No paired device address available; refresh BlueZ first".to_owned();
+            cx.notify();
+            return;
+        }
+        self.bluetooth_status = if connected { format!("Connecting to {address}…") } else { format!("Disconnecting {address}…") };
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_bluetooth_device_connection(&address, connected) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\\n") };
+                        view.bluetooth_status = "BlueZ device action completed; paired-device list read back".to_owned();
+                    }
+                    Err(error) => view.bluetooth_status = format!("Bluetooth device action failed: {error}"),
                 }
                 cx.notify();
             });
@@ -1591,7 +1615,7 @@ impl HyprDesk {
                 .child(h_flex().gap_2()
                     .child(Button::new("bluetooth-enable").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))
                     .child(Button::new("bluetooth-disable").ghost().label("Power off").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(false, cx))))
-                    .child(Button::new("bluetooth-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx)))))
+                    .child(Button::new("bluetooth-connect").ghost().label("Connect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(true, cx))))\n                    .child(Button::new("bluetooth-disconnect").ghost().label("Disconnect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(false, cx))))\n                    .child(Button::new("bluetooth-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx)))))
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Audio · PipeWire"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Volume: {} · {}", self.audio_volume, self.audio_muted)))

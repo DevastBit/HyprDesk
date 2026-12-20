@@ -121,3 +121,17 @@ mod device_address_tests {
         assert!(validate_device_address("AA:BB:CC:11:22:33; power off").is_err());
     }
 }
+
+
+/// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
+pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
+    let action = if enabled { "on" } else { "off" };
+    let output = Command::new("bluetoothctl")
+        .args(["scan", action])
+        .output()
+        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(BluetoothProviderError::CommandFailed(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+    }
+    read_bluetooth_snapshot()
+}

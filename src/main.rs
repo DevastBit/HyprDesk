@@ -549,6 +549,7 @@ struct SystemSnapshot {
     uptime: String,
     battery: String,
     processes: String,
+    process_inventory: Vec<hyprdesk_core::ProcessSnapshot>,
     gpu: String,
     status: String,
 }
@@ -565,6 +566,7 @@ impl Default for SystemSnapshot {
             uptime: "—".to_owned(),
             battery: "No battery detected".to_owned(),
             processes: "Waiting for process sample…".to_owned(),
+            process_inventory: Vec::new(),
             gpu: "GPU telemetry not sampled".to_owned(),
             status: "Collecting Linux telemetry…".to_owned(),
         }
@@ -579,6 +581,7 @@ fn system_snapshot_from_host(
     host: &HostSnapshot,
     previous_cpu: Option<&hyprdesk_core::CpuSnapshot>,
     processes: String,
+    process_inventory: Vec<hyprdesk_core::ProcessSnapshot>,
 ) -> SystemSnapshot {
     let memory_percent = if host.memory.total_kib == 0 {
         "—".to_owned()
@@ -633,6 +636,7 @@ fn system_snapshot_from_host(
         uptime,
         battery,
         processes,
+        process_inventory,
         gpu: "Sampling GPU telemetry…".to_owned(),
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
@@ -678,6 +682,7 @@ struct HyprDesk {
     keybind_inventory: String,
     keybind_status: String,
     keybind_validation: String,
+    process_sort_name: bool,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -700,12 +705,15 @@ impl HyprDesk {
             cx.background_spawn(async move {
                 let mut previous_cpu = None;
                 let mut process_summary = "Sampling processes…".to_owned();
+                let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;
                 loop {
                     process_sample_counter = process_sample_counter.wrapping_add(1);
                     if process_sample_counter % 5 == 0 {
-                        process_summary = match read_processes(20) {
-                            Ok(processes) => processes
+                        match read_processes(20) {
+                            Ok(processes) => {
+                                process_inventory = processes;
+                                process_summary = process_inventory
                                 .iter()
                                 .map(|process| {
                                     format!(
@@ -724,9 +732,13 @@ impl HyprDesk {
                                     )
                                 })
                                 .collect::<Vec<_>>()
-                                .join("\n"),
-                            Err(error) => format!("Process inventory unavailable: {error}"),
-                        };
+                                .join("\n");
+                            }
+                            Err(error) => {
+                                process_inventory.clear();
+                                process_summary = format!("Process inventory unavailable: {error}");
+                            }
+                        }
                     }
                     match read_host_snapshot() {
                         Ok(host) => {
@@ -734,6 +746,7 @@ impl HyprDesk {
                                 &host,
                                 previous_cpu.as_ref(),
                                 process_summary.clone(),
+                                process_inventory.clone(),
                             );
                             let mut snapshot = snapshot;
                             let gpu_data = read_gpu_snapshots();
@@ -895,6 +908,7 @@ impl HyprDesk {
             keybind_inventory: "Press refresh to read current Hyprland config".to_owned(),
             keybind_status: "Read-only inventory; no config changes made".to_owned(),
             keybind_validation: "Not validated yet".to_owned(),
+            process_sort_name: false,
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -2430,21 +2444,45 @@ impl HyprDesk {
             .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))
     }
 
+    fn render_activity(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut processes = self.system_snapshot.process_inventory.clone();
+        if self.process_sort_name {
+            processes.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()).then(left.pid.cmp(&right.pid)));
+        } else {
+            processes.sort_by(|left, right| right.resident_kib.cmp(&left.resident_kib).then(left.pid.cmp(&right.pid)));
+        }
+        v_flex().size_full().gap_5().p_6()
+            .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Activity Center"))
+            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.system_snapshot.status.clone()))
+            .child(h_flex().gap_3().child(metric_card("CPU LOAD", self.system_snapshot.cpu_percent.clone(), "Measured from procfs counter deltas", cx)).child(metric_card("RAM", self.system_snapshot.memory_percent.clone(), "Used / total", cx)))
+            .child(h_flex().gap_3().child(metric_card("MEMORY USED", self.system_snapshot.memory_used.clone(), "MemTotal minus MemAvailable", cx)).child(metric_card("MEMORY TOTAL", self.system_snapshot.memory_total.clone(), "Physical memory", cx)))
+            .child(h_flex().gap_3().child(metric_card("SWAP USED", self.system_snapshot.swap_used.clone(), "Used / total", cx)).child(metric_card("SWAP TOTAL", self.system_snapshot.swap_total.clone(), "Swap capacity", cx)))
+            .child(info_panel("System uptime", &self.system_snapshot.uptime, cx))
+            .child(info_panel("Battery / UPS", &self.system_snapshot.battery, cx))
+            .child(v_flex().gap_2().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                .child(h_flex().items_center().justify_between()
+                    .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Process table · up to 20 processes"))
+                    .child(Button::new("process-sort").ghost().label(if self.process_sort_name { "Sort by memory" } else { "Sort by name" }).on_click(cx.listener(|view, _, _, cx| { view.process_sort_name = !view.process_sort_name; cx.notify(); }))))
+                .child(h_flex().items_center().gap_3()
+                    .child(div().w(px(70.)).text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("PID"))
+                    .child(div().flex_1().text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("Process"))
+                    .child(div().w(px(100.)).text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("RSS"))
+                    .child(div().w(px(60.)).text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("State")))
+                )
+                .children(processes.iter().map(|process| h_flex().items_center().gap_3().p_2().rounded(px(8.))
+                    .child(div().w(px(70.)).text_sm().text_color(cx.theme().muted_foreground).child(process.pid.to_string()))
+                    .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(process.name.clone()))
+                    .child(div().w(px(100.)).text_sm().text_color(cx.theme().muted_foreground).child(process.resident_kib.map(format_kib).unwrap_or_else(|| "RSS n/a".to_owned())))
+                    .child(div().w(px(60.)).text_sm().text_color(cx.theme().muted_foreground).child(process.state.clone().unwrap_or_else(|| "—".to_owned())))))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.processes.clone())))
+            .child(info_panel("GPU / VRAM / temperature", &self.system_snapshot.gpu, cx))
+    }
+
     fn render_content(&self, cx: &mut Context<Self>) -> impl IntoElement {
         match self.page {
             Page::Home => self.render_home(cx).into_any_element(),
             Page::ControlCenter => self.render_control_center(cx).into_any_element(),
-            Page::Activity => v_flex().size_full().gap_5().p_6()
-                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Activity Center"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.system_snapshot.status.clone()))
-                .child(h_flex().gap_3().child(metric_card("CPU LOAD", self.system_snapshot.cpu_percent.clone(), "Measured from procfs counter deltas", cx)).child(metric_card("RAM", self.system_snapshot.memory_percent.clone(), "Used / total", cx)))
-                .child(h_flex().gap_3().child(metric_card("MEMORY USED", self.system_snapshot.memory_used.clone(), "MemTotal minus MemAvailable", cx)).child(metric_card("MEMORY TOTAL", self.system_snapshot.memory_total.clone(), "Physical memory", cx)))
-                .child(h_flex().gap_3().child(metric_card("SWAP USED", self.system_snapshot.swap_used.clone(), "Used / total", cx)).child(metric_card("SWAP TOTAL", self.system_snapshot.swap_total.clone(), "Swap capacity", cx)))
-                .child(info_panel("System uptime", &self.system_snapshot.uptime, cx))
-                .child(info_panel("Battery / UPS", &self.system_snapshot.battery, cx))
-                .child(info_panel("Top 20 resident-memory processes", &self.system_snapshot.processes, cx))
-                .child(info_panel("GPU / VRAM / temperature", &self.system_snapshot.gpu, cx))
-                .into_any_element(),
+            Page::Activity => self.render_activity(cx).into_any_element(),
 
             Page::Appearance => self.render_appearance(cx).into_any_element(),
             Page::Windows => v_flex()

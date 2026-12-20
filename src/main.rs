@@ -1078,7 +1078,7 @@ impl HyprDesk {
             let result = cx.background_spawn(async move { (read_wifi_snapshot(), read_saved_connections()) }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(snapshot) => {
+                    (Ok(snapshot), profiles) => {
                         view.wifi_radio = if snapshot.radio_enabled { "Enabled".to_owned() } else { "Disabled".to_owned() };
                         view.wifi_networks = if snapshot.networks.is_empty() {
                             "No visible networks (or radio disabled)".to_owned()
@@ -1089,13 +1089,19 @@ impl HyprDesk {
                                 network.ssid,
                                 network.signal_percent.map(|value| format!("{value}%")).unwrap_or_else(|| "signal n/a".to_owned()),
                                 if network.security.is_empty() { "Open/unknown security" } else { &network.security }
-                            )).collect::<Vec<_>>().join("\n")
+                            )).collect::<Vec<_>>().join("\\n")
                         };
-                        view.wifi_status = "Read from live NetworkManager query".to_owned();
+                        view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
+                            "No saved NetworkManager profiles".to_owned()
+                        } else {
+                            items.iter().map(|item| format!("{} · {}", item.name, item.kind)).collect::<Vec<_>>().join("\\n")
+                        }).unwrap_or_else(|error| format!("Saved profiles unavailable: {error}"));
+                        view.wifi_status = "Live NetworkManager scan and saved-profile inventory".to_owned();
                     }
-                    Err(error) => {
+                    (Err(error), _) => {
                         view.wifi_radio = "Unavailable".to_owned();
                         view.wifi_networks = "No network data".to_owned();
+                        view.wifi_saved_profiles = "Saved profile list unavailable".to_owned();
                         view.wifi_status = error.to_string();
                     }
                 }
@@ -1570,7 +1576,7 @@ impl HyprDesk {
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Wi-Fi · NetworkManager"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Radio: {}", self.wifi_radio)))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))\n                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Saved profiles:\\n{}", self.wifi_saved_profiles.clone())))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))\n                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Saved profiles:\n{}", self.wifi_saved_profiles.clone())))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.wifi_status.clone()))
                 .child(h_flex().gap_2()
                     .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))

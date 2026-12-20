@@ -84,3 +84,40 @@ pub fn set_bluetooth_power(enabled: bool) -> Result<BluetoothSnapshot, Bluetooth
     let _ = bluetoothctl(&["power", command])?;
     read_bluetooth_snapshot()
 }
+
+
+fn validate_device_address(address: &str) -> Result<(), BluetoothProviderError> {
+    let parts: Vec<_> = address.split(':').collect();
+    if parts.len() != 6 || parts.iter().any(|part| part.len() != 2 || !part.chars().all(|ch| ch.is_ascii_hexdigit())) {
+        return Err(BluetoothProviderError::InvalidOutput("Bluetooth device address must be six hexadecimal octets".to_owned()));
+    }
+    Ok(())
+}
+
+/// Connect or disconnect a known Bluetooth device using its validated hardware address.
+/// The address is passed as one argument, never interpolated into a shell command.
+pub fn set_bluetooth_device_connection(address: &str, connected: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
+    validate_device_address(address)?;
+    let action = if connected { "connect" } else { "disconnect" };
+    let output = Command::new("bluetoothctl")
+        .args([action, address])
+        .output()
+        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(BluetoothProviderError::CommandFailed(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+    }
+    read_bluetooth_snapshot()
+}
+
+#[cfg(test)]
+mod device_address_tests {
+    use super::*;
+
+    #[test]
+    fn bluetooth_addresses_require_six_hex_octets() {
+        assert!(validate_device_address("AA:BB:CC:11:22:33").is_ok());
+        assert!(validate_device_address("AA:BB:CC:11:22:3Z").is_err());
+        assert!(validate_device_address("AA:BB:CC:11:22").is_err());
+        assert!(validate_device_address("AA:BB:CC:11:22:33; power off").is_err());
+    }
+}

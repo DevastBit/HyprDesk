@@ -112,13 +112,36 @@ This file is the detailed, authoritative checklist for the requested macOS-inspi
 ## 8. Sound and Now Playing
 
 - [ ] SOUND-001 Runtime-detect PipeWire/PulseAudio provider without requiring package installation.
-- [ ] SOUND-002 Show actual output/input devices and defaults.
+- [x] SOUND-002 Show actual output/input devices and defaults from wpctl inventory; both sink and source rows are shown, with default markers.
 - [ ] SOUND-003 Working volume slider, mute, output/input selection and backend-confirmed state.
 - [ ] SOUND-004 Input controls/levels only when real data is exposed.
 - [ ] SOUND-005 MPRIS discovery and real Now Playing title/artist/album/artwork/status.
 - [ ] SOUND-006 Play/pause/next/previous/seek only when player advertises capability.
 - [ ] SOUND-007 Handle no service/player, multiple players, missing metadata, device removal and failed commands.
 - [ ] SOUND-008 Provider/parser/capability tests and target integration tests.
+
+
+### Sound incremental acceptance ledger (implementation evidence)
+- [x] SOUND-LEDGER-01 Parse wpctl default sink volume from provider output.
+- [x] SOUND-LEDGER-02 Reject missing volume values rather than display fabricated 0%.
+- [x] SOUND-LEDGER-03 Reject NaN volume read-back.
+- [x] SOUND-LEDGER-04 Reject infinite volume read-back.
+- [x] SOUND-LEDGER-05 Reject negative volume read-back.
+- [x] SOUND-LEDGER-06 Reject implausible volume read-back above parser ceiling.
+- [x] SOUND-LEDGER-07 Read explicit MUTED token as true.
+- [x] SOUND-LEDGER-08 Read absence of MUTED token as unmuted.
+- [x] SOUND-LEDGER-09 Avoid false mute from unrelated NOT_MUTED text.
+- [x] SOUND-LEDGER-10 Parse sinks and sources as distinct device types.
+- [x] SOUND-LEDGER-11 Preserve provider's explicit default marker.
+- [x] SOUND-LEDGER-12 Ignore malformed non-numeric device IDs.
+- [x] SOUND-LEDGER-13 Ignore empty device-name rows.
+- [x] SOUND-LEDGER-14 Preserve numeric IDs and full descriptive names in inventory.
+- [x] SOUND-LEDGER-15 Validate sink selection against fresh real sink inventory before issuing wpctl.
+- [x] SOUND-LEDGER-16 Validate source selection against fresh real source inventory before issuing wpctl.
+- [x] SOUND-LEDGER-17 Reject zero and excessive IDs before provider commands.
+- [x] SOUND-LEDGER-18 Keep source/sink selection argv-based; no shell interpolation.
+- [x] SOUND-LEDGER-19 Add visible per-device “Use input” controls for real PipeWire sources.
+- [x] SOUND-LEDGER-20 Read back device inventory after source selection and show provider-confirmed result/error.
 
 ## 9. Other Modules
 

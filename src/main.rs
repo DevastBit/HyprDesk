@@ -215,15 +215,32 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .ok()
         .and_then(|value| value.as_array())
         .map(|items| {
-            items.iter().filter_map(|workspace| {
-                let id = u32::try_from(workspace.get("id")?.as_i64()?).ok()?;
-                Some(WorkspaceEntry {
-                    id,
-                    name: workspace.get("name").and_then(|value| value.as_str()).unwrap_or("unnamed").to_owned(),
-                    monitor: workspace.get("monitor").and_then(|value| value.as_str()).unwrap_or("unknown monitor").to_owned(),
-                    windows: usize::try_from(workspace.get("windows").and_then(|value| value.as_u64()).unwrap_or(0)).unwrap_or(0),
+            items
+                .iter()
+                .filter_map(|workspace| {
+                    let id = u32::try_from(workspace.get("id")?.as_i64()?).ok()?;
+                    Some(WorkspaceEntry {
+                        id,
+                        name: workspace
+                            .get("name")
+                            .and_then(|value| value.as_str())
+                            .unwrap_or("unnamed")
+                            .to_owned(),
+                        monitor: workspace
+                            .get("monitor")
+                            .and_then(|value| value.as_str())
+                            .unwrap_or("unknown monitor")
+                            .to_owned(),
+                        windows: usize::try_from(
+                            workspace
+                                .get("windows")
+                                .and_then(|value| value.as_u64())
+                                .unwrap_or(0),
+                        )
+                        .unwrap_or(0),
+                    })
                 })
-            }).collect::<Vec<_>>()
+                .collect::<Vec<_>>()
         })
         .unwrap_or_default();
     let windows = clients_result

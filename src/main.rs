@@ -81,6 +81,14 @@ struct WindowEntry {
 }
 
 #[derive(Clone)]
+struct WorkspaceEntry {
+    id: u32,
+    name: String,
+    monitor: String,
+    windows: usize,
+}
+
+#[derive(Clone)]
 struct LiveSnapshot {
     connected: bool,
     status: String,
@@ -90,6 +98,7 @@ struct LiveSnapshot {
     windows: Option<usize>,
     monitors_summary: String,
     workspaces_summary: String,
+    workspaces_inventory: Vec<WorkspaceEntry>,
     windows_first_address: String,
     windows_summary: String,
     windows_inventory: Vec<WindowEntry>,
@@ -106,6 +115,7 @@ impl Default for LiveSnapshot {
             windows: None,
             monitors_summary: "No live monitor inventory".to_owned(),
             workspaces_summary: "No live workspace inventory".to_owned(),
+            workspaces_inventory: Vec::new(),
             windows_first_address: String::new(),
             windows_summary: "No live client inventory".to_owned(),
             windows_inventory: Vec::new(),
@@ -200,6 +210,22 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
                 .join("\n")
         })
         .unwrap_or_else(|| "Hyprland workspace inventory unavailable".to_owned());
+    let workspaces_inventory = workspaces_result
+        .as_ref()
+        .ok()
+        .and_then(|value| value.as_array())
+        .map(|items| {
+            items.iter().filter_map(|workspace| {
+                let id = u32::try_from(workspace.get("id")?.as_i64()?).ok()?;
+                Some(WorkspaceEntry {
+                    id,
+                    name: workspace.get("name").and_then(|value| value.as_str()).unwrap_or("unnamed").to_owned(),
+                    monitor: workspace.get("monitor").and_then(|value| value.as_str()).unwrap_or("unknown monitor").to_owned(),
+                    windows: usize::try_from(workspace.get("windows").and_then(|value| value.as_u64()).unwrap_or(0)).unwrap_or(0),
+                })
+            }).collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
     let windows = clients_result
         .as_ref()
         .ok()
@@ -316,6 +342,7 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         windows,
         monitors_summary,
         workspaces_summary,
+        workspaces_inventory,
         windows_first_address,
         windows_summary,
         windows_inventory,
@@ -2856,12 +2883,14 @@ impl HyprDesk {
                 .child(h_flex().gap_3()
                     .child(metric_card("WORKSPACES", self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Read from Hyprland IPC", cx))
                     .child(metric_card("MONITORS", self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Detected display outputs", cx)))
-                .child(h_flex().gap_2()
-                    .child(Button::new("workspace-1").ghost().label("Workspace 1").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(1, cx))))
-                    .child(Button::new("workspace-2").ghost().label("Workspace 2").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(2, cx))))
-                    .child(Button::new("workspace-3").ghost().label("Workspace 3").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(3, cx))))
-                    .child(Button::new("workspace-4").ghost().label("Workspace 4").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(4, cx))))
-                    .child(Button::new("workspace-5").ghost().label("Workspace 5").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(5, cx)))))
+                .child(v_flex().gap__2().children(self.snapshot.workspaces_inventory.iter().enumerate().map(|(index, workspace)| {
+                    let workspace_id = workspace.id;
+                    h_flex().items_center().justify_between().gap_3().p_3().rounded(px(10.)).bg(cx.theme().popover)
+                        .child(v_flex().flex_1().gap_1()
+                            .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(format!("Workspace {} · {}", workspace.id, workspace.name)))
+                            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("{} · {} window(s)", workspace.monitor, workspace.windows))))
+                        .child(Button::new(format!("switch-workspace-{index}")).ghost().label("Switch").on_click(cx.listener(move |view, _, _, cx| view.switch_to_workspace(workspace_id, cx))))
+                })))
                 .child(info_panel("Live workspace inventory", &self.snapshot.workspaces_summary, cx))
                 .child(info_panel("Live monitor inventory", &self.snapshot.monitors_summary, cx))
                 .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),

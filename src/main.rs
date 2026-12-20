@@ -1166,7 +1166,7 @@ impl HyprDesk {
                                 if network.security.is_empty() { "Open/unknown security" } else { &network.security }
                             )).collect::<Vec<_>>().join("\n")
                         };
-                        view.wifi_first_profile = profiles.as_ref().ok().and_then(|items| items.first()).map(|item| item.name.clone()).unwrap_or_default();
+                        view.wifi_first_profile = profiles.as_ref().ok().and_then(|items| items.iter().find(|item| item.kind.contains("wireless") || item.kind.contains("wifi"))).map(|item| item.name.clone()).unwrap_or_default();
                         view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
                             "No saved NetworkManager profiles".to_owned()
                         } else {

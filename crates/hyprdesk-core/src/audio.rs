@@ -163,6 +163,24 @@ pub fn read_audio_devices() -> Result<Vec<AudioDevice>, AudioProviderError> {
     Ok(parse_audio_devices(&output))
 }
 
+/// Select a listed capture source and read back the inventory.
+pub fn set_default_audio_source(id: u32) -> Result<Vec<AudioDevice>, AudioProviderError> {
+    if id == 0 || id > 1_000_000 {
+        return Err(AudioProviderError::InvalidOutput(
+            "audio source ID is outside the allowed range".to_owned(),
+        ));
+    }
+    let devices = read_audio_devices()?;
+    if !devices.iter().any(|device| device.id == id && device.is_input) {
+        return Err(AudioProviderError::InvalidOutput(
+            format!("device {id} is not present in the current input-source inventory"),
+        ));
+    }
+    let value = id.to_string();
+    let _ = wpctl(&["set-default", value.as_str()])?;
+    read_audio_devices()
+}
+
 /// Select a listed output sink by numeric wpctl object ID and read back the inventory.
 pub fn set_default_audio_device(id: u32) -> Result<Vec<AudioDevice>, AudioProviderError> {
     if id == 0 || id > 1_000_000 {

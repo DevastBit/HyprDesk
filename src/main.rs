@@ -21,7 +21,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 use hyprdesk_core::{
-    ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, SavedConnection, activate_saved_connection,
+    AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, SavedConnection, activate_saved_connection,
     close_window, deactivate_saved_connection, discover_provider_capabilities, focus_window,
     media_transport, read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot,
     read_default_audio, read_gpu_snapshots, read_host_snapshot, read_media_snapshot,
@@ -672,6 +672,7 @@ struct HyprDesk {
     audio_muted: String,
     audio_devices: String,
     audio_first_sink: Option<u32>,
+    audio_inventory: Vec<AudioDevice>,
     media_status: String,
     media_metadata: String,
     media_player: String,
@@ -897,6 +898,7 @@ impl HyprDesk {
             audio_muted: "—".to_owned(),
             audio_devices: "Device inventory not queried".to_owned(),
             audio_first_sink: None,
+            audio_inventory: Vec::new(),
             media_status: "Not queried yet · MPRIS provider required".to_owned(),
             media_metadata: "No player data".to_owned(),
             media_player: "—".to_owned(),
@@ -1863,6 +1865,7 @@ impl HyprDesk {
                             if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_devices = devices
                             .map(|items| {
+                                view.audio_inventory = items.clone();
                                 view.audio_first_sink =
                                     items.iter().find(|item| !item.is_input).map(|item| item.id);
                                 if items.is_empty() {
@@ -1902,34 +1905,26 @@ impl HyprDesk {
             cx.notify();
             return;
         };
+        self.select_audio_sink(id, cx);
+    }
+
+    fn select_audio_sink(&mut self, id: u32, cx: &mut Context<Self>) {
         self.audio_status = format!("Selecting PipeWire output {id}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx
-                .background_spawn(async move { set_default_audio_device(id) })
-                .await;
+            let result = cx.background_spawn(async move { set_default_audio_device(id) }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.audio_devices = devices
-                            .iter()
-                            .map(|item| {
-                                format!(
-                                    "{}{} · {}",
-                                    if item.is_default { "Default: " } else { "" },
-                                    item.name,
-                                    if item.is_input { "Input" } else { "Output" }
-                                )
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n")
+                        view.audio_inventory = devices.clone();
+                        view.audio_devices = devices.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\n");
+                        view.audio_status = "Output selected · PipeWire device inventory verified".to_owned();
                     }
                     Err(error) => view.audio_status = format!("Output selection failed: {error}"),
                 }
                 cx.notify();
             });
-        })
-        .detach();
+        }).detach();
     }
 
     fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {

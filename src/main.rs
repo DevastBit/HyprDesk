@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -1669,6 +1669,7 @@ impl HyprDesk {
                 .p_6()
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Settings"))
                 .child(info_panel("Application runtime", "HyprDesk uses GPUI Kit and its native GPU-rendered window runtime.", cx))
+                .child(info_panel("Detected Linux providers", &provider_diagnostics(), cx))
                 .child(info_panel("Hyprland session", "Session state is refreshed in a background task. Missing sessions and failed values are shown as unavailable.", cx))
                 .child(info_panel("Runtime Hyprland options", "These allowlisted toggles apply immediately to the running session only. They do not rewrite your Hyprland configuration.", cx))
                 .child(h_flex().gap_2()
@@ -1832,6 +1833,24 @@ impl Render for HyprDesk {
                 ),
             )
     }
+}
+
+
+fn provider_diagnostics() -> String {
+    let providers = discover_provider_capabilities();
+    let status = |available: bool| if available { "Detected" } else { "Not found" };
+    [
+        format!("NetworkManager CLI (nmcli): {}", status(providers.network_manager_cli)),
+        format!("BlueZ CLI (bluetoothctl): {}", status(providers.bluez_cli)),
+        format!("PipeWire CLI (wpctl): {}", status(providers.pipewire_cli)),
+        format!("PulseAudio CLI (pactl): {}", status(providers.pulse_audio_cli)),
+        format!("MPRIS control (playerctl): {}", status(providers.mpris_player_cli)),
+        format!("UPower CLI: {}", status(providers.upower_cli)),
+        format!("systemd CLI (systemctl): {}", status(providers.systemd_cli)),
+        format!("Brightness control (brightnessctl): {}", status(providers.brightness_cli)),
+        format!("System D-Bus socket: {}", status(providers.system_bus_socket)),
+        format!("User D-Bus session: {}", status(providers.user_bus_socket)),
+    ].join("\\n")
 }
 
 fn main() {

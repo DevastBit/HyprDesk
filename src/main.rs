@@ -1928,7 +1928,8 @@ impl HyprDesk {
                 .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
                 .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx))
                 .child(info_panel("Live window inventory", &self.snapshot.windows_summary, cx))
-                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))\n                .child(Button::new("close-first-window").ghost().label("Close first listed window").on_click(cx.listener(|view, _, _, cx| view.close_first_window(cx))))
+                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))
+                .child(Button::new("close-first-window").ghost().label("Close first listed window").on_click(cx.listener(|view, _, _, cx| view.close_first_window(cx))))
                 .into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
@@ -1937,7 +1938,8 @@ impl HyprDesk {
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Keybinds"))
                 .child(info_panel("Current Hyprland config", &self.keybind_config_path, cx))
                 .child(info_panel("Read-only bind inventory", &self.keybind_inventory, cx))
-                .child(info_panel("Status", &self.keybind_status, cx))\n                .child(info_panel("Hyprland config diagnostics", &self.keybind_validation, cx))
+                .child(info_panel("Status", &self.keybind_status, cx))
+                .child(info_panel("Hyprland config diagnostics", &self.keybind_validation, cx))
                 .child(Button::new("refresh-keybind-inventory").ghost().label("Refresh config bindings").on_click(cx.listener(|view, _, _, cx| view.refresh_keybind_inventory(cx))))
                 .child(info_panel("Editor / conflict detection", "Lua keybind parsing, conflict detection, preview and guarded apply/rollback are not yet implemented. This inventory only reads simple hyprlang bind directives.", cx)).into_any_element(),
             Page::Workspaces => v_flex()

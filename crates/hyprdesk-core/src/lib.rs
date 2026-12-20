@@ -28,8 +28,8 @@ pub use providers::{ProviderCapabilities, discover_provider_capabilities};
 pub mod network;
 pub use network::{
     NetworkDevice, NetworkProviderError, SavedConnection, WifiNetwork, WifiSnapshot,
-    activate_saved_connection, read_network_devices, read_saved_connections, read_wifi_snapshot,
-    set_wifi_radio,
+    activate_saved_connection, deactivate_saved_connection, read_network_devices,
+    read_saved_connections, read_wifi_snapshot, set_wifi_radio,
 };
 
 pub mod bluetooth;

@@ -37,12 +37,12 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 
 - [ ] GPUI-only Control Center overview and module catalog, grouped like macOS Ventura Figure C.
 - [ ] Wi-Fi tile and dedicated network settings panel inspired by UTokyo macOS Wi-Fi Step 1, with real NetworkManager state/actions and secure system fallback.
-- [ ] Bluetooth state, devices and safe actions through real BlueZ backend.
+- [x] Bluetooth adapter state/power, paired-device connect/disconnect, and discovery start/stop through BlueZ with address validation.\n- [ ] Device picker, pairing workflow, and stronger command/read-back verification across BlueZ versions.
 - [x] Initial real Wi-Fi radio/scan/device status and radio enable/disable through NetworkManager, with Control Center refresh and read-back.
 - [x] Real BlueZ adapter power/status/paired-device query and power controls in Control Center.\n- [x] Core API for validated BlueZ paired-device connect/disconnect, with hardware-address validation and argv-safe command execution; Control Center per-device actions remain to be wired.
 - [x] PipeWire default sink volume/mute query and controls in Control Center.
 - [x] MPRIS Now Playing metadata/status and play-pause/next/previous controls in Control Center.
-- [ ] Saved Wi-Fi profile selection/activation UI, credential-safe network editor, and complete Ethernet/VPN/Proxy/DNS controls.
+- [x] Saved NetworkManager profile inventory and first-profile activation action; activation uses NetworkManager's configured secret agent and reports provider errors.\n- [ ] Credential-safe network editor, profile chooser, and complete Ethernet/VPN/Proxy/DNS controls.
 - [ ] Focus/DND, Display, advanced Sound device routing, Battery policy and VPN integrations through detected Linux providers.
 - [ ] Honest support map for AirDrop, Stage Manager, Screen Mirroring, True Tone, Siri, Time Machine and other Apple-only functions; Linux equivalents must be clearly named and backed by real capabilities.
 - [ ] Other Modules: Accessibility Shortcuts, Hearing, Fast User Switching and Keyboard Brightness, with device/service capability detection.

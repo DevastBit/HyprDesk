@@ -1861,7 +1861,7 @@ impl HyprDesk {
                     .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))
                     .child(Button::new("wifi-disable").ghost().label("Disable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))))
                     .child(Button::new("wifi-connect-saved").ghost().label("Activate first saved Wi-Fi profile").on_click(cx.listener(|view, _, _, cx| view.activate_first_saved_network(cx))))
-                    .child(Button::new("wifi-disconnect-saved").ghost().label("Disconnect first saved Wi-Fi profile").on_click(cx.listener(|view, _, _, cx| view.deactivate_first_saved_network(cx)))))
+                    .child(Button::new("wifi-disconnect-saved").ghost().label("Disconnect first saved Wi-Fi profile").on_click(cx.listener(|view, _, _, cx| view.deactivate_first_saved_network(cx))))
                     .child(Button::new("refresh-wifi").ghost().label("Refresh state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx))))))
             .child(info_panel("Provider-first behavior", "The UI only shows real provider results. NetworkManager scan/status is currently read-only; connect/disconnect and credential-safe mutation are still being implemented.", cx))
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)

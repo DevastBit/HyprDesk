@@ -292,12 +292,12 @@ fn read_keybind_inventory() -> Result<(String, String, String), String> {
         if duplicate { conflicts.push(format!("line {} repeats chord {}", index + 1, chord)); }
         Some(format!("{}: {}{}", index + 1, trimmed, if duplicate { "  [POSSIBLE CONFLICT]" } else { "" }))
     }).collect::<Vec<_>>();
-    let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\\n") };
-    let conflict_report = if conflicts.is_empty() { "No duplicate chords detected in parsed hyprlang binds".to_owned() } else { conflicts.join("\\n") };
+    let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\n") };
+    let conflict_report = if conflicts.is_empty() { "No duplicate chords detected in parsed hyprlang binds".to_owned() } else { conflicts.join("\n") };
     let validation = validate_config(&config.path).map(|report| {
         let diagnostics = if report.is_empty() || report.eq_ignore_ascii_case("no errors") { "Hyprland reports no config errors".to_owned() } else { report };
-        format!("{}\\n{}", diagnostics, conflict_report)
-    }).unwrap_or_else(|error| format!("Config validation failed: {error}\\n{}", conflict_report));
+        format!("{}\n{}", diagnostics, conflict_report)
+    }).unwrap_or_else(|error| format!("Config validation failed: {error}\n{}", conflict_report));
     Ok((config.path.display().to_string(), result, validation))
 }
 

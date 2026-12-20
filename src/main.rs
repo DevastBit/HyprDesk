@@ -286,7 +286,7 @@ fn read_keybind_inventory() -> Result<(String, String, String), String> {
         if !matches!(directive, "bind" | "bindl" | "bindr" | "bindm" | "bindd" | "bindn" | "binde" | "bindc") { return None; }
         Some(format!("{}: {}", index + 1, trimmed))
     }).collect::<Vec<_>>();
-    let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\\n") };
+    let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\n") };
     let validation = validate_config(&config.path).map(|report| {
         if report.is_empty() || report.eq_ignore_ascii_case("no errors") { "Hyprland reports no config errors".to_owned() } else { report }
     }).unwrap_or_else(|error| format!("Config validation failed: {error}"));

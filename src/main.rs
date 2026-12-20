@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -371,6 +371,7 @@ struct HyprDesk {
     wifi_status: String,
     wifi_radio: String,
     wifi_networks: String,
+    wifi_saved_profiles: String,
     bluetooth_status: String,
     bluetooth_powered: String,
     bluetooth_devices: String,
@@ -1074,7 +1075,7 @@ impl HyprDesk {
         self.wifi_status = "Querying NetworkManager…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_wifi_snapshot() }).await;
+            let result = cx.background_spawn(async move { (read_wifi_snapshot(), read_saved_connections()) }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
@@ -1569,7 +1570,7 @@ impl HyprDesk {
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Wi-Fi · NetworkManager"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Radio: {}", self.wifi_radio)))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))\n                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Saved profiles:\\n{}", self.wifi_saved_profiles.clone())))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.wifi_status.clone()))
                 .child(h_flex().gap_2()
                     .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))

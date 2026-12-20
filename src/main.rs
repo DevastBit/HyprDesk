@@ -475,7 +475,7 @@ impl HyprDesk {
                 loop {
                     process_sample_counter = process_sample_counter.wrapping_add(1);
                     if process_sample_counter % 5 == 0 {
-                        process_summary = match read_processes(8) {
+                        process_summary = match read_processes(20) {
                             Ok(processes) => processes.iter().map(|process| format!(
                                 "PID {} · {} · {}",
                                 process.pid, process.name,
@@ -1915,7 +1915,7 @@ impl HyprDesk {
                 .child(h_flex().gap_3().child(metric_card("SWAP USED", self.system_snapshot.swap_used.clone(), "Used / total", cx)).child(metric_card("SWAP TOTAL", self.system_snapshot.swap_total.clone(), "Swap capacity", cx)))
                 .child(info_panel("System uptime", &self.system_snapshot.uptime, cx))
                 .child(info_panel("Battery / UPS", &self.system_snapshot.battery, cx))
-                .child(info_panel("Top resident-memory processes", &self.system_snapshot.processes, cx))
+                .child(info_panel("Top 20 resident-memory processes", &self.system_snapshot.processes, cx))
                 .child(info_panel("GPU / VRAM / temperature", &self.system_snapshot.gpu, cx))
                 .into_any_element(),
 

@@ -21,7 +21,9 @@ impl std::fmt::Display for TimeProviderError {
         match self {
             Self::ProviderMissing => write!(f, "timedatectl is unavailable"),
             Self::CommandFailed(message) => write!(f, "Time service action failed: {message}"),
-            Self::InvalidOutput(message) => write!(f, "timedatectl returned unexpected data: {message}"),
+            Self::InvalidOutput(message) => {
+                write!(f, "timedatectl returned unexpected data: {message}")
+            }
         }
     }
 }
@@ -45,14 +47,26 @@ fn timedatectl(args: &[&str]) -> Result<String, TimeProviderError> {
 }
 
 pub fn read_time_snapshot() -> Result<TimeSnapshot, TimeProviderError> {
-    let output = timedatectl(&["show", "--property=Timezone", "--property=NTP", "--property=NTPSynchronized"])?;
-    let field = |key: &str| output.lines().find_map(|line| line.strip_prefix(&format!("{key}=")).map(str::to_owned));
-    let timezone = field("Timezone").ok_or_else(|| TimeProviderError::InvalidOutput(output.clone()))?;
-    let parse_bool = |value: Option<String>| value.and_then(|value| match value.as_str() {
-        "yes" | "true" => Some(true),
-        "no" | "false" => Some(false),
-        _ => None,
-    });
+    let output = timedatectl(&[
+        "show",
+        "--property=Timezone",
+        "--property=NTP",
+        "--property=NTPSynchronized",
+    ])?;
+    let field = |key: &str| {
+        output
+            .lines()
+            .find_map(|line| line.strip_prefix(&format!("{key}=")).map(str::to_owned))
+    };
+    let timezone =
+        field("Timezone").ok_or_else(|| TimeProviderError::InvalidOutput(output.clone()))?;
+    let parse_bool = |value: Option<String>| {
+        value.and_then(|value| match value.as_str() {
+            "yes" | "true" => Some(true),
+            "no" | "false" => Some(false),
+            _ => None,
+        })
+    };
     Ok(TimeSnapshot {
         timezone,
         ntp_enabled: parse_bool(field("NTP")),

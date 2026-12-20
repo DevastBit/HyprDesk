@@ -22,7 +22,9 @@ impl std::fmt::Display for NoctaliaProviderError {
         match self {
             Self::ProviderMissing => write!(f, "Noctalia CLI is unavailable"),
             Self::CommandFailed(message) => write!(f, "Noctalia theme IPC failed: {message}"),
-            Self::InvalidOutput(message) => write!(f, "Noctalia returned unexpected theme data: {message}"),
+            Self::InvalidOutput(message) => {
+                write!(f, "Noctalia returned unexpected theme data: {message}")
+            }
         }
     }
 }
@@ -59,12 +61,13 @@ pub fn read_noctalia_theme() -> Result<NoctaliaThemeSnapshot, NoctaliaProviderEr
 /// Set Noctalia's global mode by explicit user request, then verify read-back.
 pub fn set_noctalia_theme_mode(mode: &str) -> Result<NoctaliaThemeSnapshot, NoctaliaProviderError> {
     if !matches!(mode, "dark" | "light" | "auto") {
-        return Err(NoctaliaProviderError::InvalidOutput("mode must be dark, light or auto".to_owned()));
+        return Err(NoctaliaProviderError::InvalidOutput(
+            "mode must be dark, light or auto".to_owned(),
+        ));
     }
     let _ = noctalia(&["msg", "theme-mode-set", mode])?;
     read_noctalia_theme()
 }
-
 
 /// Read Noctalia's notification Do Not Disturb state.
 pub fn read_noctalia_dnd() -> Result<bool, NoctaliaProviderError> {

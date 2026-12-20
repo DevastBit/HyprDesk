@@ -120,7 +120,6 @@ mod tests {
     }
 }
 
-
 /// Apply a narrowly allowlisted runtime boolean setting and query it back.
 /// These changes affect the running Hyprland session only, not config files.
 pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json::Value, IpcError> {
@@ -131,7 +130,9 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
         "misc:vfr",
     ];
     if !ALLOWED.contains(&option) {
-        return Err(IpcError::Command(format!("unsupported runtime option: {option}")));
+        return Err(IpcError::Command(format!(
+            "unsupported runtime option: {option}"
+        )));
     }
     let ipc = HyprlandIpc::discover()?;
     let value = if enabled { "true" } else { "false" };
@@ -139,17 +140,20 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
         .args(["keyword", option, value])
         .output()?;
     if !output.status.success() {
-        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+        return Err(IpcError::Command(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     ipc.hyprctl_json(&format!("getoption {option}"))
 }
-
 
 /// Switch to a numbered workspace in the active Hyprland session.
 /// Only conventional positive workspace IDs are accepted; no dispatcher text is exposed.
 pub fn switch_workspace(workspace: u32) -> Result<(), IpcError> {
     if !(1..=99).contains(&workspace) {
-        return Err(IpcError::Command("workspace number must be between 1 and 99".to_owned()));
+        return Err(IpcError::Command(
+            "workspace number must be between 1 and 99".to_owned(),
+        ));
     }
     let ipc = HyprlandIpc::discover()?;
     let value = workspace.to_string();
@@ -157,7 +161,9 @@ pub fn switch_workspace(workspace: u32) -> Result<(), IpcError> {
         .args(["dispatch", "workspace", value.as_str()])
         .output()?;
     if !output.status.success() {
-        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+        return Err(IpcError::Command(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     Ok(())
 }
@@ -173,12 +179,16 @@ mod workspace_dispatch_tests {
     }
 }
 
-
 /// Focus a compositor client using its Hyprland hexadecimal address.
 pub fn focus_window(address: &str) -> Result<(), IpcError> {
     let normalized = address.strip_prefix("0x").unwrap_or(address);
-    if normalized.is_empty() || normalized.len() > 16 || !normalized.chars().all(|ch| ch.is_ascii_hexdigit()) {
-        return Err(IpcError::Command("window address must be a hexadecimal client address".to_owned()));
+    if normalized.is_empty()
+        || normalized.len() > 16
+        || !normalized.chars().all(|ch| ch.is_ascii_hexdigit())
+    {
+        return Err(IpcError::Command(
+            "window address must be a hexadecimal client address".to_owned(),
+        ));
     }
     let ipc = HyprlandIpc::discover()?;
     let selector = format!("address:0x{normalized}");
@@ -186,7 +196,9 @@ pub fn focus_window(address: &str) -> Result<(), IpcError> {
         .args(["dispatch", "focuswindow", selector.as_str()])
         .output()?;
     if !output.status.success() {
-        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+        return Err(IpcError::Command(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     Ok(())
 }
@@ -202,12 +214,16 @@ mod window_address_tests {
     }
 }
 
-
 /// Close a compositor client by its validated hexadecimal address.
 pub fn close_window(address: &str) -> Result<(), IpcError> {
     let normalized = address.strip_prefix("0x").unwrap_or(address);
-    if normalized.is_empty() || normalized.len() > 16 || !normalized.chars().all(|ch| ch.is_ascii_hexdigit()) {
-        return Err(IpcError::Command("window address must be a hexadecimal client address".to_owned()));
+    if normalized.is_empty()
+        || normalized.len() > 16
+        || !normalized.chars().all(|ch| ch.is_ascii_hexdigit())
+    {
+        return Err(IpcError::Command(
+            "window address must be a hexadecimal client address".to_owned(),
+        ));
     }
     let ipc = HyprlandIpc::discover()?;
     let selector = format!("address:0x{normalized}");
@@ -215,11 +231,12 @@ pub fn close_window(address: &str) -> Result<(), IpcError> {
         .args(["dispatch", "closewindow", selector.as_str()])
         .output()?;
     if !output.status.success() {
-        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+        return Err(IpcError::Command(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     Ok(())
 }
-
 
 #[cfg(test)]
 mod close_window_validation_tests {

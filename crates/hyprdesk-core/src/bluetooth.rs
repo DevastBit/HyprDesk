@@ -51,30 +51,42 @@ fn bluetoothctl(args: &[&str]) -> Result<String, BluetoothProviderError> {
 /// Read BlueZ's actual default adapter and paired device list.
 pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let adapter = bluetoothctl(&["show"])?;
-    let field = |name: &str| adapter.lines().find_map(|line| {
-        let (key, value) = line.trim().split_once(':')?;
-        (key.trim() == name).then(|| value.trim().to_owned())
-    });
-    let powered = field("Powered").map(|value| match value.as_str() {
-        "yes" => Some(true),
-        "no" => Some(false),
-        _ => None,
-    }).flatten();
-    let discovering = field("Discovering").map(|value| match value.as_str() {
-        "yes" => Some(true),
-        "no" => Some(false),
-        _ => None,
-    }).flatten();
+    let field = |name: &str| {
+        adapter.lines().find_map(|line| {
+            let (key, value) = line.trim().split_once(':')?;
+            (key.trim() == name).then(|| value.trim().to_owned())
+        })
+    };
+    let powered = field("Powered")
+        .map(|value| match value.as_str() {
+            "yes" => Some(true),
+            "no" => Some(false),
+            _ => None,
+        })
+        .flatten();
+    let discovering = field("Discovering")
+        .map(|value| match value.as_str() {
+            "yes" => Some(true),
+            "no" => Some(false),
+            _ => None,
+        })
+        .flatten();
     let devices = bluetoothctl(&["devices", "Paired"])?;
     let all_devices = bluetoothctl(&["devices"])?;
-    let known_devices: Vec<String> = all_devices.lines().filter_map(|line| {
-        let text = line.trim();
-        text.strip_prefix("Device ").map(|value| value.to_owned())
-    }).collect();
-    let paired_devices = devices.lines().filter_map(|line| {
-        let text = line.trim();
-        text.strip_prefix("Device ").map(|value| value.to_owned())
-    }).collect();
+    let known_devices: Vec<String> = all_devices
+        .lines()
+        .filter_map(|line| {
+            let text = line.trim();
+            text.strip_prefix("Device ").map(|value| value.to_owned())
+        })
+        .collect();
+    let paired_devices = devices
+        .lines()
+        .filter_map(|line| {
+            let text = line.trim();
+            text.strip_prefix("Device ").map(|value| value.to_owned())
+        })
+        .collect();
     Ok(BluetoothSnapshot {
         adapter_name: field("Alias"),
         address: field("Controller"),
@@ -92,18 +104,26 @@ pub fn set_bluetooth_power(enabled: bool) -> Result<BluetoothSnapshot, Bluetooth
     read_bluetooth_snapshot()
 }
 
-
 fn validate_device_address(address: &str) -> Result<(), BluetoothProviderError> {
     let parts: Vec<_> = address.split(':').collect();
-    if parts.len() != 6 || parts.iter().any(|part| part.len() != 2 || !part.chars().all(|ch| ch.is_ascii_hexdigit())) {
-        return Err(BluetoothProviderError::InvalidOutput("Bluetooth device address must be six hexadecimal octets".to_owned()));
+    if parts.len() != 6
+        || parts
+            .iter()
+            .any(|part| part.len() != 2 || !part.chars().all(|ch| ch.is_ascii_hexdigit()))
+    {
+        return Err(BluetoothProviderError::InvalidOutput(
+            "Bluetooth device address must be six hexadecimal octets".to_owned(),
+        ));
     }
     Ok(())
 }
 
 /// Connect or disconnect a known Bluetooth device using its validated hardware address.
 /// The address is passed as one argument, never interpolated into a shell command.
-pub fn set_bluetooth_device_connection(address: &str, connected: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
+pub fn set_bluetooth_device_connection(
+    address: &str,
+    connected: bool,
+) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     validate_device_address(address)?;
     let action = if connected { "connect" } else { "disconnect" };
     let output = Command::new("bluetoothctl")
@@ -111,7 +131,9 @@ pub fn set_bluetooth_device_connection(address: &str, connected: bool) -> Result
         .output()
         .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
-        return Err(BluetoothProviderError::CommandFailed(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+        return Err(BluetoothProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     read_bluetooth_snapshot()
 }
@@ -129,7 +151,6 @@ mod device_address_tests {
     }
 }
 
-
 /// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
 pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let action = if enabled { "on" } else { "off" };
@@ -138,7 +159,9 @@ pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, Bluet
         .output()
         .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
-        return Err(BluetoothProviderError::CommandFailed(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+        return Err(BluetoothProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     read_bluetooth_snapshot()
 }

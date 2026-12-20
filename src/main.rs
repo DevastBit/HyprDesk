@@ -20,7 +20,18 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, ConfigFile, validate_config, read_host_snapshot, read_gpu_snapshots, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window, close_window};
+use hyprdesk_core::{
+    ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, activate_saved_connection,
+    close_window, deactivate_saved_connection, discover_provider_capabilities, focus_window,
+    media_transport, read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot,
+    read_default_audio, read_gpu_snapshots, read_host_snapshot, read_media_snapshot,
+    read_noctalia_dnd, read_noctalia_theme, read_processes, read_saved_connections,
+    read_time_snapshot, read_wifi_snapshot, requires_state_refresh, set_backlight_brightness,
+    set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
+    set_default_audio_device, set_default_audio_mute, set_default_audio_volume, set_noctalia_dnd,
+    set_noctalia_theme_mode, set_ntp_enabled, set_runtime_bool_option, set_wifi_radio,
+    switch_workspace, validate_config,
+};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -88,46 +99,130 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
-    let monitors_summary = monitors_result.as_ref().ok().and_then(|value| value.as_array()).map(|items| {
-        if items.is_empty() { return "No monitor outputs reported".to_owned(); }
-        items.iter().map(|monitor| {
-            let name = monitor.get("name").and_then(|value| value.as_str()).unwrap_or("unknown output");
-            let width = monitor.get("width").and_then(|value| value.as_i64()).unwrap_or(0);
-            let height = monitor.get("height").and_then(|value| value.as_i64()).unwrap_or(0);
-            let refresh = monitor.get("refreshRate").and_then(|value| value.as_f64()).map(|value| format!("{value:.2} Hz")).unwrap_or_else(|| "refresh n/a".to_owned());
-            let scale = monitor.get("scale").and_then(|value| value.as_f64()).map(|value| format!("{value:.2}x")).unwrap_or_else(|| "scale n/a".to_owned());
-            format!("{name} · {width}×{height} · {refresh} · {scale}")
-        }).collect::<Vec<_>>().join("\n")
-    }).unwrap_or_else(|| "Hyprland monitor inventory unavailable".to_owned());
+    let monitors_summary = monitors_result
+        .as_ref()
+        .ok()
+        .and_then(|value| value.as_array())
+        .map(|items| {
+            if items.is_empty() {
+                return "No monitor outputs reported".to_owned();
+            }
+            items
+                .iter()
+                .map(|monitor| {
+                    let name = monitor
+                        .get("name")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("unknown output");
+                    let width = monitor
+                        .get("width")
+                        .and_then(|value| value.as_i64())
+                        .unwrap_or(0);
+                    let height = monitor
+                        .get("height")
+                        .and_then(|value| value.as_i64())
+                        .unwrap_or(0);
+                    let refresh = monitor
+                        .get("refreshRate")
+                        .and_then(|value| value.as_f64())
+                        .map(|value| format!("{value:.2} Hz"))
+                        .unwrap_or_else(|| "refresh n/a".to_owned());
+                    let scale = monitor
+                        .get("scale")
+                        .and_then(|value| value.as_f64())
+                        .map(|value| format!("{value:.2}x"))
+                        .unwrap_or_else(|| "scale n/a".to_owned());
+                    format!("{name} · {width}×{height} · {refresh} · {scale}")
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_else(|| "Hyprland monitor inventory unavailable".to_owned());
     let workspaces = workspaces_result
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
-    let workspaces_summary = workspaces_result.as_ref().ok().and_then(|value| value.as_array()).map(|items| {
-        if items.is_empty() { return "No workspaces reported".to_owned(); }
-        items.iter().map(|workspace| {
-            let id = workspace.get("id").and_then(|value| value.as_i64()).map(|value| value.to_string()).unwrap_or_else(|| "?".to_owned());
-            let name = workspace.get("name").and_then(|value| value.as_str()).unwrap_or("unnamed");
-            let monitor = workspace.get("monitor").and_then(|value| value.as_str()).unwrap_or("unknown monitor");
-            let active = workspace.get("windows").and_then(|value| value.as_i64()).unwrap_or(0);
-            format!("Workspace {id} · {name} · {monitor} · {active} window(s)")
-        }).collect::<Vec<_>>().join("\n")
-    }).unwrap_or_else(|| "Hyprland workspace inventory unavailable".to_owned());
+    let workspaces_summary = workspaces_result
+        .as_ref()
+        .ok()
+        .and_then(|value| value.as_array())
+        .map(|items| {
+            if items.is_empty() {
+                return "No workspaces reported".to_owned();
+            }
+            items
+                .iter()
+                .map(|workspace| {
+                    let id = workspace
+                        .get("id")
+                        .and_then(|value| value.as_i64())
+                        .map(|value| value.to_string())
+                        .unwrap_or_else(|| "?".to_owned());
+                    let name = workspace
+                        .get("name")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("unnamed");
+                    let monitor = workspace
+                        .get("monitor")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("unknown monitor");
+                    let active = workspace
+                        .get("windows")
+                        .and_then(|value| value.as_i64())
+                        .unwrap_or(0);
+                    format!("Workspace {id} · {name} · {monitor} · {active} window(s)")
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_else(|| "Hyprland workspace inventory unavailable".to_owned());
     let windows = clients_result
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
-    let windows_first_address = clients_result.as_ref().ok().and_then(|value| value.as_array()).and_then(|clients| clients.first()).and_then(|client| client.get("address")).and_then(|value| value.as_str()).unwrap_or("").to_owned();
-    let windows_summary = clients_result.as_ref().ok().and_then(|value| value.as_array()).map(|clients| {
-        if clients.is_empty() { return "No open windows".to_owned(); }
-        clients.iter().map(|client| {
-            let class = client.get("class").and_then(|value| value.as_str()).unwrap_or("unknown app");
-            let title = client.get("title").and_then(|value| value.as_str()).unwrap_or("untitled");
-            let address = client.get("address").and_then(|value| value.as_str()).unwrap_or("unknown address");
-            let workspace = client.get("workspace").and_then(|value| value.get("name")).and_then(|value| value.as_str()).unwrap_or("?");
-            format!("{class} · {title} · workspace {workspace} · {address}")
-        }).collect::<Vec<_>>().join("\n")
-    }).unwrap_or_else(|| "Hyprland client inventory unavailable".to_owned());
+    let windows_first_address = clients_result
+        .as_ref()
+        .ok()
+        .and_then(|value| value.as_array())
+        .and_then(|clients| clients.first())
+        .and_then(|client| client.get("address"))
+        .and_then(|value| value.as_str())
+        .unwrap_or("")
+        .to_owned();
+    let windows_summary = clients_result
+        .as_ref()
+        .ok()
+        .and_then(|value| value.as_array())
+        .map(|clients| {
+            if clients.is_empty() {
+                return "No open windows".to_owned();
+            }
+            clients
+                .iter()
+                .map(|client| {
+                    let class = client
+                        .get("class")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("unknown app");
+                    let title = client
+                        .get("title")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("untitled");
+                    let address = client
+                        .get("address")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("unknown address");
+                    let workspace = client
+                        .get("workspace")
+                        .and_then(|value| value.get("name"))
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("?");
+                    format!("{class} · {title} · workspace {workspace} · {address}")
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_else(|| "Hyprland client inventory unavailable".to_owned());
 
     let unavailable = usize::from(version_result.is_err())
         + usize::from(monitors.is_none())
@@ -280,24 +375,69 @@ fn read_keybind_inventory() -> Result<(String, String, String), String> {
     let config = ConfigFile::discover().map_err(|error| error.to_string())?;
     let mut seen_chords = std::collections::HashSet::new();
     let mut conflicts = Vec::new();
-    let entries = config.content.lines().enumerate().filter_map(|(index, line)| {
-        let trimmed = line.trim();
-        if trimmed.starts_with('#') { return None; }
-        let (directive, value) = trimmed.split_once('=')?;
-        let directive = directive.trim();
-        if !matches!(directive, "bind" | "bindl" | "bindr" | "bindm" | "bindd" | "bindn" | "binde" | "bindc") { return None; }
-        let fields: Vec<_> = value.splitn(4, ',').map(str::trim).collect();
-        let chord = if fields.len() >= 2 { format!("{}+{}", fields[0].to_ascii_lowercase(), fields[1].to_ascii_lowercase()) } else { String::new() };
-        let duplicate = !chord.is_empty() && !seen_chords.insert(chord.clone());
-        if duplicate { conflicts.push(format!("line {} repeats chord {}", index + 1, chord)); }
-        Some(format!("{}: {}{}", index + 1, trimmed, if duplicate { "  [POSSIBLE CONFLICT]" } else { "" }))
-    }).collect::<Vec<_>>();
-    let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\n") };
-    let conflict_report = if conflicts.is_empty() { "No duplicate chords detected in parsed hyprlang binds".to_owned() } else { conflicts.join("\n") };
-    let validation = validate_config(&config.path).map(|report| {
-        let diagnostics = if report.is_empty() || report.eq_ignore_ascii_case("no errors") { "Hyprland reports no config errors".to_owned() } else { report };
-        format!("{}\n{}", diagnostics, conflict_report)
-    }).unwrap_or_else(|error| format!("Config validation failed: {error}\n{}", conflict_report));
+    let entries = config
+        .content
+        .lines()
+        .enumerate()
+        .filter_map(|(index, line)| {
+            let trimmed = line.trim();
+            if trimmed.starts_with('#') {
+                return None;
+            }
+            let (directive, value) = trimmed.split_once('=')?;
+            let directive = directive.trim();
+            if !matches!(
+                directive,
+                "bind" | "bindl" | "bindr" | "bindm" | "bindd" | "bindn" | "binde" | "bindc"
+            ) {
+                return None;
+            }
+            let fields: Vec<_> = value.splitn(4, ',').map(str::trim).collect();
+            let chord = if fields.len() >= 2 {
+                format!(
+                    "{}+{}",
+                    fields[0].to_ascii_lowercase(),
+                    fields[1].to_ascii_lowercase()
+                )
+            } else {
+                String::new()
+            };
+            let duplicate = !chord.is_empty() && !seen_chords.insert(chord.clone());
+            if duplicate {
+                conflicts.push(format!("line {} repeats chord {}", index + 1, chord));
+            }
+            Some(format!(
+                "{}: {}{}",
+                index + 1,
+                trimmed,
+                if duplicate {
+                    "  [POSSIBLE CONFLICT]"
+                } else {
+                    ""
+                }
+            ))
+        })
+        .collect::<Vec<_>>();
+    let result = if entries.is_empty() {
+        "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned()
+    } else {
+        entries.join("\n")
+    };
+    let conflict_report = if conflicts.is_empty() {
+        "No duplicate chords detected in parsed hyprlang binds".to_owned()
+    } else {
+        conflicts.join("\n")
+    };
+    let validation = validate_config(&config.path)
+        .map(|report| {
+            let diagnostics = if report.is_empty() || report.eq_ignore_ascii_case("no errors") {
+                "Hyprland reports no config errors".to_owned()
+            } else {
+                report
+            };
+            format!("{}\n{}", diagnostics, conflict_report)
+        })
+        .unwrap_or_else(|error| format!("Config validation failed: {error}\n{}", conflict_report));
     Ok((config.path.display().to_string(), result, validation))
 }
 
@@ -338,11 +478,7 @@ fn metric_card(
         )
 }
 
-fn info_panel(
-    title: &'static str,
-    description: &str,
-    cx: &Context<HyprDesk>,
-) -> impl IntoElement {
+fn info_panel(title: &'static str, description: &str, cx: &Context<HyprDesk>) -> impl IntoElement {
     v_flex()
         .flex_1()
         .gap_2()
@@ -383,10 +519,15 @@ struct SystemSnapshot {
 impl Default for SystemSnapshot {
     fn default() -> Self {
         Self {
-            memory_used: "—".to_owned(), memory_total: "—".to_owned(),
-            memory_percent: "—".to_owned(), swap_used: "—".to_owned(),
-            swap_total: "—".to_owned(), cpu_percent: "—".to_owned(),
-            uptime: "—".to_owned(), battery: "No battery detected".to_owned(), processes: "Waiting for process sample…".to_owned(),
+            memory_used: "—".to_owned(),
+            memory_total: "—".to_owned(),
+            memory_percent: "—".to_owned(),
+            swap_used: "—".to_owned(),
+            swap_total: "—".to_owned(),
+            cpu_percent: "—".to_owned(),
+            uptime: "—".to_owned(),
+            battery: "No battery detected".to_owned(),
+            processes: "Waiting for process sample…".to_owned(),
             gpu: "GPU telemetry not sampled".to_owned(),
             status: "Collecting Linux telemetry…".to_owned(),
         }
@@ -397,29 +538,64 @@ fn format_kib(kib: u64) -> String {
     format!("{:.1} GiB", kib as f64 / 1024.0 / 1024.0)
 }
 
-fn system_snapshot_from_host(host: &HostSnapshot, previous_cpu: Option<&hyprdesk_core::CpuSnapshot>, processes: String) -> SystemSnapshot {
+fn system_snapshot_from_host(
+    host: &HostSnapshot,
+    previous_cpu: Option<&hyprdesk_core::CpuSnapshot>,
+    processes: String,
+) -> SystemSnapshot {
     let memory_percent = if host.memory.total_kib == 0 {
         "—".to_owned()
     } else {
-        format!("{:.1}%", host.memory.used_kib as f64 / host.memory.total_kib as f64 * 100.0)
+        format!(
+            "{:.1}%",
+            host.memory.used_kib as f64 / host.memory.total_kib as f64 * 100.0
+        )
     };
-    let swap_used = host.memory.swap_total_kib.saturating_sub(host.memory.swap_free_kib);
-    let cpu_percent = previous_cpu.and_then(|previous| host.cpu.utilization_since(previous))
-        .map(|value| format!("{value:.1}%")).unwrap_or_else(|| "Sampling…".to_owned());
-    let uptime = format!("{}d {:02}h {:02}m", host.uptime_seconds / 86400,
-        (host.uptime_seconds / 3600) % 24, (host.uptime_seconds / 60) % 60);
+    let swap_used = host
+        .memory
+        .swap_total_kib
+        .saturating_sub(host.memory.swap_free_kib);
+    let cpu_percent = previous_cpu
+        .and_then(|previous| host.cpu.utilization_since(previous))
+        .map(|value| format!("{value:.1}%"))
+        .unwrap_or_else(|| "Sampling…".to_owned());
+    let uptime = format!(
+        "{}d {:02}h {:02}m",
+        host.uptime_seconds / 86400,
+        (host.uptime_seconds / 3600) % 24,
+        (host.uptime_seconds / 60) % 60
+    );
     let battery = if host.batteries.is_empty() {
         "No battery/UPS detected".to_owned()
     } else {
-        host.batteries.iter().map(|item| format!("{}: {}{}", item.name,
-            item.capacity_percent.map(|value| format!("{value}%")).unwrap_or_else(|| "unknown charge".to_owned()),
-            item.status.as_ref().map(|value| format!(" · {value}")).unwrap_or_default()))
-            .collect::<Vec<_>>().join(" | ")
+        host.batteries
+            .iter()
+            .map(|item| {
+                format!(
+                    "{}: {}{}",
+                    item.name,
+                    item.capacity_percent
+                        .map(|value| format!("{value}%"))
+                        .unwrap_or_else(|| "unknown charge".to_owned()),
+                    item.status
+                        .as_ref()
+                        .map(|value| format!(" · {value}"))
+                        .unwrap_or_default()
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" | ")
     };
     SystemSnapshot {
-        memory_used: format_kib(host.memory.used_kib), memory_total: format_kib(host.memory.total_kib),
-        memory_percent, swap_used: format_kib(swap_used), swap_total: format_kib(host.memory.swap_total_kib),
-        cpu_percent, uptime, battery, processes,
+        memory_used: format_kib(host.memory.used_kib),
+        memory_total: format_kib(host.memory.total_kib),
+        memory_percent,
+        swap_used: format_kib(swap_used),
+        swap_total: format_kib(host.memory.swap_total_kib),
+        cpu_percent,
+        uptime,
+        battery,
+        processes,
         gpu: "Sampling GPU telemetry…".to_owned(),
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
@@ -487,43 +663,103 @@ impl HyprDesk {
                     process_sample_counter = process_sample_counter.wrapping_add(1);
                     if process_sample_counter % 5 == 0 {
                         process_summary = match read_processes(20) {
-                            Ok(processes) => processes.iter().map(|process| format!(
-                                "PID {} · {} · {} · UID {} · {}",
-                                process.pid, process.name,
-                                process.resident_kib.map(|value| format_kib(value)).unwrap_or_else(|| "RSS n/a".to_owned()),
-                                process.uid.map(|value| value.to_string()).unwrap_or_else(|| "n/a".to_owned()),
-                                process.state.as_deref().unwrap_or("state n/a")
-                            )).collect::<Vec<_>>().join("\n"),
+                            Ok(processes) => processes
+                                .iter()
+                                .map(|process| {
+                                    format!(
+                                        "PID {} · {} · {} · UID {} · {}",
+                                        process.pid,
+                                        process.name,
+                                        process
+                                            .resident_kib
+                                            .map(|value| format_kib(value))
+                                            .unwrap_or_else(|| "RSS n/a".to_owned()),
+                                        process
+                                            .uid
+                                            .map(|value| value.to_string())
+                                            .unwrap_or_else(|| "n/a".to_owned()),
+                                        process.state.as_deref().unwrap_or("state n/a")
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n"),
                             Err(error) => format!("Process inventory unavailable: {error}"),
                         };
                     }
                     match read_host_snapshot() {
-
                         Ok(host) => {
-                            let snapshot = system_snapshot_from_host(&host, previous_cpu.as_ref(), process_summary.clone());
+                            let snapshot = system_snapshot_from_host(
+                                &host,
+                                previous_cpu.as_ref(),
+                                process_summary.clone(),
+                            );
                             let mut snapshot = snapshot;
                             let gpu_data = read_gpu_snapshots();
-                            snapshot.gpu = if gpu_data.is_empty() { "No supported GPU sysfs metrics found".to_owned() } else {
-                                gpu_data.iter().map(|gpu| {
-                                    let busy = gpu.busy_percent.map(|value| format!("{}% busy", value)).unwrap_or_else(|| "busy n/a".to_owned());
-                                    let vram = gpu.vram_used_bytes.zip(gpu.vram_total_bytes).map(|(used, total)| format!("{:.1}/{:.1} GiB VRAM", used as f64 / 1073741824.0, total as f64 / 1073741824.0)).unwrap_or_else(|| "VRAM n/a".to_owned());
-                                    let temps = gpu.temperatures_millidegrees.iter().map(|(label, value)| format!("{label}: {:.1}°C", *value as f64 / 1000.0)).collect::<Vec<_>>().join(", ");
-                                    format!("{} · {} · {} · {}", gpu.name, busy, vram, if temps.is_empty() { "temperature n/a" } else { &temps })
-                                }).collect::<Vec<_>>().join("\n")
+                            snapshot.gpu = if gpu_data.is_empty() {
+                                "No supported GPU sysfs metrics found".to_owned()
+                            } else {
+                                gpu_data
+                                    .iter()
+                                    .map(|gpu| {
+                                        let busy = gpu
+                                            .busy_percent
+                                            .map(|value| format!("{}% busy", value))
+                                            .unwrap_or_else(|| "busy n/a".to_owned());
+                                        let vram = gpu
+                                            .vram_used_bytes
+                                            .zip(gpu.vram_total_bytes)
+                                            .map(|(used, total)| {
+                                                format!(
+                                                    "{:.1}/{:.1} GiB VRAM",
+                                                    used as f64 / 1073741824.0,
+                                                    total as f64 / 1073741824.0
+                                                )
+                                            })
+                                            .unwrap_or_else(|| "VRAM n/a".to_owned());
+                                        let temps = gpu
+                                            .temperatures_millidegrees
+                                            .iter()
+                                            .map(|(label, value)| {
+                                                format!("{label}: {:.1}°C", *value as f64 / 1000.0)
+                                            })
+                                            .collect::<Vec<_>>()
+                                            .join(", ");
+                                        format!(
+                                            "{} · {} · {} · {}",
+                                            gpu.name,
+                                            busy,
+                                            vram,
+                                            if temps.is_empty() {
+                                                "temperature n/a"
+                                            } else {
+                                                &temps
+                                            }
+                                        )
+                                    })
+                                    .collect::<Vec<_>>()
+                                    .join("\n")
                             };
                             previous_cpu = Some(host.cpu.clone());
-                            if system_sender.send(snapshot).is_err() { return; }
+                            if system_sender.send(snapshot).is_err() {
+                                return;
+                            }
                         }
                         Err(error) => {
-                            if system_sender.send(SystemSnapshot {
-                                status: format!("Linux telemetry unavailable: {error}"),
-                                ..SystemSnapshot::default()
-                            }).is_err() { return; }
+                            if system_sender
+                                .send(SystemSnapshot {
+                                    status: format!("Linux telemetry unavailable: {error}"),
+                                    ..SystemSnapshot::default()
+                                })
+                                .is_err()
+                            {
+                                return;
+                            }
                         }
                     }
                     thread::sleep(SYSTEM_SAMPLE_INTERVAL);
                 }
-            }).await;
+            })
+            .await;
         });
 
         let system_ui_task = cx.spawn(async move |this, cx| {
@@ -531,10 +767,15 @@ impl HyprDesk {
                 loop {
                     match system_receiver.try_recv() {
                         Ok(snapshot) => {
-                            if this.update(cx, |view, cx| {
-                                view.system_snapshot = snapshot;
-                                cx.notify();
-                            }).is_err() { return; }
+                            if this
+                                .update(cx, |view, cx| {
+                                    view.system_snapshot = snapshot;
+                                    cx.notify();
+                                })
+                                .is_err()
+                            {
+                                return;
+                            }
                         }
                         Err(TryRecvError::Empty) => break,
                         Err(TryRecvError::Disconnected) => return,
@@ -593,7 +834,8 @@ impl HyprDesk {
             media_status: "Not queried yet · MPRIS provider required".to_owned(),
             media_metadata: "No player data".to_owned(),
             media_player: "—".to_owned(),
-            hypr_option_status: "Runtime changes apply only to the current Hyprland session".to_owned(),
+            hypr_option_status: "Runtime changes apply only to the current Hyprland session"
+                .to_owned(),
             brightness_status: "Not queried yet · brightnessctl provider required".to_owned(),
             brightness_percent: "—".to_owned(),
             noctalia_status: "Not queried yet · noctalia CLI optional".to_owned(),
@@ -619,20 +861,24 @@ impl HyprDesk {
         self.keybind_status = "Reading current Hyprland config and diagnostics…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_keybind_inventory() }).await;
+            let result = cx
+                .background_spawn(async move { read_keybind_inventory() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok((path, bindings, validation)) => {
                         view.keybind_config_path = path;
                         view.keybind_inventory = bindings;
                         view.keybind_validation = validation;
-                        view.keybind_status = "Config read complete · inventory is read-only".to_owned();
+                        view.keybind_status =
+                            "Config read complete · inventory is read-only".to_owned();
                     }
                     Err(error) => view.keybind_status = format!("Config read failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn focus_first_window(&mut self, cx: &mut Context<Self>) {
@@ -643,12 +889,18 @@ impl HyprDesk {
             return;
         }
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { focus_window(&address) }).await;
+            let result = cx
+                .background_spawn(async move { focus_window(&address) })
+                .await;
             let _ = this.update(cx, |view, cx| {
-                view.snapshot.status = match result { Ok(()) => "Focused first listed client".to_owned(), Err(error) => format!("Window focus failed: {error}") };
+                view.snapshot.status = match result {
+                    Ok(()) => "Focused first listed client".to_owned(),
+                    Err(error) => format!("Window focus failed: {error}"),
+                };
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn close_first_window(&mut self, cx: &mut Context<Self>) {
@@ -661,30 +913,42 @@ impl HyprDesk {
         self.snapshot.status = format!("Closing client {address}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { close_window(&address) }).await;
+            let result = cx
+                .background_spawn(async move { close_window(&address) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot = match result {
                     Ok(()) => read_live_snapshot(),
-                    Err(error) => LiveSnapshot { status: format!("Window close failed: {error}"), ..view.snapshot.clone() },
+                    Err(error) => LiveSnapshot {
+                        status: format!("Window close failed: {error}"),
+                        ..view.snapshot.clone()
+                    },
                 };
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn switch_to_workspace(&mut self, workspace: u32, cx: &mut Context<Self>) {
         self.snapshot.status = format!("Switching to workspace {workspace}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { switch_workspace(workspace) }).await;
+            let result = cx
+                .background_spawn(async move { switch_workspace(workspace) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot = match result {
                     Ok(()) => read_live_snapshot(),
-                    Err(error) => LiveSnapshot { status: format!("Workspace switch failed: {error}"), ..view.snapshot.clone() },
+                    Err(error) => LiveSnapshot {
+                        status: format!("Workspace switch failed: {error}"),
+                        ..view.snapshot.clone()
+                    },
                 };
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn nav_item(
@@ -744,7 +1008,12 @@ impl HyprDesk {
             .child(
                 SidebarGroup::new("Overview").child(SidebarMenu::new().children([
                     self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
-                    self.nav_item(Page::ControlCenter, "Control Center", IconName::PanelLeft, cx),
+                    self.nav_item(
+                        Page::ControlCenter,
+                        "Control Center",
+                        IconName::PanelLeft,
+                        cx,
+                    ),
                     self.nav_item(Page::Activity, "Activity Center", IconName::Settings, cx),
                 ])),
             )
@@ -772,16 +1041,13 @@ impl HyprDesk {
                                 .text_color(cx.theme().muted_foreground)
                                 .child("SESSION"),
                         )
-                        .child(
-                            div()
-                                .text_sm()
-                                .text_color(cx.theme().foreground)
-                                .child(if self.snapshot.connected {
-                                    "Hyprland · Connected"
-                                } else {
-                                    "Hyprland · Waiting"
-                                }),
-                        )
+                        .child(div().text_sm().text_color(cx.theme().foreground).child(
+                            if self.snapshot.connected {
+                                "Hyprland · Connected"
+                            } else {
+                                "Hyprland · Waiting"
+                            },
+                        ))
                         .child(
                             div()
                                 .text_xs()
@@ -1230,34 +1496,71 @@ impl HyprDesk {
             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.preference_notice.clone()))
     }
 
-
     fn refresh_wifi(&mut self, cx: &mut Context<Self>) {
         self.wifi_status = "Querying NetworkManager…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { (read_wifi_snapshot(), read_saved_connections()) }).await;
+            let result = cx
+                .background_spawn(async move { (read_wifi_snapshot(), read_saved_connections()) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     (Ok(snapshot), profiles) => {
-                        view.wifi_radio = if snapshot.radio_enabled { "Enabled".to_owned() } else { "Disabled".to_owned() };
+                        view.wifi_radio = if snapshot.radio_enabled {
+                            "Enabled".to_owned()
+                        } else {
+                            "Disabled".to_owned()
+                        };
                         view.wifi_networks = if snapshot.networks.is_empty() {
                             "No visible networks (or radio disabled)".to_owned()
                         } else {
-                            snapshot.networks.iter().map(|network| format!(
-                                "{}{} · {} · {}",
-                                if network.in_use { "Connected: " } else { "" },
-                                network.ssid,
-                                network.signal_percent.map(|value| format!("{value}%")).unwrap_or_else(|| "signal n/a".to_owned()),
-                                if network.security.is_empty() { "Open/unknown security" } else { &network.security }
-                            )).collect::<Vec<_>>().join("\n")
+                            snapshot
+                                .networks
+                                .iter()
+                                .map(|network| {
+                                    format!(
+                                        "{}{} · {} · {}",
+                                        if network.in_use { "Connected: " } else { "" },
+                                        network.ssid,
+                                        network
+                                            .signal_percent
+                                            .map(|value| format!("{value}%"))
+                                            .unwrap_or_else(|| "signal n/a".to_owned()),
+                                        if network.security.is_empty() {
+                                            "Open/unknown security"
+                                        } else {
+                                            &network.security
+                                        }
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n")
                         };
-                        view.wifi_first_profile = profiles.as_ref().ok().and_then(|items| items.iter().find(|item| item.kind.contains("wireless") || item.kind.contains("wifi"))).map(|item| item.name.clone()).unwrap_or_default();
-                        view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
-                            "No saved NetworkManager profiles".to_owned()
-                        } else {
-                            items.iter().map(|item| format!("{} · {}", item.name, item.kind)).collect::<Vec<_>>().join("\n")
-                        }).unwrap_or_else(|error| format!("Saved profiles unavailable: {error}"));
-                        view.wifi_status = "Live NetworkManager scan and saved-profile inventory".to_owned();
+                        view.wifi_first_profile = profiles
+                            .as_ref()
+                            .ok()
+                            .and_then(|items| {
+                                items.iter().find(|item| {
+                                    item.kind.contains("wireless") || item.kind.contains("wifi")
+                                })
+                            })
+                            .map(|item| item.name.clone())
+                            .unwrap_or_default();
+                        view.wifi_saved_profiles = profiles
+                            .map(|items| {
+                                if items.is_empty() {
+                                    "No saved NetworkManager profiles".to_owned()
+                                } else {
+                                    items
+                                        .iter()
+                                        .map(|item| format!("{} · {}", item.name, item.kind))
+                                        .collect::<Vec<_>>()
+                                        .join("\n")
+                                }
+                            })
+                            .unwrap_or_else(|error| format!("Saved profiles unavailable: {error}"));
+                        view.wifi_status =
+                            "Live NetworkManager scan and saved-profile inventory".to_owned();
                     }
                     (Err(error), _) => {
                         view.wifi_radio = "Unavailable".to_owned();
@@ -1269,14 +1572,15 @@ impl HyprDesk {
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn activate_first_saved_network(&mut self, cx: &mut Context<Self>) {
         let profile = self.wifi_first_profile.clone();
         if profile.is_empty() {
-            self.wifi_status = "No saved Wi-Fi profile available; refresh NetworkManager first".to_owned();
+            self.wifi_status =
+                "No saved Wi-Fi profile available; refresh NetworkManager first".to_owned();
             cx.notify();
             return;
         }
@@ -1300,45 +1604,85 @@ impl HyprDesk {
     fn deactivate_first_saved_network(&mut self, cx: &mut Context<Self>) {
         let profile = self.wifi_first_profile.clone();
         if profile.is_empty() {
-            self.wifi_status = "No saved profile available; refresh NetworkManager first".to_owned();
+            self.wifi_status =
+                "No saved profile available; refresh NetworkManager first".to_owned();
             cx.notify();
             return;
         }
         self.wifi_status = format!("Disconnecting saved profile {profile}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { deactivate_saved_connection(&profile) }).await;
+            let result = cx
+                .background_spawn(async move { deactivate_saved_connection(&profile) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
-                        view.wifi_status = "Profile disconnected · NetworkManager device state read back".to_owned();
+                        view.wifi_networks = devices
+                            .iter()
+                            .map(|device| {
+                                format!("{} · {} · {}", device.interface, device.kind, device.state)
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        view.wifi_status =
+                            "Profile disconnected · NetworkManager device state read back"
+                                .to_owned();
                     }
                     Err(error) => view.wifi_status = format!("Profile disconnect failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_wifi_radio(&mut self, enabled: bool, cx: &mut Context<Self>) {
-        self.wifi_status = if enabled { "Enabling Wi-Fi via NetworkManager…".to_owned() } else { "Disabling Wi-Fi via NetworkManager…".to_owned() };
+        self.wifi_status = if enabled {
+            "Enabling Wi-Fi via NetworkManager…".to_owned()
+        } else {
+            "Disabling Wi-Fi via NetworkManager…".to_owned()
+        };
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_wifi_radio(enabled) }).await;
+            let result = cx
+                .background_spawn(async move { set_wifi_radio(enabled) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.wifi_radio = if snapshot.radio_enabled { "Enabled".to_owned() } else { "Disabled".to_owned() };
-                        view.wifi_networks = snapshot.networks.iter().map(|network| format!(
-                            "{}{} · {}% · {}",
-                            if network.in_use { "Connected: " } else { "" },
-                            network.ssid,
-                            network.signal_percent.map(|value| value.to_string()).unwrap_or_else(|| "signal n/a".to_owned()),
-                            if network.security.is_empty() { "Open/unknown security" } else { &network.security }
-                        )).collect::<Vec<_>>().join("\n");
-                        if view.wifi_networks.is_empty() { view.wifi_networks = "No visible networks".to_owned(); }
-                        view.wifi_status = "Radio action completed · state verified from NetworkManager".to_owned();
+                        view.wifi_radio = if snapshot.radio_enabled {
+                            "Enabled".to_owned()
+                        } else {
+                            "Disabled".to_owned()
+                        };
+                        view.wifi_networks = snapshot
+                            .networks
+                            .iter()
+                            .map(|network| {
+                                format!(
+                                    "{}{} · {}% · {}",
+                                    if network.in_use { "Connected: " } else { "" },
+                                    network.ssid,
+                                    network
+                                        .signal_percent
+                                        .map(|value| value.to_string())
+                                        .unwrap_or_else(|| "signal n/a".to_owned()),
+                                    if network.security.is_empty() {
+                                        "Open/unknown security"
+                                    } else {
+                                        &network.security
+                                    }
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        if view.wifi_networks.is_empty() {
+                            view.wifi_networks = "No visible networks".to_owned();
+                        }
+                        view.wifi_status =
+                            "Radio action completed · state verified from NetworkManager"
+                                .to_owned();
                     }
                     Err(error) => {
                         view.wifi_radio = "Action failed / state unknown".to_owned();
@@ -1347,23 +1691,47 @@ impl HyprDesk {
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn refresh_bluetooth(&mut self, cx: &mut Context<Self>) {
         self.bluetooth_status = "Querying BlueZ…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_bluetooth_snapshot() }).await;
+            let result = cx
+                .background_spawn(async move { read_bluetooth_snapshot() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
-                        view.bluetooth_known_devices = if snapshot.known_devices.is_empty() { "No known/discovered devices".to_owned() } else { snapshot.known_devices.join("\n") };
-                        view.bluetooth_first_address = snapshot.paired_devices.first().and_then(|entry| entry.split_whitespace().next()).unwrap_or("").to_owned();
-                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
-                        view.bluetooth_status = format!("BlueZ · adapter: {}", snapshot.adapter_name.unwrap_or_else(|| "unknown".to_owned()));
+                        view.bluetooth_powered = snapshot
+                            .powered
+                            .map(|value| if value { "Powered on" } else { "Powered off" })
+                            .unwrap_or("No adapter / state unknown")
+                            .to_owned();
+                        view.bluetooth_known_devices = if snapshot.known_devices.is_empty() {
+                            "No known/discovered devices".to_owned()
+                        } else {
+                            snapshot.known_devices.join("\n")
+                        };
+                        view.bluetooth_first_address = snapshot
+                            .paired_devices
+                            .first()
+                            .and_then(|entry| entry.split_whitespace().next())
+                            .unwrap_or("")
+                            .to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
+                            "No paired devices".to_owned()
+                        } else {
+                            snapshot.paired_devices.join("\n")
+                        };
+                        view.bluetooth_status = format!(
+                            "BlueZ · adapter: {}",
+                            snapshot
+                                .adapter_name
+                                .unwrap_or_else(|| "unknown".to_owned())
+                        );
                     }
                     Err(error) => {
                         view.bluetooth_powered = "Unavailable".to_owned();
@@ -1375,178 +1743,295 @@ impl HyprDesk {
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_bluetooth_discovery(&mut self, enabled: bool, cx: &mut Context<Self>) {
-        self.bluetooth_status = if enabled { "Starting BlueZ discovery…".to_owned() } else { "Stopping BlueZ discovery…".to_owned() };
+        self.bluetooth_status = if enabled {
+            "Starting BlueZ discovery…".to_owned()
+        } else {
+            "Stopping BlueZ discovery…".to_owned()
+        };
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_bluetooth_discovery(enabled) }).await;
+            let result = cx
+                .background_spawn(async move { set_bluetooth_discovery(enabled) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
-                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
-                        view.bluetooth_status = format!("Discovery command completed · discovering: {}", snapshot.discovering.map(|value| value.to_string()).unwrap_or_else(|| "unknown".to_owned()));
+                        view.bluetooth_powered = snapshot
+                            .powered
+                            .map(|value| if value { "Powered on" } else { "Powered off" })
+                            .unwrap_or("No adapter / state unknown")
+                            .to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
+                            "No paired devices".to_owned()
+                        } else {
+                            snapshot.paired_devices.join("\n")
+                        };
+                        view.bluetooth_status = format!(
+                            "Discovery command completed · discovering: {}",
+                            snapshot
+                                .discovering
+                                .map(|value| value.to_string())
+                                .unwrap_or_else(|| "unknown".to_owned())
+                        );
                     }
                     Err(error) => view.bluetooth_status = format!("Discovery failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_bluetooth_device(&mut self, connected: bool, cx: &mut Context<Self>) {
         let address = self.bluetooth_first_address.clone();
         if address.is_empty() {
-            self.bluetooth_status = "No paired device address available; refresh BlueZ first".to_owned();
+            self.bluetooth_status =
+                "No paired device address available; refresh BlueZ first".to_owned();
             cx.notify();
             return;
         }
-        self.bluetooth_status = if connected { format!("Connecting to {address}…") } else { format!("Disconnecting {address}…") };
+        self.bluetooth_status = if connected {
+            format!("Connecting to {address}…")
+        } else {
+            format!("Disconnecting {address}…")
+        };
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_bluetooth_device_connection(&address, connected) }).await;
+            let result = cx
+                .background_spawn(
+                    async move { set_bluetooth_device_connection(&address, connected) },
+                )
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
-                        view.bluetooth_status = "BlueZ device action completed; paired-device list read back".to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
+                            "No paired devices".to_owned()
+                        } else {
+                            snapshot.paired_devices.join("\n")
+                        };
+                        view.bluetooth_status =
+                            "BlueZ device action completed; paired-device list read back"
+                                .to_owned();
                     }
-                    Err(error) => view.bluetooth_status = format!("Bluetooth device action failed: {error}"),
+                    Err(error) => {
+                        view.bluetooth_status = format!("Bluetooth device action failed: {error}")
+                    }
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_bluetooth_power(&mut self, enabled: bool, cx: &mut Context<Self>) {
-        self.bluetooth_status = if enabled { "Powering Bluetooth on…".to_owned() } else { "Powering Bluetooth off…".to_owned() };
+        self.bluetooth_status = if enabled {
+            "Powering Bluetooth on…".to_owned()
+        } else {
+            "Powering Bluetooth off…".to_owned()
+        };
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_bluetooth_power(enabled) }).await;
+            let result = cx
+                .background_spawn(async move { set_bluetooth_power(enabled) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
-                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
-                        view.bluetooth_status = "BlueZ action completed · state verified".to_owned();
+                        view.bluetooth_powered = snapshot
+                            .powered
+                            .map(|value| if value { "Powered on" } else { "Powered off" })
+                            .unwrap_or("No adapter / state unknown")
+                            .to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
+                            "No paired devices".to_owned()
+                        } else {
+                            snapshot.paired_devices.join("\n")
+                        };
+                        view.bluetooth_status =
+                            "BlueZ action completed · state verified".to_owned();
                     }
                     Err(error) => view.bluetooth_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn refresh_audio(&mut self, cx: &mut Context<Self>) {
         self.audio_status = "Querying PipeWire default sink and device list…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { (read_default_audio(), read_audio_devices()) }).await;
+            let result = cx
+                .background_spawn(async move { (read_default_audio(), read_audio_devices()) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     (Ok(snapshot), devices) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
-                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
-                        view.audio_devices = devices.map(|items| {
-                            view.audio_first_sink = items.iter().find(|item| !item.is_input).map(|item| item.id);
-                            if items.is_empty() { "No PipeWire devices listed".to_owned() } else { items.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\n") }
-                        }).unwrap_or_else(|error| format!("Device inventory unavailable: {error}"));
-                        view.audio_status = "Read from wpctl · default output and device inventory".to_owned();
+                        view.audio_muted =
+                            if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_devices = devices
+                            .map(|items| {
+                                view.audio_first_sink =
+                                    items.iter().find(|item| !item.is_input).map(|item| item.id);
+                                if items.is_empty() {
+                                    "No PipeWire devices listed".to_owned()
+                                } else {
+                                    items
+                                        .iter()
+                                        .map(|item| {
+                                            format!(
+                                                "{}{} · {}",
+                                                if item.is_default { "Default: " } else { "" },
+                                                item.name,
+                                                if item.is_input { "Input" } else { "Output" }
+                                            )
+                                        })
+                                        .collect::<Vec<_>>()
+                                        .join("\n")
+                                }
+                            })
+                            .unwrap_or_else(|error| {
+                                format!("Device inventory unavailable: {error}")
+                            });
+                        view.audio_status =
+                            "Read from wpctl · default output and device inventory".to_owned();
                     }
                     (Err(error), _) => view.audio_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
-
     fn select_first_audio_sink(&mut self, cx: &mut Context<Self>) {
-        let Some(id) = self.audio_first_sink else { self.audio_status = "No output device ID available; refresh audio first".to_owned(); cx.notify(); return; };
+        let Some(id) = self.audio_first_sink else {
+            self.audio_status = "No output device ID available; refresh audio first".to_owned();
+            cx.notify();
+            return;
+        };
         self.audio_status = format!("Selecting PipeWire output {id}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_default_audio_device(id) }).await;
+            let result = cx
+                .background_spawn(async move { set_default_audio_device(id) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(devices) => view.audio_devices = devices.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\n"),
+                    Ok(devices) => {
+                        view.audio_devices = devices
+                            .iter()
+                            .map(|item| {
+                                format!(
+                                    "{}{} · {}",
+                                    if item.is_default { "Default: " } else { "" },
+                                    item.name,
+                                    if item.is_input { "Input" } else { "Output" }
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n")
+                    }
                     Err(error) => view.audio_status = format!("Output selection failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {
         self.audio_status = "Changing output volume…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move {
-                let current = read_default_audio()?;
-                set_default_audio_volume((current.volume + delta).clamp(0.0, 1.5))
-            }).await;
+            let result = cx
+                .background_spawn(async move {
+                    let current = read_default_audio()?;
+                    set_default_audio_volume((current.volume + delta).clamp(0.0, 1.5))
+                })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
-                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_muted =
+                            if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_status = "Volume changed · state verified".to_owned();
                     }
                     Err(error) => view.audio_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_audio_mute(&mut self, muted: bool, cx: &mut Context<Self>) {
         self.audio_status = "Changing output mute state…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_default_audio_mute(muted) }).await;
+            let result = cx
+                .background_spawn(async move { set_default_audio_mute(muted) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
-                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_muted =
+                            if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_status = "Mute action completed · state verified".to_owned();
                     }
                     Err(error) => view.audio_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn refresh_media(&mut self, cx: &mut Context<Self>) {
         self.media_status = "Querying MPRIS players…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_media_snapshot() }).await;
+            let result = cx
+                .background_spawn(async move { read_media_snapshot() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
-                        view.media_player = snapshot.player.unwrap_or_else(|| "No active player".to_owned());
-                        view.media_status = snapshot.status.unwrap_or_else(|| "Status unavailable".to_owned());
-                        view.media_metadata = snapshot.metadata.unwrap_or_else(|| "Metadata unavailable".to_owned());
+                        view.media_player = snapshot
+                            .player
+                            .unwrap_or_else(|| "No active player".to_owned());
+                        view.media_status = snapshot
+                            .status
+                            .unwrap_or_else(|| "Status unavailable".to_owned());
+                        view.media_metadata = snapshot
+                            .metadata
+                            .unwrap_or_else(|| "Metadata unavailable".to_owned());
                     }
                     Err(error) => view.media_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn media_action(&mut self, action: &'static str, cx: &mut Context<Self>) {
         self.media_status = format!("Sending MPRIS action: {action}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { media_transport(action) }).await;
+            let result = cx
+                .background_spawn(async move { media_transport(action) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.media_status = match result {
                     Ok(()) => "Transport command sent · refresh to verify player state".to_owned(),
@@ -1554,15 +2039,17 @@ impl HyprDesk {
                 };
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn set_hypr_option(&mut self, option: &'static str, enabled: bool, cx: &mut Context<Self>) {
         self.hypr_option_status = format!("Applying {option} = {enabled}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_runtime_bool_option(option, enabled) }).await;
+            let result = cx
+                .background_spawn(async move { set_runtime_bool_option(option, enabled) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.hypr_option_status = match result {
                     Ok(value) => format!("Applied and read back from Hyprland: {value}"),
@@ -1570,33 +2057,39 @@ impl HyprDesk {
                 };
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn set_brightness(&mut self, percent: u8, cx: &mut Context<Self>) {
         self.brightness_status = format!("Setting backlight to {percent}%…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_backlight_brightness(percent) }).await;
+            let result = cx
+                .background_spawn(async move { set_backlight_brightness(percent) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.brightness_percent = format!("{}%", snapshot.percent);
-                        view.brightness_status = "Backlight changed · read-back verified".to_owned();
+                        view.brightness_status =
+                            "Backlight changed · read-back verified".to_owned();
                     }
                     Err(error) => view.brightness_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn refresh_brightness(&mut self, cx: &mut Context<Self>) {
         self.brightness_status = "Querying backlight…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_backlight_brightness() }).await;
+            let result = cx
+                .background_spawn(async move { read_backlight_brightness() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => view.brightness_percent = format!("{}%", snapshot.percent),
@@ -1604,127 +2097,174 @@ impl HyprDesk {
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn refresh_noctalia_theme(&mut self, cx: &mut Context<Self>) {
         self.noctalia_status = "Reading Noctalia theme IPC…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_noctalia_theme() }).await;
+            let result = cx
+                .background_spawn(async move { read_noctalia_theme() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.noctalia_mode = snapshot.mode;
                         view.noctalia_palette = snapshot.palette;
-                        view.noctalia_status = "Resolved mode/palette read from Noctalia IPC".to_owned();
+                        view.noctalia_status =
+                            "Resolved mode/palette read from Noctalia IPC".to_owned();
                     }
                     Err(error) => view.noctalia_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn set_noctalia_mode(&mut self, mode: &'static str, cx: &mut Context<Self>) {
         self.noctalia_status = format!("Changing Noctalia theme mode to {mode}… (explicit action)");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_noctalia_theme_mode(mode) }).await;
+            let result = cx
+                .background_spawn(async move { set_noctalia_theme_mode(mode) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.noctalia_mode = snapshot.mode.clone();
                         view.noctalia_palette = snapshot.palette;
-                        view.noctalia_status = "Noctalia mode changed · resolved state verified".to_owned();
+                        view.noctalia_status =
+                            "Noctalia mode changed · resolved state verified".to_owned();
                         view.set_theme(snapshot.mode == "light", cx);
                     }
                     Err(error) => view.noctalia_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn refresh_time_settings(&mut self, cx: &mut Context<Self>) {
         self.time_status = "Reading system time service…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_time_snapshot() }).await;
+            let result = cx
+                .background_spawn(async move { read_time_snapshot() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.timezone = snapshot.timezone;
-                        view.ntp_status = format!("NTP: {} · synchronized: {}",
-                            snapshot.ntp_enabled.map(|value| if value { "on" } else { "off" }).unwrap_or("unknown"),
-                            snapshot.synchronized.map(|value| if value { "yes" } else { "no" }).unwrap_or("unknown"));
+                        view.ntp_status = format!(
+                            "NTP: {} · synchronized: {}",
+                            snapshot
+                                .ntp_enabled
+                                .map(|value| if value { "on" } else { "off" })
+                                .unwrap_or("unknown"),
+                            snapshot
+                                .synchronized
+                                .map(|value| if value { "yes" } else { "no" })
+                                .unwrap_or("unknown")
+                        );
                         view.time_status = "Read from timedatectl".to_owned();
                     }
                     Err(error) => view.time_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn set_ntp(&mut self, enabled: bool, cx: &mut Context<Self>) {
         self.time_status = format!("Setting NTP {}…", if enabled { "on" } else { "off" });
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_ntp_enabled(enabled) }).await;
+            let result = cx
+                .background_spawn(async move { set_ntp_enabled(enabled) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.timezone = snapshot.timezone;
-                        view.ntp_status = format!("NTP: {} · synchronized: {}",
-                            snapshot.ntp_enabled.map(|value| if value { "on" } else { "off" }).unwrap_or("unknown"),
-                            snapshot.synchronized.map(|value| if value { "yes" } else { "no" }).unwrap_or("unknown"));
+                        view.ntp_status = format!(
+                            "NTP: {} · synchronized: {}",
+                            snapshot
+                                .ntp_enabled
+                                .map(|value| if value { "on" } else { "off" })
+                                .unwrap_or("unknown"),
+                            snapshot
+                                .synchronized
+                                .map(|value| if value { "yes" } else { "no" })
+                                .unwrap_or("unknown")
+                        );
                         view.time_status = "NTP policy changed · read-back verified".to_owned();
                     }
                     Err(error) => view.time_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
-
 
     fn refresh_dnd(&mut self, cx: &mut Context<Self>) {
         self.dnd_status = "Reading Noctalia notification state…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_noctalia_dnd() }).await;
+            let result = cx
+                .background_spawn(async move { read_noctalia_dnd() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(enabled) => {
-                        view.dnd_enabled = if enabled { "Do Not Disturb enabled" } else { "Do Not Disturb disabled" }.to_owned();
+                        view.dnd_enabled = if enabled {
+                            "Do Not Disturb enabled"
+                        } else {
+                            "Do Not Disturb disabled"
+                        }
+                        .to_owned();
                         view.dnd_status = "Read from Noctalia IPC".to_owned();
                     }
                     Err(error) => view.dnd_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn set_dnd(&mut self, enabled: bool, cx: &mut Context<Self>) {
-        self.dnd_status = format!("Setting Do Not Disturb {}…", if enabled { "on" } else { "off" });
+        self.dnd_status = format!(
+            "Setting Do Not Disturb {}…",
+            if enabled { "on" } else { "off" }
+        );
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_noctalia_dnd(enabled) }).await;
+            let result = cx
+                .background_spawn(async move { set_noctalia_dnd(enabled) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(actual) => {
-                        view.dnd_enabled = if actual { "Do Not Disturb enabled" } else { "Do Not Disturb disabled" }.to_owned();
+                        view.dnd_enabled = if actual {
+                            "Do Not Disturb enabled"
+                        } else {
+                            "Do Not Disturb disabled"
+                        }
+                        .to_owned();
                         view.dnd_status = "DND changed · read-back verified".to_owned();
                     }
                     Err(error) => view.dnd_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -2148,22 +2688,37 @@ impl Render for HyprDesk {
     }
 }
 
-
 fn provider_diagnostics() -> String {
     let providers = discover_provider_capabilities();
     let status = |available: bool| if available { "Detected" } else { "Not found" };
     [
-        format!("NetworkManager CLI (nmcli): {}", status(providers.network_manager_cli)),
+        format!(
+            "NetworkManager CLI (nmcli): {}",
+            status(providers.network_manager_cli)
+        ),
         format!("BlueZ CLI (bluetoothctl): {}", status(providers.bluez_cli)),
         format!("PipeWire CLI (wpctl): {}", status(providers.pipewire_cli)),
-        format!("PulseAudio CLI (pactl): {}", status(providers.pulse_audio_cli)),
-        format!("MPRIS control (playerctl): {}", status(providers.mpris_player_cli)),
+        format!(
+            "PulseAudio CLI (pactl): {}",
+            status(providers.pulse_audio_cli)
+        ),
+        format!(
+            "MPRIS control (playerctl): {}",
+            status(providers.mpris_player_cli)
+        ),
         format!("UPower CLI: {}", status(providers.upower_cli)),
         format!("systemd CLI (systemctl): {}", status(providers.systemd_cli)),
-        format!("Brightness control (brightnessctl): {}", status(providers.brightness_cli)),
-        format!("System D-Bus socket: {}", status(providers.system_bus_socket)),
+        format!(
+            "Brightness control (brightnessctl): {}",
+            status(providers.brightness_cli)
+        ),
+        format!(
+            "System D-Bus socket: {}",
+            status(providers.system_bus_socket)
+        ),
         format!("User D-Bus session: {}", status(providers.user_bus_socket)),
-    ].join("\n")
+    ]
+    .join("\n")
 }
 
 fn main() {

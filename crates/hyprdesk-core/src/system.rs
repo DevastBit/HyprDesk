@@ -47,7 +47,6 @@ pub struct BatterySnapshot {
     pub energy_full: Option<u64>,
 }
 
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProcessSnapshot {
     pub pid: u32,
@@ -60,14 +59,20 @@ pub struct ProcessSnapshot {
 /// Return a bounded, memory-sorted process inventory from procfs. Only basic
 /// status metadata is read; command lines, environment and secrets are not.
 pub fn read_processes(limit: usize) -> Result<Vec<ProcessSnapshot>, HostReadError> {
-    if limit == 0 { return Ok(Vec::new()); }
+    if limit == 0 {
+        return Ok(Vec::new());
+    }
     let root = Path::new("/proc");
     let entries = fs::read_dir(root)
         .map_err(|error| HostReadError::Io(format!("{}: {error}", root.display())))?;
     let mut processes = Vec::new();
     for entry in entries {
         let entry = entry.map_err(|error| HostReadError::Io(error.to_string()))?;
-        let Some(pid) = entry.file_name().to_str().and_then(|name| name.parse::<u32>().ok()) else {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<u32>().ok())
+        else {
             continue;
         };
         let status = match fs::read_to_string(entry.path().join("status")) {
@@ -79,13 +84,22 @@ pub fn read_processes(limit: usize) -> Result<Vec<ProcessSnapshot>, HostReadErro
         let mut uid = None;
         let mut resident_kib = None;
         for line in status.lines() {
-            if let Some(value) = line.strip_prefix("Name:") { name = Some(value.trim().to_owned()); }
-            else if let Some(value) = line.strip_prefix("State:") { state = Some(value.trim().to_owned()); }
-            else if let Some(value) = line.strip_prefix("Uid:") { uid = value.split_whitespace().next().and_then(|v| v.parse().ok()); }
-            else if let Some(value) = line.strip_prefix("VmRSS:") { resident_kib = value.split_whitespace().next().and_then(|v| v.parse().ok()); }
+            if let Some(value) = line.strip_prefix("Name:") {
+                name = Some(value.trim().to_owned());
+            } else if let Some(value) = line.strip_prefix("State:") {
+                state = Some(value.trim().to_owned());
+            } else if let Some(value) = line.strip_prefix("Uid:") {
+                uid = value.split_whitespace().next().and_then(|v| v.parse().ok());
+            } else if let Some(value) = line.strip_prefix("VmRSS:") {
+                resident_kib = value.split_whitespace().next().and_then(|v| v.parse().ok());
+            }
         }
         processes.push(ProcessSnapshot {
-            pid, name: name.unwrap_or_else(|| "unknown".to_owned()), state, uid, resident_kib,
+            pid,
+            name: name.unwrap_or_else(|| "unknown".to_owned()),
+            state,
+            uid,
+            resident_kib,
         });
     }
     processes.sort_by_key(|process| std::cmp::Reverse(process.resident_kib.unwrap_or(0)));
@@ -306,15 +320,22 @@ mod linux_procfs_tests {
     fn process_inventory_respects_requested_limit() {
         let processes = read_processes(5).expect("procfs process status should be readable");
         assert!(processes.len() <= 5);
-        assert!(processes.iter().all(|process| process.pid > 0 && !process.name.is_empty()));
+        assert!(
+            processes
+                .iter()
+                .all(|process| process.pid > 0 && !process.name.is_empty())
+        );
     }
 
     #[test]
     fn process_inventory_zero_limit_is_empty() {
-        assert!(read_processes(0).expect("procfs query should work").is_empty());
+        assert!(
+            read_processes(0)
+                .expect("procfs query should work")
+                .is_empty()
+        );
     }
 }
-
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GpuSnapshot {
@@ -328,34 +349,71 @@ pub struct GpuSnapshot {
 /// Read available AMD DRM sysfs GPU utilization, VRAM and hwmon temperatures.
 /// Unsupported vendors/files simply produce absent metrics, never synthetic zeros.
 pub fn read_gpu_snapshots() -> Vec<GpuSnapshot> {
-    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else { return Vec::new(); };
-    entries.filter_map(Result::ok).filter_map(|entry| {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.starts_with("card") || name.contains('-') { return None; }
-        let device = entry.path().join("device");
-        let read_u64 = |file: &str| std::fs::read_to_string(device.join(file)).ok()?.trim().parse::<u64>().ok();
-        let busy_percent = read_u64("gpu_busy_percent").map(|value| value.min(100) as u32);
-        let vram_used_bytes = read_u64("mem_info_vram_used");
-        let vram_total_bytes = read_u64("mem_info_vram_total");
-        let hwmon_root = device.join("hwmon");
-        let mut temperatures = Vec::new();
-        if let Ok(hwmon_dirs) = std::fs::read_dir(hwmon_root) {
-            for hwmon in hwmon_dirs.filter_map(Result::ok) {
-                let Ok(files) = std::fs::read_dir(hwmon.path()) else { continue; };
-                for file in files.filter_map(Result::ok) {
-                    let filename = file.file_name().to_string_lossy().into_owned();
-                    if !filename.starts_with("temp") || !filename.ends_with("_input") { continue; }
-                    let Ok(value) = std::fs::read_to_string(file.path()) else { continue; };
-                    let Ok(millidegrees) = value.trim().parse::<i64>() else { continue; };
-                    let label_path = file.path().with_file_name(filename.replace("_input", "_label"));
-                    let label = std::fs::read_to_string(label_path).map(|text| text.trim().to_owned()).unwrap_or_else(|_| filename.trim_end_matches("_input").to_owned());
-                    temperatures.push((label, millidegrees));
+    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else {
+        return Vec::new();
+    };
+    entries
+        .filter_map(Result::ok)
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !name.starts_with("card") || name.contains('-') {
+                return None;
+            }
+            let device = entry.path().join("device");
+            let read_u64 = |file: &str| {
+                std::fs::read_to_string(device.join(file))
+                    .ok()?
+                    .trim()
+                    .parse::<u64>()
+                    .ok()
+            };
+            let busy_percent = read_u64("gpu_busy_percent").map(|value| value.min(100) as u32);
+            let vram_used_bytes = read_u64("mem_info_vram_used");
+            let vram_total_bytes = read_u64("mem_info_vram_total");
+            let hwmon_root = device.join("hwmon");
+            let mut temperatures = Vec::new();
+            if let Ok(hwmon_dirs) = std::fs::read_dir(hwmon_root) {
+                for hwmon in hwmon_dirs.filter_map(Result::ok) {
+                    let Ok(files) = std::fs::read_dir(hwmon.path()) else {
+                        continue;
+                    };
+                    for file in files.filter_map(Result::ok) {
+                        let filename = file.file_name().to_string_lossy().into_owned();
+                        if !filename.starts_with("temp") || !filename.ends_with("_input") {
+                            continue;
+                        }
+                        let Ok(value) = std::fs::read_to_string(file.path()) else {
+                            continue;
+                        };
+                        let Ok(millidegrees) = value.trim().parse::<i64>() else {
+                            continue;
+                        };
+                        let label_path = file
+                            .path()
+                            .with_file_name(filename.replace("_input", "_label"));
+                        let label = std::fs::read_to_string(label_path)
+                            .map(|text| text.trim().to_owned())
+                            .unwrap_or_else(|_| filename.trim_end_matches("_input").to_owned());
+                        temperatures.push((label, millidegrees));
+                    }
                 }
             }
-        }
-        if busy_percent.is_none() && vram_used_bytes.is_none() && vram_total_bytes.is_none() && temperatures.is_empty() { return None; }
-        Some(GpuSnapshot { name, busy_percent, vram_used_bytes, vram_total_bytes, temperatures_millidegrees: temperatures })
-    }).collect()
+            if busy_percent.is_none()
+                && vram_used_bytes.is_none()
+                && vram_total_bytes.is_none()
+                && temperatures.is_empty()
+            {
+                return None;
+            }
+            Some(GpuSnapshot {
+                name,
+                busy_percent,
+                vram_used_bytes,
+                vram_total_bytes,
+                temperatures_millidegrees: temperatures,
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -367,7 +425,12 @@ mod gpu_snapshot_tests {
         let snapshots = read_gpu_snapshots();
         for gpu in snapshots {
             assert!(gpu.busy_percent.map(|value| value <= 100).unwrap_or(true));
-            assert!(gpu.vram_used_bytes.zip(gpu.vram_total_bytes).map(|(used, total)| used <= total).unwrap_or(true));
+            assert!(
+                gpu.vram_used_bytes
+                    .zip(gpu.vram_total_bytes)
+                    .map(|(used, total)| used <= total)
+                    .unwrap_or(true)
+            );
         }
     }
 }

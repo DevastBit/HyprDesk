@@ -48,7 +48,11 @@ pub fn read_media_snapshot() -> Result<MediaSnapshot, MediaProviderError> {
     let player_name = player.lines().next().map(str::to_owned);
     let status = playerctl(&["status"]).ok();
     let metadata = playerctl(&["metadata", "--format", "{{artist}} — {{title}} · {{album}}"]).ok();
-    Ok(MediaSnapshot { player: player_name, status, metadata })
+    Ok(MediaSnapshot {
+        player: player_name,
+        status,
+        metadata,
+    })
 }
 
 /// Send MPRIS transport actions and report player/backend failures.
@@ -57,7 +61,11 @@ pub fn media_transport(action: &str) -> Result<(), MediaProviderError> {
         "play-pause" => "play-pause",
         "next" => "next",
         "previous" => "previous",
-        _ => return Err(MediaProviderError::CommandFailed("unsupported transport action".to_owned())),
+        _ => {
+            return Err(MediaProviderError::CommandFailed(
+                "unsupported transport action".to_owned(),
+            ));
+        }
     };
     let _ = playerctl(&[command])?;
     Ok(())

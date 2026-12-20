@@ -30,7 +30,9 @@ impl std::fmt::Display for NetworkProviderError {
         match self {
             Self::ProviderMissing => write!(f, "NetworkManager CLI (nmcli) is unavailable"),
             Self::CommandFailed(message) => write!(f, "NetworkManager query failed: {message}"),
-            Self::InvalidOutput(message) => write!(f, "NetworkManager returned unexpected data: {message}"),
+            Self::InvalidOutput(message) => {
+                write!(f, "NetworkManager returned unexpected data: {message}")
+            }
         }
     }
 }
@@ -91,22 +93,47 @@ pub fn read_wifi_snapshot() -> Result<WifiSnapshot, NetworkProviderError> {
         other => return Err(NetworkProviderError::InvalidOutput(other.to_owned())),
     };
     if !radio_enabled {
-        return Ok(WifiSnapshot { radio_enabled, networks: Vec::new() });
+        return Ok(WifiSnapshot {
+            radio_enabled,
+            networks: Vec::new(),
+        });
     }
 
-    let rows = nmcli(&["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list"])?;
-    let networks = rows.lines().filter_map(|line| {
-        let fields = split_nmcli_fields(line, 4);
-        let in_use = fields.first()?.as_str() == "*";
-        let ssid = fields.get(1)?.trim().to_owned();
-        let signal = fields.get(2)?.parse::<u8>().ok().filter(|value| *value <= 100);
-        let security = fields.get(3)?.trim().to_owned();
-        if ssid.is_empty() {
-            return None;
-        }
-        Some(WifiNetwork { in_use, ssid, signal_percent: signal, security })
-    }).collect();
-    Ok(WifiSnapshot { radio_enabled, networks })
+    let rows = nmcli(&[
+        "-t",
+        "-f",
+        "IN-USE,SSID,SIGNAL,SECURITY",
+        "device",
+        "wifi",
+        "list",
+    ])?;
+    let networks = rows
+        .lines()
+        .filter_map(|line| {
+            let fields = split_nmcli_fields(line, 4);
+            let in_use = fields.first()?.as_str() == "*";
+            let ssid = fields.get(1)?.trim().to_owned();
+            let signal = fields
+                .get(2)?
+                .parse::<u8>()
+                .ok()
+                .filter(|value| *value <= 100);
+            let security = fields.get(3)?.trim().to_owned();
+            if ssid.is_empty() {
+                return None;
+            }
+            Some(WifiNetwork {
+                in_use,
+                ssid,
+                signal_percent: signal,
+                security,
+            })
+        })
+        .collect();
+    Ok(WifiSnapshot {
+        radio_enabled,
+        networks,
+    })
 }
 
 #[cfg(test)]
@@ -122,7 +149,6 @@ mod tests {
     }
 }
 
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NetworkDevice {
     pub interface: String,
@@ -133,16 +159,35 @@ pub struct NetworkDevice {
 
 /// Read actual NetworkManager device/link state (Ethernet, Wi-Fi, etc.).
 pub fn read_network_devices() -> Result<Vec<NetworkDevice>, NetworkProviderError> {
-    let output = nmcli(&["-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"])?;
-    Ok(output.lines().filter_map(|line| {
-        let fields = split_nmcli_fields(line, 4);
-        let interface = fields.first()?.trim().to_owned();
-        let kind = fields.get(1)?.trim().to_owned();
-        let state = fields.get(2)?.trim().to_owned();
-        let connection = fields.get(3).map(|value| value.trim().to_owned()).filter(|value| !value.is_empty() && *value != "--");
-        if interface.is_empty() { return None; }
-        Some(NetworkDevice { interface, kind, state, connection })
-    }).collect())
+    let output = nmcli(&[
+        "-t",
+        "-f",
+        "DEVICE,TYPE,STATE,CONNECTION",
+        "device",
+        "status",
+    ])?;
+    Ok(output
+        .lines()
+        .filter_map(|line| {
+            let fields = split_nmcli_fields(line, 4);
+            let interface = fields.first()?.trim().to_owned();
+            let kind = fields.get(1)?.trim().to_owned();
+            let state = fields.get(2)?.trim().to_owned();
+            let connection = fields
+                .get(3)
+                .map(|value| value.trim().to_owned())
+                .filter(|value| !value.is_empty() && *value != "--");
+            if interface.is_empty() {
+                return None;
+            }
+            Some(NetworkDevice {
+                interface,
+                kind,
+                state,
+                connection,
+            })
+        })
+        .collect())
 }
 
 /// Change the NetworkManager Wi-Fi radio state using a fixed, non-secret
@@ -152,7 +197,6 @@ pub fn set_wifi_radio(enabled: bool) -> Result<WifiSnapshot, NetworkProviderErro
     let _ = nmcli(&["radio", "wifi", state])?;
     read_wifi_snapshot()
 }
-
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SavedConnection {
@@ -164,13 +208,18 @@ pub struct SavedConnection {
 /// must be passed as a single argv value, never interpolated into a shell.
 pub fn read_saved_connections() -> Result<Vec<SavedConnection>, NetworkProviderError> {
     let output = nmcli(&["-t", "-f", "NAME,TYPE", "connection", "show"])?;
-    Ok(output.lines().filter_map(|line| {
-        let fields = split_nmcli_fields(line, 2);
-        let name = fields.first()?.trim().to_owned();
-        let kind = fields.get(1)?.trim().to_owned();
-        if name.is_empty() { return None; }
-        Some(SavedConnection { name, kind })
-    }).collect())
+    Ok(output
+        .lines()
+        .filter_map(|line| {
+            let fields = split_nmcli_fields(line, 2);
+            let name = fields.first()?.trim().to_owned();
+            let kind = fields.get(1)?.trim().to_owned();
+            if name.is_empty() {
+                return None;
+            }
+            Some(SavedConnection { name, kind })
+        })
+        .collect())
 }
 
 /// Activate an existing saved profile without accepting or logging secrets.
@@ -178,7 +227,9 @@ pub fn read_saved_connections() -> Result<Vec<SavedConnection>, NetworkProviderE
 /// credentials return an explicit backend error instead of an interactive UI hang.
 pub fn activate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, NetworkProviderError> {
     if name.trim().is_empty() || name.chars().any(char::is_control) {
-        return Err(NetworkProviderError::InvalidOutput("invalid saved profile name".to_owned()));
+        return Err(NetworkProviderError::InvalidOutput(
+            "invalid saved profile name".to_owned(),
+        ));
     }
     let output = Command::new("nmcli")
         .args(["--wait", "15", "connection", "up", "id", name])
@@ -203,18 +254,21 @@ mod profile_validation_tests {
     }
 }
 
-
 /// Deactivate an existing NetworkManager profile without shell interpolation.
 pub fn deactivate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, NetworkProviderError> {
     if name.trim().is_empty() || name.chars().any(char::is_control) {
-        return Err(NetworkProviderError::InvalidOutput("invalid saved profile name".to_owned()));
+        return Err(NetworkProviderError::InvalidOutput(
+            "invalid saved profile name".to_owned(),
+        ));
     }
     let output = Command::new("nmcli")
         .args(["--wait", "15", "connection", "down", "id", name])
         .output()
         .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
-        return Err(NetworkProviderError::CommandFailed(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+        return Err(NetworkProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
     }
     read_network_devices()
 }

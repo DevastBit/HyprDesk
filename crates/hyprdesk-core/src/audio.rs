@@ -47,16 +47,23 @@ fn wpctl(args: &[&str]) -> Result<String, AudioProviderError> {
 /// Read the real default PipeWire sink volume and mute state.
 pub fn read_default_audio() -> Result<AudioSnapshot, AudioProviderError> {
     let output = wpctl(&["get-volume", "@DEFAULT_AUDIO_SINK@"])?;
-    let volume = output.split_whitespace().find_map(|field| field.parse::<f32>().ok())
+    let volume = output
+        .split_whitespace()
+        .find_map(|field| field.parse::<f32>().ok())
         .filter(|value| value.is_finite() && (0.0..=10.0).contains(value))
         .ok_or_else(|| AudioProviderError::InvalidOutput(output.trim().to_owned()))?;
-    Ok(AudioSnapshot { volume, muted: output.contains("MUTED") })
+    Ok(AudioSnapshot {
+        volume,
+        muted: output.contains("MUTED"),
+    })
 }
 
 /// Set default sink volume in PipeWire's 0.0–1.5 range and read back.
 pub fn set_default_audio_volume(volume: f32) -> Result<AudioSnapshot, AudioProviderError> {
     if !volume.is_finite() || !(0.0..=1.5).contains(&volume) {
-        return Err(AudioProviderError::InvalidOutput("volume must be between 0.0 and 1.5".to_owned()));
+        return Err(AudioProviderError::InvalidOutput(
+            "volume must be between 0.0 and 1.5".to_owned(),
+        ));
     }
     let value = format!("{volume:.2}");
     let _ = wpctl(&["set-volume", "@DEFAULT_AUDIO_SINK@", &value])?;
@@ -70,18 +77,22 @@ pub fn set_default_audio_mute(muted: bool) -> Result<AudioSnapshot, AudioProvide
     read_default_audio()
 }
 
-
 #[cfg(test)]
 mod validation_tests {
     use super::*;
 
     #[test]
     fn volume_rejects_out_of_range_before_provider_call() {
-        assert!(matches!(set_default_audio_volume(1.6), Err(AudioProviderError::InvalidOutput(_))));
-        assert!(matches!(set_default_audio_volume(f32::NAN), Err(AudioProviderError::InvalidOutput(_))));
+        assert!(matches!(
+            set_default_audio_volume(1.6),
+            Err(AudioProviderError::InvalidOutput(_))
+        ));
+        assert!(matches!(
+            set_default_audio_volume(f32::NAN),
+            Err(AudioProviderError::InvalidOutput(_))
+        ));
     }
 }
-
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AudioDevice {
@@ -99,18 +110,45 @@ pub fn parse_audio_devices(output: &str) -> Vec<AudioDevice> {
     let mut devices = Vec::new();
     for line in output.lines() {
         let trimmed = line.trim();
-        if trimmed == "Sinks:" { section_input = false; in_devices = true; continue; }
-        if trimmed == "Sources:" { section_input = true; in_devices = true; continue; }
-        if trimmed.ends_with(':') && trimmed != "Sinks:" && trimmed != "Sources:" { in_devices = false; }
-        if !in_devices { continue; }
-        let line = trimmed.trim_start_matches('│').trim_start_matches('├').trim_start_matches('└').trim();
+        if trimmed == "Sinks:" {
+            section_input = false;
+            in_devices = true;
+            continue;
+        }
+        if trimmed == "Sources:" {
+            section_input = true;
+            in_devices = true;
+            continue;
+        }
+        if trimmed.ends_with(':') && trimmed != "Sinks:" && trimmed != "Sources:" {
+            in_devices = false;
+        }
+        if !in_devices {
+            continue;
+        }
+        let line = trimmed
+            .trim_start_matches('│')
+            .trim_start_matches('├')
+            .trim_start_matches('└')
+            .trim();
         let is_default = line.starts_with('*');
         let line = line.trim_start_matches('*').trim();
-        let Some((id, name)) = line.split_once('.') else { continue; };
-        let Ok(id) = id.trim().parse::<u32>() else { continue; };
+        let Some((id, name)) = line.split_once('.') else {
+            continue;
+        };
+        let Ok(id) = id.trim().parse::<u32>() else {
+            continue;
+        };
         let name = name.trim();
-        if name.is_empty() { continue; }
-        devices.push(AudioDevice { id, name: name.to_owned(), is_default, is_input: section_input });
+        if name.is_empty() {
+            continue;
+        }
+        devices.push(AudioDevice {
+            id,
+            name: name.to_owned(),
+            is_default,
+            is_input: section_input,
+        });
     }
     devices
 }
@@ -124,7 +162,9 @@ pub fn read_audio_devices() -> Result<Vec<AudioDevice>, AudioProviderError> {
 /// Select a listed output sink by numeric wpctl object ID and read back the inventory.
 pub fn set_default_audio_device(id: u32) -> Result<Vec<AudioDevice>, AudioProviderError> {
     if id == 0 || id > 1_000_000 {
-        return Err(AudioProviderError::InvalidOutput("audio device ID is outside the allowed range".to_owned()));
+        return Err(AudioProviderError::InvalidOutput(
+            "audio device ID is outside the allowed range".to_owned(),
+        ));
     }
     let value = id.to_string();
     let _ = wpctl(&["set-default", value.as_str()])?;

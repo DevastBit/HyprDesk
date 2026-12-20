@@ -368,6 +368,7 @@ struct SystemSnapshot {
     uptime: String,
     battery: String,
     processes: String,
+    gpu: String,
     status: String,
 }
 
@@ -378,6 +379,7 @@ impl Default for SystemSnapshot {
             memory_percent: "—".to_owned(), swap_used: "—".to_owned(),
             swap_total: "—".to_owned(), cpu_percent: "—".to_owned(),
             uptime: "—".to_owned(), battery: "No battery detected".to_owned(), processes: "Waiting for process sample…".to_owned(),
+            gpu: "GPU telemetry not sampled".to_owned(),
             status: "Collecting Linux telemetry…".to_owned(),
         }
     }
@@ -410,6 +412,7 @@ fn system_snapshot_from_host(host: &HostSnapshot, previous_cpu: Option<&hyprdesk
         memory_used: format_kib(host.memory.used_kib), memory_total: format_kib(host.memory.total_kib),
         memory_percent, swap_used: format_kib(swap_used), swap_total: format_kib(host.memory.swap_total_kib),
         cpu_percent, uptime, battery, processes,
+        gpu: "Sampling GPU telemetry…".to_owned(),
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
 }

@@ -92,6 +92,16 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
+    let workspaces_summary = workspaces_result.as_ref().ok().and_then(|value| value.as_array()).map(|items| {
+        if items.is_empty() { return "No workspaces reported".to_owned(); }
+        items.iter().map(|workspace| {
+            let id = workspace.get("id").and_then(|value| value.as_i64()).map(|value| value.to_string()).unwrap_or_else(|| "?".to_owned());
+            let name = workspace.get("name").and_then(|value| value.as_str()).unwrap_or("unnamed");
+            let monitor = workspace.get("monitor").and_then(|value| value.as_str()).unwrap_or("unknown monitor");
+            let active = workspace.get("windows").and_then(|value| value.as_i64()).unwrap_or(0);
+            format!("Workspace {id} · {name} · {monitor} · {active} window(s)")
+        }).collect::<Vec<_>>().join("\n")
+    }).unwrap_or_else(|| "Hyprland workspace inventory unavailable".to_owned());
     let windows = clients_result
         .as_ref()
         .ok()
@@ -1843,7 +1853,7 @@ impl HyprDesk {
                     .child(Button::new("workspace-3").ghost().label("Workspace 3").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(3, cx))))
                     .child(Button::new("workspace-4").ghost().label("Workspace 4").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(4, cx))))
                     .child(Button::new("workspace-5").ghost().label("Workspace 5").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(5, cx)))))
-                .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),
+                .child(info_panel("Live workspace inventory", &self.snapshot.workspaces_summary, cx))\n                .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),
             Page::Settings => v_flex()
                 .size_full()
                 .gap_5()

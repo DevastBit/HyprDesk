@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -391,7 +391,7 @@ struct HyprDesk {
     bluetooth_devices: String,\n    bluetooth_first_address: String,
     audio_status: String,
     audio_volume: String,
-    audio_muted: String,
+    audio_muted: String,\n    audio_devices: String,\n    audio_first_sink: Option<u32>,
     media_status: String,
     media_metadata: String,
     media_player: String,
@@ -519,7 +519,7 @@ impl HyprDesk {
             bluetooth_devices: "—".to_owned(),\n            bluetooth_first_address: String::new(),
             audio_status: "Not queried yet · wpctl provider required".to_owned(),
             audio_volume: "—".to_owned(),
-            audio_muted: "—".to_owned(),
+            audio_muted: "—".to_owned(),\n            audio_devices: "Device inventory not queried".to_owned(),\n            audio_first_sink: None,
             media_status: "Not queried yet · MPRIS provider required".to_owned(),
             media_metadata: "No player data".to_owned(),
             media_player: "—".to_owned(),
@@ -1300,15 +1300,31 @@ impl HyprDesk {
         self.audio_status = "Querying PipeWire default sink…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_default_audio() }).await;
+            let result = cx.background_spawn(async move { (read_default_audio(), read_audio_devices()) }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
                         view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
-                        view.audio_status = "Read from wpctl · default output".to_owned();
+                        view.audio_devices = devices.map(|items| {\n                            view.audio_first_sink = items.iter().find(|item| !item.is_input).map(|item| item.id);\n                            if items.is_empty() { "No PipeWire devices listed".to_owned() } else { items.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\\\\n") }\n                        }).unwrap_or_else(|error| format!("Device inventory unavailable: {error}"));\n                        view.audio_status = "Read from wpctl · default output and device inventory".to_owned();
                     }
-                    Err(error) => view.audio_status = error.to_string(),
+                    (Err(error), _) => view.audio_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
+    fn select_first_audio_sink(&mut self, cx: &mut Context<Self>) {
+        let Some(id) = self.audio_first_sink else { self.audio_status = "No output device ID available; refresh audio first".to_owned(); cx.notify(); return; };
+        self.audio_status = format!("Selecting PipeWire output {id}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_default_audio_device(id) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(devices) => view.audio_devices = devices.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\\n"),
+                    Err(error) => view.audio_status = format!("Output selection failed: {error}"),
                 }
                 cx.notify();
             });
@@ -1707,7 +1723,7 @@ impl HyprDesk {
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Audio · PipeWire"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Volume: {} · {}", self.audio_volume, self.audio_muted)))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.audio_status.clone()))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.audio_status.clone()))\n                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.audio_devices.clone()))\n                .child(Button::new("audio-select-output").ghost().label("Select first listed output").on_click(cx.listener(|view, _, _, cx| view.select_first_audio_sink(cx))))
                 .child(h_flex().gap_2()
                     .child(Button::new("audio-down").ghost().label("Volume −").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx))))
                     .child(Button::new("audio-up").ghost().label("Volume +").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx))))

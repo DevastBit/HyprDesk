@@ -178,9 +178,11 @@ pub fn forget_bluetooth_device(address: &str) -> Result<BluetoothSnapshot, Bluet
         ));
     }
     let snapshot = read_bluetooth_snapshot()?;
-    if snapshot.paired_devices.iter().any(|device| {
-        device.split_whitespace().next() == Some(address)
-    }) {
+    if snapshot
+        .paired_devices
+        .iter()
+        .any(|device| device.split_whitespace().next() == Some(address))
+    {
         return Err(BluetoothProviderError::CommandFailed(
             "BlueZ completed remove but the device remains paired".to_owned(),
         ));

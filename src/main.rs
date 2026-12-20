@@ -1938,7 +1938,6 @@ impl HyprDesk {
         }).detach();
     }
 
-
     fn forget_bluetooth_device(&mut self, address: String, cx: &mut Context<Self>) {
         if address.is_empty() {
             self.bluetooth_status = "Choose a paired device to forget".to_owned();
@@ -1949,9 +1948,9 @@ impl HyprDesk {
         cx.notify();
         let worker_address = address.clone();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move {
-                forget_bluetooth_device(&worker_address)
-            }).await;
+            let result = cx
+                .background_spawn(async move { forget_bluetooth_device(&worker_address) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
@@ -1965,13 +1964,17 @@ impl HyprDesk {
                         } else {
                             snapshot.known_devices.join("\\n")
                         };
-                        view.bluetooth_status = format!("BlueZ removed {address}; paired inventory read back");
+                        view.bluetooth_status =
+                            format!("BlueZ removed {address}; paired inventory read back");
                     }
-                    Err(error) => view.bluetooth_status = format!("Could not forget {address}: {error}"),
+                    Err(error) => {
+                        view.bluetooth_status = format!("Could not forget {address}: {error}")
+                    }
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_bluetooth_power(&mut self, enabled: bool, cx: &mut Context<Self>) {

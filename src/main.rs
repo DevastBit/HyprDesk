@@ -2883,10 +2883,11 @@ impl HyprDesk {
                     let display = entry.strip_prefix("Device ").unwrap_or(entry).to_owned();
                     let connect_address = address.clone();
                     let disconnect_address = address.clone();
+                    let connected = entry.contains(" · Connected");
                     h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().popover)
                         .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(display))
-                        .child(Button::new(format!("bt-page-connect-{index}")).ghost().label("Connect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
-                        .child(Button::new(format!("bt-page-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
+                        .child(Button::new(format!("bt-page-connect-{index}")).ghost().label(if connected { "Connected" } else { "Connect" }).disabled(address.is_empty() || connected).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
+                        .child(Button::new(format!("bt-page-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty() || !connected).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
                         .child(Button::new(format!("bt-page-forget-{index}")).ghost().label("Forget").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.forget_bluetooth_device(address.clone(), cx))))
                 })))
                 .child(h_flex().gap_2()

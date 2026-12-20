@@ -1865,7 +1865,8 @@ impl HyprDesk {
                     .child(Button::new("workspace-3").ghost().label("Workspace 3").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(3, cx))))
                     .child(Button::new("workspace-4").ghost().label("Workspace 4").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(4, cx))))
                     .child(Button::new("workspace-5").ghost().label("Workspace 5").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(5, cx)))))
-                .child(info_panel("Live workspace inventory", &self.snapshot.workspaces_summary, cx))\n                .child(info_panel("Live monitor inventory", &self.snapshot.monitors_summary, cx))
+                .child(info_panel("Live workspace inventory", &self.snapshot.workspaces_summary, cx))
+                .child(info_panel("Live monitor inventory", &self.snapshot.monitors_summary, cx))
                 .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),
             Page::Settings => v_flex()
                 .size_full()

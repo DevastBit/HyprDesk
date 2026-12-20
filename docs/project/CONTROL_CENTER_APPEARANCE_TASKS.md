@@ -334,7 +334,7 @@ Secrets must use NM/system secret agent; never store/log/show plaintext. D-Bus p
 Card: power, paired/connected count, connected device summary, real power toggle.
 Detail: adapter selector/name/address/power/discoverability/discovery; paired, connected and nearby lists separated; name/address/device class/trusted/paired/connected state and battery only when exposed; start/stop bounded discovery; secure pair agent/passkey flow; per-device connect/disconnect; trust/untrust/forget confirmation; audio device route to Sound; errors for absent adapter/daemon, permissions, timeout, rejected pair, vanished device and unsupported profile.
 - [ ] BT-101 Per-device chooser/state/action, not first-device-only.
-- [ ] BT-102 Secure pair, trust, forget and agent flow.
+- [ ] BT-102 Secure pair/trust/agent flow; forget is implemented per device with BlueZ remove and verified paired-list read-back, but still needs explicit confirmation UI and runtime integration test.
 - [ ] BT-103 Handle hot unplug/disconnect during action.
 - [ ] BT-104 Test no adapter/BlueZ, discovery timeout and paired-but-disconnected.
 

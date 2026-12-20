@@ -1946,7 +1946,9 @@ impl HyprDesk {
         }
         if self.bluetooth_forget_pending != address {
             self.bluetooth_forget_pending = address.clone();
-            self.bluetooth_status = format!("Confirm removal: click Forget again for {address}. This will unpair the device.");
+            self.bluetooth_status = format!(
+                "Confirm removal: click Forget again for {address}. This will unpair the device."
+            );
             cx.notify();
             return;
         }

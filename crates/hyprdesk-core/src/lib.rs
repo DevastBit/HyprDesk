@@ -1,5 +1,5 @@
 pub mod ipc;
-pub use ipc::{HyprlandIpc, IpcError, SessionInfo, set_runtime_bool_option, switch_workspace};
+pub use ipc::{HyprlandIpc, IpcError, SessionInfo, set_runtime_bool_option, switch_workspace, focus_window};
 pub mod config;
 pub use config::{ConfigError, ConfigFile};
 pub mod apply;

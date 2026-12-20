@@ -21,7 +21,7 @@
 
 No new feature modules are to be started until M008–M013 pass. Existing core functionality remains isolated in `crates/hyprdesk-core`.
 
-## Preserved core work
+## Functional UI progress\n\n- [x] Add live Hyprland window inventory and a validated focus-first-client action to Window Studio.\n- [x] Add numbered workspace 1–5 switching actions with input validation.\n- [x] Add saved NetworkManager profile list, activation and deactivation controls using argv-safe nmcli calls.\n- [x] Add BlueZ paired-device connect/disconnect for the first listed device and discovery on/off controls.\n- [x] Add PipeWire sink/source inventory and select-first-output action, plus existing live volume/mute controls.\n- [ ] Complete dynamic device/profile selectors, per-item UI actions, full config editor, keybind conflict detection and CI/runtime acceptance.\n\n## Preserved core work
 
 - [x] Hyprland session and IPC discovery.
 - [x] Monitor, workspace, client and active-window query methods.

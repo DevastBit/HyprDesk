@@ -172,3 +172,32 @@ mod workspace_dispatch_tests {
         assert!(switch_workspace(100).is_err());
     }
 }
+
+
+/// Focus a compositor client using its Hyprland hexadecimal address.
+pub fn focus_window(address: &str) -> Result<(), IpcError> {
+    let normalized = address.strip_prefix("0x").unwrap_or(address);
+    if normalized.is_empty() || normalized.len() > 16 || !normalized.chars().all(|ch| ch.is_ascii_hexdigit()) {
+        return Err(IpcError::Command("window address must be a hexadecimal client address".to_owned()));
+    }
+    let ipc = HyprlandIpc::discover()?;
+    let selector = format!("address:0x{normalized}");
+    let output = Command::new(&ipc.session.hyprctl)
+        .args(["dispatch", "focuswindow", selector.as_str()])
+        .output()?;
+    if !output.status.success() {
+        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod window_address_tests {
+    use super::*;
+
+    #[test]
+    fn window_focus_rejects_non_hex_selectors() {
+        assert!(focus_window("not-a-window").is_err());
+        assert!(focus_window("0x12345678901234567").is_err());
+    }
+}

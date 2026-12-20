@@ -143,3 +143,32 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
     }
     ipc.hyprctl_json(&format!("getoption {option}"))
 }
+
+
+/// Switch to a numbered workspace in the active Hyprland session.
+/// Only conventional positive workspace IDs are accepted; no dispatcher text is exposed.
+pub fn switch_workspace(workspace: u32) -> Result<(), IpcError> {
+    if !(1..=99).contains(&workspace) {
+        return Err(IpcError::Command("workspace number must be between 1 and 99".to_owned()));
+    }
+    let ipc = HyprlandIpc::discover()?;
+    let value = workspace.to_string();
+    let output = Command::new(&ipc.session.hyprctl)
+        .args(["dispatch", "workspace", value.as_str()])
+        .output()?;
+    if !output.status.success() {
+        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod workspace_dispatch_tests {
+    use super::*;
+
+    #[test]
+    fn workspace_dispatch_rejects_special_or_out_of_range_ids() {
+        assert!(switch_workspace(0).is_err());
+        assert!(switch_workspace(100).is_err());
+    }
+}

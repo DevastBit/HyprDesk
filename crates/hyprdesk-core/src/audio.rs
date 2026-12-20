@@ -81,3 +81,68 @@ mod validation_tests {
         assert!(matches!(set_default_audio_volume(f32::NAN), Err(AudioProviderError::InvalidOutput(_))));
     }
 }
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioDevice {
+    pub id: u32,
+    pub name: String,
+    pub is_default: bool,
+    pub is_input: bool,
+}
+
+/// Parse wpctl status output for listed sink/source devices. Only numeric IDs
+/// from the provider's own output are retained; unrelated nodes are ignored.
+pub fn parse_audio_devices(output: &str) -> Vec<AudioDevice> {
+    let mut section_input = false;
+    let mut in_devices = false;
+    let mut devices = Vec::new();
+    for line in output.lines() {
+        let trimmed = line.trim();
+        if trimmed == "Sinks:" { section_input = false; in_devices = true; continue; }
+        if trimmed == "Sources:" { section_input = true; in_devices = true; continue; }
+        if trimmed.ends_with(':') && trimmed != "Sinks:" && trimmed != "Sources:" { in_devices = false; }
+        if !in_devices { continue; }
+        let line = trimmed.trim_start_matches('│').trim_start_matches('├').trim_start_matches('└').trim();
+        let is_default = line.starts_with('*');
+        let line = line.trim_start_matches('*').trim();
+        let Some((id, name)) = line.split_once('.') else { continue; };
+        let Ok(id) = id.trim().parse::<u32>() else { continue; };
+        let name = name.trim();
+        if name.is_empty() { continue; }
+        devices.push(AudioDevice { id, name: name.to_owned(), is_default, is_input: section_input });
+    }
+    devices
+}
+
+/// Return actual PipeWire output and input device inventory from wpctl.
+pub fn read_audio_devices() -> Result<Vec<AudioDevice>, AudioProviderError> {
+    let output = wpctl(&["status"])?;
+    Ok(parse_audio_devices(&output))
+}
+
+/// Select a listed output sink by numeric wpctl object ID and read back the inventory.
+pub fn set_default_audio_device(id: u32) -> Result<Vec<AudioDevice>, AudioProviderError> {
+    if id == 0 || id > 1_000_000 {
+        return Err(AudioProviderError::InvalidOutput("audio device ID is outside the allowed range".to_owned()));
+    }
+    let value = id.to_string();
+    let _ = wpctl(&["set-default", value.as_str()])?;
+    read_audio_devices()
+}
+
+#[cfg(test)]
+mod device_parser_tests {
+    use super::*;
+
+    #[test]
+    fn parses_default_sink_and_source_numeric_ids() {
+        let output = "Audio\n ├─ Sinks:\n │  * 42. Built-in Audio Analog Stereo [vol: 0.70]\n │    53. USB Headset [vol: 0.50]\n ├─ Sources:\n │  * 61. Built-in Mic [vol: 0.80]\n";
+        let devices = parse_audio_devices(output);
+        assert_eq!(devices.len(), 3);
+        assert_eq!(devices[0].id, 42);
+        assert!(devices[0].is_default);
+        assert!(!devices[0].is_input);
+        assert!(devices[2].is_input);
+    }
+}

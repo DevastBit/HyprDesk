@@ -21,7 +21,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 use hyprdesk_core::{
-    ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, activate_saved_connection,
+    ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, SavedConnection, activate_saved_connection,
     close_window, deactivate_saved_connection, discover_provider_capabilities, focus_window,
     media_transport, read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot,
     read_default_audio, read_gpu_snapshots, read_host_snapshot, read_media_snapshot,
@@ -649,6 +649,7 @@ struct HyprDesk {
     wifi_networks: String,
     wifi_saved_profiles: String,
     wifi_first_profile: String,
+    wifi_profiles: Vec<SavedConnection>,
     bluetooth_status: String,
     bluetooth_powered: String,
     bluetooth_devices: String,
@@ -864,6 +865,7 @@ impl HyprDesk {
             wifi_networks: "—".to_owned(),
             wifi_saved_profiles: "Saved profile inventory not queried".to_owned(),
             wifi_first_profile: String::new(),
+            wifi_profiles: Vec::new(),
             bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),
             bluetooth_powered: "—".to_owned(),
             bluetooth_devices: "—".to_owned(),
@@ -1563,14 +1565,10 @@ impl HyprDesk {
                                 .collect::<Vec<_>>()
                                 .join("\n")
                         };
-                        view.wifi_first_profile = profiles
-                            .as_ref()
-                            .ok()
-                            .and_then(|items| {
-                                items.iter().find(|item| {
-                                    item.kind.contains("wireless") || item.kind.contains("wifi")
-                                })
-                            })
+                        view.wifi_profiles = profiles.as_ref().map(|items| items.clone()).unwrap_or_default();
+                        view.wifi_first_profile = view.wifi_profiles
+                            .iter()
+                            .find(|item| item.kind.contains("wireless") || item.kind.contains("wifi"))
                             .map(|item| item.name.clone())
                             .unwrap_or_default();
                         view.wifi_saved_profiles = profiles
@@ -1594,6 +1592,7 @@ impl HyprDesk {
                         view.wifi_networks = "No network data".to_owned();
                         view.wifi_saved_profiles = "Saved profile list unavailable".to_owned();
                         view.wifi_first_profile.clear();
+                        view.wifi_profiles.clear();
                         view.wifi_status = error.to_string();
                     }
                 }
@@ -1605,9 +1604,12 @@ impl HyprDesk {
 
     fn activate_first_saved_network(&mut self, cx: &mut Context<Self>) {
         let profile = self.wifi_first_profile.clone();
-        if profile.is_empty() {
-            self.wifi_status =
-                "No saved Wi-Fi profile available; refresh NetworkManager first".to_owned();
+        self.activate_saved_network_profile(profile, cx);
+    }
+
+    fn activate_saved_network_profile(&mut self, profile: String, cx: &mut Context<Self>) {
+        if profile.trim().is_empty() {
+            self.wifi_status = "No saved Wi-Fi profile selected; refresh NetworkManager first".to_owned();
             cx.notify();
             return;
         }
@@ -1619,7 +1621,7 @@ impl HyprDesk {
                 match result {
                     Ok(devices) => {
                         view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
-                        view.wifi_status = "Saved profile activation completed · NetworkManager device state read back".to_owned();
+                        view.wifi_status = "Profile activation completed · NetworkManager device state read back".to_owned();
                     }
                     Err(error) => view.wifi_status = format!("Profile activation failed: {error}"),
                 }
@@ -1630,96 +1632,30 @@ impl HyprDesk {
 
     fn deactivate_first_saved_network(&mut self, cx: &mut Context<Self>) {
         let profile = self.wifi_first_profile.clone();
-        if profile.is_empty() {
-            self.wifi_status =
-                "No saved profile available; refresh NetworkManager first".to_owned();
+        self.deactivate_saved_network_profile(profile, cx);
+    }
+
+    fn deactivate_saved_network_profile(&mut self, profile: String, cx: &mut Context<Self>) {
+        if profile.trim().is_empty() {
+            self.wifi_status = "No saved profile selected; refresh NetworkManager first".to_owned();
             cx.notify();
             return;
         }
         self.wifi_status = format!("Disconnecting saved profile {profile}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx
-                .background_spawn(async move { deactivate_saved_connection(&profile) })
-                .await;
+            let result = cx.background_spawn(async move { deactivate_saved_connection(&profile) }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.wifi_networks = devices
-                            .iter()
-                            .map(|device| {
-                                format!("{} · {} · {}", device.interface, device.kind, device.state)
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        view.wifi_status =
-                            "Profile disconnected · NetworkManager device state read back"
-                                .to_owned();
+                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
+                        view.wifi_status = "Profile deactivation completed · NetworkManager device state read back".to_owned();
                     }
-                    Err(error) => view.wifi_status = format!("Profile disconnect failed: {error}"),
+                    Err(error) => view.wifi_status = format!("Profile deactivation failed: {error}"),
                 }
                 cx.notify();
             });
-        })
-        .detach();
-    }
-
-    fn change_wifi_radio(&mut self, enabled: bool, cx: &mut Context<Self>) {
-        self.wifi_status = if enabled {
-            "Enabling Wi-Fi via NetworkManager…".to_owned()
-        } else {
-            "Disabling Wi-Fi via NetworkManager…".to_owned()
-        };
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            let result = cx
-                .background_spawn(async move { set_wifi_radio(enabled) })
-                .await;
-            let _ = this.update(cx, |view, cx| {
-                match result {
-                    Ok(snapshot) => {
-                        view.wifi_radio = if snapshot.radio_enabled {
-                            "Enabled".to_owned()
-                        } else {
-                            "Disabled".to_owned()
-                        };
-                        view.wifi_networks = snapshot
-                            .networks
-                            .iter()
-                            .map(|network| {
-                                format!(
-                                    "{}{} · {}% · {}",
-                                    if network.in_use { "Connected: " } else { "" },
-                                    network.ssid,
-                                    network
-                                        .signal_percent
-                                        .map(|value| value.to_string())
-                                        .unwrap_or_else(|| "signal n/a".to_owned()),
-                                    if network.security.is_empty() {
-                                        "Open/unknown security"
-                                    } else {
-                                        &network.security
-                                    }
-                                )
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        if view.wifi_networks.is_empty() {
-                            view.wifi_networks = "No visible networks".to_owned();
-                        }
-                        view.wifi_status =
-                            "Radio action completed · state verified from NetworkManager"
-                                .to_owned();
-                    }
-                    Err(error) => {
-                        view.wifi_radio = "Action failed / state unknown".to_owned();
-                        view.wifi_status = error.to_string();
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
+        }).detach();
     }
 
     fn refresh_bluetooth(&mut self, cx: &mut Context<Self>) {
@@ -2423,6 +2359,15 @@ impl HyprDesk {
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Radio: {}", self.wifi_radio)))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Saved profiles:\n{}", self.wifi_saved_profiles.clone())))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Saved profiles:\n{}", self.wifi_saved_profiles.clone())))
+                .child(v_flex().gap_2().children(self.wifi_profiles.iter().enumerate().map(|(index, profile)| {
+                    let activate_name = profile.name.clone();
+                    let disconnect_name = profile.name.clone();
+                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().background)
+                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(format!("{} · {}", profile.name, profile.kind)))
+                        .child(Button::new(format!("activate-profile-{index}")).ghost().label("Activate").on_click(cx.listener(move |view, _, _, cx| view.activate_saved_network_profile(activate_name.clone(), cx))))
+                        .child(Button::new(format!("deactivate-profile-{index}")).ghost().label("Disconnect").on_click(cx.listener(move |view, _, _, cx| view.deactivate_saved_network_profile(disconnect_name.clone(), cx))))
+                })))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.wifi_status.clone()))
                 .child(h_flex().gap_2()
                     .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))

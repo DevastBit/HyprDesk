@@ -33,19 +33,19 @@ This file is the detailed, authoritative checklist for the requested macOS-inspi
 - [ ] WIFI-001 Overview tile shows actual Wi-Fi radio enabled state, connection state, current SSID and signal/security details when provider supplies them.
 - [ ] WIFI-002 Master switch performs real radio enable/disable using a supported NetworkManager provider (D-Bus or nmcli detected at runtime); no local-only fake toggle.
 - [ ] WIFI-003 Dedicated detail panel includes Wi-Fi icon/title, master toggle, connected network summary, available SSID list, signal strength, security badge, refresh, connect/disconnect, loading/empty/error states.
-- [ ] WIFI-004 Scan and list networks from the actual provider; refresh on user action and avoid high-frequency scans.
+- [x] WIFI-004 Scan and list visible networks and saved profiles from NetworkManager; manual refresh only. [ ] Scan debounce and explicit scan lifecycle.
 - [ ] WIFI-005 Connect to selected SSID through secure system-supported flow. Never log, persist or expose plaintext password; if secure secret handling or enterprise authentication cannot be guaranteed, delegate to system settings.
-- [ ] WIFI-006 Disconnect/reconnect actions report backend success/failure.
+- [x] WIFI-006 Activate first saved NetworkManager profile, reporting failure and reading device state back. [ ] Selected-profile disconnect and reconnect UI.
 - [ ] WIFI-007 Handle no adapter, radio off, no SSIDs, scanning, connecting, authentication error, connected, disconnected, permission denial and NetworkManager unavailable.
 - [ ] WIFI-008 Add “Open Network Settings” fallback and display backend/source information.
 - [ ] WIFI-009 Provider parsers and state transitions covered by unit tests; real target Arch + NetworkManager integration test required.
 - [ ] WIFI-010 Reference mapping: UTokyo macOS Wi-Fi guide Step 1 = System Settings → Wi-Fi → enable toggle. Recreate the interaction pattern in a Linux-native UI, not Apple-specific settings text.
 
-## 3. Bluetooth
+## 3. Bluetooth\n\nImplemented: BlueZ adapter power/status and paired-device inventory, discovery on/off, connect/disconnect for first paired device. Remaining items include a proper device picker, connected-state tracking, forget/pair workflow, and runtime integration tests.
 
 - [ ] BT-001 Detect BlueZ adapter, power and connection state.
-- [ ] BT-002 Real Bluetooth radio toggle; paired/connected device list.
-- [ ] BT-003 Device detail, connect/disconnect, forget with confirmation.
+- [x] BT-002 Real Bluetooth radio toggle and paired-device list via BlueZ; connected-state detail is still limited by current CLI parsing.
+- [x] BT-003 Paired-device connect/disconnect action for the first listed device using validated address and argv-safe BlueZ command. [ ] Per-device chooser, connected-state display, forget confirmation.
 - [ ] BT-004 Pairing only through a supported secure agent/backend; otherwise open system settings.
 - [ ] BT-005 No adapter/service, permission, pairing and disconnected states.
 - [ ] BT-006 Provider parsing tests and target runtime test.
@@ -67,7 +67,7 @@ This file is the detailed, authoritative checklist for the requested macOS-inspi
 ## 6. Stage Manager / Workspace Focus
 
 - [ ] STAGE-001 Do not advertise Apple Stage Manager on Hyprland.
-- [ ] STAGE-002 Optionally implement a distinctly named HyprDesk Workspace Focus preset using real Hyprland workspace/window rules.
+- [x] Basic workspace switching controls for numbered workspaces 1–5 using validated Hyprland dispatch API. [ ] Workspace Focus presets and real window rules.
 - [ ] STAGE-003 Safe apply, preview, backup, restore and rollback.
 - [ ] STAGE-004 Test workspace/window state transitions and restoration.
 

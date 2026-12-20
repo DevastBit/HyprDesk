@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -525,6 +525,21 @@ impl HyprDesk {
             _system_worker_task: system_worker_task,
             _system_ui_task: system_ui_task,
         }
+    }
+
+    fn switch_to_workspace(&mut self, workspace: u32, cx: &mut Context<Self>) {
+        self.snapshot.status = format!("Switching to workspace {workspace}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { switch_workspace(workspace) }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.snapshot = match result {
+                    Ok(()) => read_live_snapshot(),
+                    Err(error) => LiveSnapshot { status: format!("Workspace switch failed: {error}"), ..view.snapshot.clone() },
+                };
+                cx.notify();
+            });
+        }).detach();
     }
 
     fn nav_item(
@@ -1736,7 +1751,7 @@ impl HyprDesk {
                 .child(h_flex().gap_3()
                     .child(metric_card("WORKSPACES", self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Read from Hyprland IPC", cx))
                     .child(metric_card("MONITORS", self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Detected display outputs", cx)))
-                .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),
+                .child(h_flex().gap_2()\n                    .child(Button::new("workspace-1").ghost().label("Workspace 1").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(1, cx))))\n                    .child(Button::new("workspace-2").ghost().label("Workspace 2").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(2, cx))))\n                    .child(Button::new("workspace-3").ghost().label("Workspace 3").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(3, cx))))\n                    .child(Button::new("workspace-4").ghost().label("Workspace 4").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(4, cx))))\n                    .child(Button::new("workspace-5").ghost().label("Workspace 5").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(5, cx)))))\n                .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),
             Page::Settings => v_flex()
                 .size_full()
                 .gap_5()

@@ -61,6 +61,7 @@ struct LiveSnapshot {
     monitors: Option<usize>,
     workspaces: Option<usize>,
     windows: Option<usize>,
+    windows_summary: String,
 }
 
 impl Default for LiveSnapshot {
@@ -72,6 +73,7 @@ impl Default for LiveSnapshot {
             monitors: None,
             workspaces: None,
             windows: None,
+            windows_summary: "No live client inventory".to_owned(),
         }
     }
 }
@@ -94,6 +96,16 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
+    let windows_summary = clients_result.as_ref().ok().and_then(|value| value.as_array()).map(|clients| {
+        if clients.is_empty() { return "No open windows".to_owned(); }
+        clients.iter().map(|client| {
+            let class = client.get("class").and_then(|value| value.as_str()).unwrap_or("unknown app");
+            let title = client.get("title").and_then(|value| value.as_str()).unwrap_or("untitled");
+            let address = client.get("address").and_then(|value| value.as_str()).unwrap_or("unknown address");
+            let workspace = client.get("workspace").and_then(|value| value.get("name")).and_then(|value| value.as_str()).unwrap_or("?");
+            format!("{class} · {title} · workspace {workspace} · {address}")
+        }).collect::<Vec<_>>().join("\n")
+    }).unwrap_or_else(|| "Hyprland client inventory unavailable".to_owned());
 
     let unavailable = usize::from(version_result.is_err())
         + usize::from(monitors.is_none())
@@ -126,6 +138,7 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         monitors,
         workspaces,
         windows,
+        windows_summary,
     }
 }
 
@@ -1736,7 +1749,8 @@ impl HyprDesk {
                 .p_6()
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Window Studio"))
                 .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
-                .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx)).into_any_element(),
+                .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx))
+                .child(info_panel("Live window inventory", &self.snapshot.windows_summary, cx)).into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()

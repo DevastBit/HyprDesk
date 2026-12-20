@@ -20,6 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
+use gpui::gpui_base::Disableable;
 use hyprdesk_core::{
     AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
@@ -1015,9 +1016,10 @@ impl HyprDesk {
     fn focus_window_address(&mut self, address: String, cx: &mut Context<Self>) {
         self.snapshot.status = format!("Focusing window {address}…");
         cx.notify();
+        let worker_address = address.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move { focus_window(&address) })
+                .background_spawn(async move { focus_window(&worker_address) })
                 .await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot.status = match result {
@@ -1776,6 +1778,28 @@ impl HyprDesk {
         }).detach();
     }
 
+    fn change_wifi_radio(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.wifi_status = if enabled {
+            "Enabling NetworkManager Wi-Fi radio…".to_owned()
+        } else {
+            "Disabling NetworkManager Wi-Fi radio…".to_owned()
+        };
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_wifi_radio(enabled) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.wifi_radio = if snapshot.radio_enabled { "Enabled".to_owned() } else { "Disabled".to_owned() };
+                        view.wifi_status = "Wi-Fi radio command completed · state read back".to_owned();
+                    }
+                    Err(error) => view.wifi_status = format!("Wi-Fi radio change failed: {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn refresh_bluetooth(&mut self, cx: &mut Context<Self>) {
         self.bluetooth_status = "Querying BlueZ…".to_owned();
         cx.notify();
@@ -1885,9 +1909,10 @@ impl HyprDesk {
             format!("Disconnecting {address}…")
         };
         cx.notify();
+        let worker_address = address.clone();
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move {
-                set_bluetooth_device_connection(&address, connected)
+                set_bluetooth_device_connection(&worker_address, connected)
             }).await;
             let _ = this.update(cx, |view, cx| {
                 match result {

@@ -281,3 +281,222 @@ The Control Center is intended to become a unified, real system-settings fronten
 
 - [x] SYS-NOTIF-CORE-001 Read Noctalia notification DND status and set on/off through documented IPC with read-back.
 - [x] SYS-NOTIF-UI-001 Connect Control Center Focus/DND to real asynchronous status and enable/disable actions with honest provider errors.
+
+---
+
+# AUTHORITATIVE FEATURE CONTRACT — macOS Ventura Control Center parity on Linux
+
+> **Source of truth:** This document alone defines Control Center scope, required behavior, settings, implementation status and acceptance criteria for HyprDesk. Before every task, read this file and select exact IDs below. Other task lists, roadmap notes, screenshots, UI mockups or chat messages must not override this contract. A menu title, static card, mock value, visual toggle without backend action, or successful compilation is not completion. Keep this document updated in the same commit as feature work; record evidence before changing any acceptance checkbox.
+
+## Product definition and shared behavior
+
+Every module must be a complete interactive feature, not a decorative tile:
+
+- Compact Control Center card with icon, title, meaningful live summary, state and primary quick action.
+- Click/keyboard activation of quick switch performs the real operation; clicking title/disclosure opens dedicated expanded details.
+- Expanded view includes title, back/close, live state, full supported controls, current selection, refresh/event update, provider details and native-settings handoff where needed.
+- Explicit states: idle, loading, pending, active, inactive, unavailable, unsupported, permission-required, failed and stale. Never show success before provider confirmation. Revert optimistic state on failure.
+- Every operation uses a real detected provider, validates inputs, runs off UI thread, has timeout/cancellation, returns structured result and reads authoritative state back.
+- Provider/API, device, user-session vs system scope, read/write capability and authorization requirement are discoverable.
+- Empty/missing/disconnected/unsupported/error states explain reason and recovery. No demo networks, fake devices, guessed percentages, fabricated battery time, fake signal bars or sample media in production.
+- Provider events update state; bounded polling only as fallback. No continuous expensive scan.
+- Mouse, keyboard and accessibility labels work; visible focus/hover/pressed/disabled/error states; fractional scaling and resize without clipping.
+- Destructive/security-sensitive actions require confirmation. Secrets never appear in logs, config, crash reports or telemetry.
+- Tests cover parsing, validation, state transitions, success, absent provider, permission denial, timeout, disconnect and read-back mismatch.
+
+## Control Center layout, catalog and editing
+
+- [ ] UI-CC-101 Match Ventura hierarchy: compact panel, grouped modules, concise live summaries, recognizable iconography, consistent spacing, hover/pressed feedback and disclosure.
+- [ ] UI-CC-102 Switch toggles real feature; title/arrow opens detail; slider changes real backend value with debounce and read-back.
+- [ ] UI-CC-103 Scrollable on short screens; no clipped card/footer; keyboard traversal; sensible min/max dimensions.
+- [ ] UI-CC-104 Open/close via real Hyprland keybind/window action and/or Noctalia integration; no orphan duplicate tray panel.
+- [ ] UI-CC-105 Escape/outside close where appropriate; restore invoking focus; avoid inappropriate focus stealing.
+- [ ] UI-CC-106 Visibility, pinning, ordering and size persist in versioned user config; validate IDs and recover corrupt config.
+- [ ] UI-CC-107 Catalog editor: search, categories, availability filter, add/remove, reorder, pin/unpin, supported sizes, preview, Apply/Cancel/Reset.
+- [ ] UI-CC-108 Drag-drop has keyboard alternatives and accessible reorder announcements.
+- [ ] UI-CC-109 Default layout is reference-driven; user customization does not overwrite defaults or Noctalia panel.
+- [ ] UI-CC-110 Test light/dark, fractional scale, narrow/short dimensions, keyboard-only and missing-provider states.
+
+## Module contracts — card, detail settings, operations and acceptance
+
+### M-WIFI — Wi-Fi
+Card: actual radio state, connection state, SSID and signal (provider-supplied only); quick radio toggle and detail disclosure.
+Detail: adapter selector for multiple radios; adapter/driver; Wi-Fi master switch and read-back; current connection SSID/interface/signal/frequency/band/channel/security/IP/profile; available BSS list with SSID/signal/security/band/saved marker; sorting; refresh/scan progress/debounce/cancel; connect/disconnect/reconnect; saved profile list; auto-connect; rename/edit/forget; hidden-network SSID/security flow; secure WPA personal/enterprise credential handoff; IPv4/IPv6 automatic/manual, DNS, routes, proxy, MTU and MAC options only when NM exposes safe support; native Network Settings link.
+States: no adapter, radio off, rfkill blocked, scanning, no networks, connecting, auth error, DHCP failure, connected/disconnected, profile unavailable, NM absent.
+Secrets must use NM/system secret agent; never store/log/show plaintext. D-Bus preferred; argv-safe nmcli fallback only.
+- [ ] WIFI-101 Multiple adapters and rfkill distinction.
+- [ ] WIFI-102 Scan lifecycle, BSS metadata, profiles and refresh.
+- [ ] WIFI-103 Secure connect, profile connect/disconnect and secret-safe handling.
+- [ ] WIFI-104 Forget, auto-connect, editing or native handoff.
+- [ ] WIFI-105 Tests: duplicate SSID, hidden network, no adapter, rfkill, no NM and auth failures.
+
+### M-BLUETOOTH — Bluetooth
+Card: power, paired/connected count, connected device summary, real power toggle.
+Detail: adapter selector/name/address/power/discoverability/discovery; paired, connected and nearby lists separated; name/address/device class/trusted/paired/connected state and battery only when exposed; start/stop bounded discovery; secure pair agent/passkey flow; per-device connect/disconnect; trust/untrust/forget confirmation; audio device route to Sound; errors for absent adapter/daemon, permissions, timeout, rejected pair, vanished device and unsupported profile.
+- [ ] BT-101 Per-device chooser/state/action, not first-device-only.
+- [ ] BT-102 Secure pair, trust, forget and agent flow.
+- [ ] BT-103 Handle hot unplug/disconnect during action.
+- [ ] BT-104 Test no adapter/BlueZ, discovery timeout and paired-but-disconnected.
+
+### M-SHARE — Nearby sharing (AirDrop-inspired, not AirDrop)
+Card/detail: actual provider status, peer list, receive availability and incoming-transfer status; peer identity/trust/provider; send file(s) to peer with name/size/consent/progress/cancel/result; receive consent with sender/file/size/destination/reject/accept/progress; visibility/trust/destination/notification settings; auto-accept off by default; threat model/firewall/network/privacy explanation. Never claim AirDrop interoperability unless real.
+- [ ] SHARE-101 Select and document maintained Linux provider/protocol.
+- [ ] SHARE-102 Review peer auth, consent, traversal, symlinks, overwrite, malicious filenames, size limits and exposure.
+- [ ] SHARE-103 End-to-end real transfer tests; disable until secure provider is available.
+
+### M-FOCUS — Focus / Do Not Disturb
+Card: actual DND state/profile, real one-click toggle and expiry if provider exposes it.
+Detail: DND read/write/read-back; Quiet/Work/Study/Gaming/Personal profiles labeled HyprDesk policy unless daemon supports named modes; duration/expiry/schedule only if reliably enforced; allowed apps/urgent notifications, banner/sound suppression and exceptions only if daemon supports; profile rules/automatic triggers; native notification settings.
+- [ ] FOCUS-101 Detect real notification daemon/API, not Noctalia presence alone.
+- [ ] FOCUS-102 Toggle/profile changes read back.
+- [ ] FOCUS-103 Timer survives/reconciles restart or explicitly session-only.
+- [ ] FOCUS-104 Test missing daemon, external changes and expiration.
+
+### M-WORKSPACE — Stage Manager-inspired workspace focus
+Card: current workspace and real focus/layout status; never label as Apple's Stage Manager.
+Detail: workspace list/current/monitor mapping/window inventory; create/rename/switch/move/focus where supported; real validated presets for single-task, coding, research, media, presentation and multi-window; configure group/focus/gaps/layout only when supported; preview affected windows, Apply/Cancel, backup/restore; no blind config rewrite.
+- [ ] STAGE-101 Safe Hyprland IPC window/workspace operations with read-back.
+- [ ] STAGE-102 Presets are defined, previewable, reversible and versioned.
+- [ ] STAGE-103 Handle monitor removal, window destruction and config conflict.
+
+### M-MIRROR — Screen Mirroring / Casting
+Card: actual display/mirroring state and target; never claim AirPlay absent provider.
+Detail: local monitors separated from wireless targets; local Mirror/Extend, arrangement/mode/scale where supported; wireless target discovery, protocol/capability, connect/disconnect, status and reported quality/latency; protected content/audio limits; no target, unsupported protocol, permission/auth/failure/disconnect states.
+- [ ] MIRROR-101 Choose maintained real Linux casting backend before claiming support.
+- [ ] MIRROR-102 Local multi-monitor vs wireless casting separated.
+- [ ] MIRROR-103 Real connection tests; unsupported AirPlay shown honestly.
+
+### M-DISPLAY — Display
+Card: active display summary, actual brightness slider/preset and Night Light toggle only if supported.
+Detail: monitor picker; identity/connector/active/preferred and current mode/resolution/refresh/scale/position/rotation/HDR/VRR only when exposed; brightness 0–100 safely mapped to hardware range, read-back, per-device, debounce, reset, permission and unsupported states; distinguish internal backlight from external DDC; Night Light on/off/temperature/schedule only with provider; color profile only through color management; resolution/refresh/scale/position/rotation valid modes with timed preview, confirm/revert; mirror/extend and arrangement; native settings. True Tone explicitly Apple-only.
+- [ ] DISPLAY-101 Per-monitor controls via Hyprland/DRM/provider.
+- [ ] DISPLAY-102 Safe preview and timed rollback for display mode.
+- [ ] DISPLAY-103 Brightness discovery/bounds/no-permission/external monitor tests.
+- [ ] DISPLAY-104 Night Light/color provider-backed; no fake True Tone.
+
+### M-SOUND — Sound
+Card: master volume/mute, default output name and live slider.
+Detail: output volume/mute/step/read-back; output and input picker with type/profile/availability/default/channel data; mic level/mute/privacy only when exposed; per-app playback/capture streams and volume/mute if API supports; audio profile (analog/HDMI/Bluetooth A2DP/HFP) only valid provider profiles; balance/channel/test sound when supported; backend, hotplug, no sink/source, suspended stream and permission errors; native settings.
+- [ ] SOUND-101 Real outputs/inputs, per-device selection, master volume/mute.
+- [ ] SOUND-102 Per-stream controls and verified read-back.
+- [ ] SOUND-103 Profile/BT routing and hotplug without stale data.
+- [ ] SOUND-104 Tests: PipeWire absent, PulseAudio compat, no devices, hotplug and bounds.
+
+### M-NOWPLAYING — Now Playing
+Card: real active player/title/artist/artwork/state and capability-based controls; genuine no-player state.
+Detail: multiple MPRIS player chooser; app identity; title/artist/album/artwork/duration/position; play-pause/previous/next/seek/rate only if capability advertised; smooth bounded progress updates, seek on release; stopped/playing/paused/no-player/player-gone/unsupported states; bounded safe artwork cache.
+- [ ] MEDIA-101 Multi-player chooser and capability-based transport.
+- [ ] MEDIA-102 Metadata/artwork/progress verified with real MPRIS apps.
+- [ ] MEDIA-103 Handle player start/exit and unsupported actions.
+
+### M-ACCESSIBILITY — Accessibility Shortcuts
+Card: supported configured shortcuts/current assistive state only.
+Detail: discover zoom/magnifier, screen reader, contrast, color filters, cursor size, on-screen keyboard, sticky/slow keys and visual/audio aids only if provider exists; support/current value/action/scope/source; shortcut select/key combo with conflict validation; add/remove/test/open native settings; Linux equivalents named honestly.
+- [ ] ACCESS-101 Provider detection and real actions.
+- [ ] ACCESS-102 Shortcut editor, conflict detection, keyboard and persistence.
+- [ ] ACCESS-103 Missing service and settings handoff tests.
+
+### M-BATTERY — Battery
+Card: real percentage, charge state, power source and warnings; desktop without battery = Not applicable.
+Detail: battery/UPS selector; percentage, charging state, energy/capacity, voltage/current, health/design capacity, cycles, rate/time only if exposed; charging/discharging/full/plugged/critical/degraded/unknown/absent; power profile through detected provider without conflicting managers; battery display, power saving, dim/idle/suspend only real API; charge thresholds only supported hardware; app energy only real source; native settings.
+- [ ] BAT-101 UPower inventory/state transitions.
+- [ ] BAT-102 Profiles/limits provider-backed and permission-checked.
+- [ ] BAT-103 Desktop/no battery/multiple battery/no estimate/unsupported limit tests.
+
+### M-HEARING — Hearing / audio accessibility
+Card: supported hearing/audio feature and device from actual source.
+Detail: compatible hearing devices only if provider exposes capability; mono/balance, visual sound alerts, captions or assistive audio only if Linux service supports; route/volume links to Sound; provider and limitations.
+- [ ] HEAR-101 Define Linux equivalent and provider before control UI.
+- [ ] HEAR-102 Do not claim Apple feature/protocol compatibility.
+
+### M-USER — Fast User Switching
+Card: current user/session and lock/switch availability.
+Detail: authorized AccountsService user list and session state, no sensitive account info; switch/lock/logout with confirmation and native login-manager handoff; active sessions/display/session type; no password UI or sudo/root switching.
+- [ ] USER-101 Detect display manager/logind/AccountsService and authorized scope.
+- [ ] USER-102 Real switch/lock/logout tested.
+- [ ] USER-103 Single session/no display manager/permission failure.
+
+### M-KEYBOARDLIGHT — Keyboard Brightness
+Card: real keyboard backlight value and slider/toggle only when device exists.
+Detail: keyboard backlight device list/current/max/source; slider mapped to actual range; 0/25/50/75/100 presets; auto-off only if device/provider supports; multiple device selection, refresh, permissions and absent state; never confuse display brightness with keyboard backlight.
+- [ ] KBL-101 Detect keyboard backlight independently from screen.
+- [ ] KBL-102 Read/write/read-back, bounds and permissions.
+- [ ] KBL-103 Multiple/no-device tests.
+
+## Menu Bar Only integrations
+
+### MB-CLOCK — Clock
+Time/date/calendar/time zone from real local provider; 12/24h, date format, seconds, weekday/date/calendar visibility; multiple clocks only if configured; calendar events only via real connected provider and privacy disclosure. Avoid duplicate Noctalia clock by default.
+- [ ] CLOCK-101 Persist settings and respect locale/time zone.
+
+### MB-SPOTLIGHT — Search / Launcher
+Linux-native provider, not Apple Spotlight; app/file/settings and optional web search; categories, keyboard navigation, ranking, recent search opt-in, clear history, index scope/exclusions/privacy; launch/open file/settings/safe actions; source and no-result/error states; exclude sensitive paths by default.
+- [ ] SEARCH-101 Provider, indexing/privacy and search actions tested.
+
+### MB-VOICE — Voice Assistant
+Siri is Apple-only. “Voice Assistant” only when real local/cloud provider configured; enable, mic selection, wake-word support, push-to-talk shortcut, language and permission/privacy only if provider supports. No fake listening animation or always-on mic.
+- [ ] VOICE-101 Detect provider, explain mic permission and unsupported state.
+
+### MB-BACKUP — Backup / Time Machine equivalent
+Name actual Linux provider, never call it Apple Time Machine; target, last success, next run, progress, error and retention only if reported; run/pause/resume/restore only documented safe API; restore destination/overwrite preview and confirmation; distinguish data backup, snapshot and HyprDesk export.
+- [ ] BACKUP-101 Provider discovery and truthful read-only status.
+- [ ] BACKUP-102 Run/restore API and confirmation tested.
+
+### MB-VPN — VPN
+Card actual connection/profile/provider; detail profile list, state, connect/disconnect, error, auto-connect; edit server/protocol/routes/DNS/split tunnel/credentials only supported NM plugin/native editor; secret-agent handling; no provider = unavailable, never infer from generic process/interface.
+- [ ] VPN-101 Profile enumeration, connect/disconnect and read-back.
+- [ ] VPN-102 Secure edit/credential and failure tests.
+
+## Expanded Linux System Settings pages
+
+### SYS-NETWORK
+Ethernet status/link/speed/profile; Wi-Fi scan/saved/hidden/connect/forget/auto-connect/edit; VPN/proxy state and manual/auto/PAC only real provider; IPv4/IPv6, address/prefix/gateway/DNS/routes/MTU/MAC with validation/rollback; hotspot/modem/airplane mode only supported; diagnostics for interface/address/route/DNS/gateway/connectivity and sanitized export.
+- [ ] SYS-NET-UI-101 Every setting has provider mapping, read-back, scope and privilege label.
+
+### SYS-DEVICES
+USB/peripheral inventory; storage mounted-volume/usage/mount/eject via UDisks or equivalent with safe unmount and confirmation; printer/scanner queue/status via CUPS/IPP; webcam/mic and privacy only supported API; gamepad/tablet/stylus only real provider; safe action scope and source.
+- [ ] SYS-DEV-UI-101 Hotplug and absent-provider tests; no unsafe auto mount/eject.
+
+### SYS-INPUT-LOCALE
+Keyboard layout/source add/remove/select and session/global scope; repeat/delay/compose/accessibility and shortcut conflict; mouse/touchpad speed/acceleration/scroll/tap/gestures/handedness only Hyprland/libinput/provider; language/locale/region/date/time format/time zone/NTP/input method; font scaling/cursor theme-size/default apps/MIME via desktop standards.
+- [ ] SYS-INPUT-UI-101 Validate and read back; clearly label session vs global.
+
+### SYS-DESKTOP-HYPRLAND
+Monitor/workspace/window controls through verified IPC and installed version; animations/gaps/borders/decoration/blur/shadow/layout/input only supported; keybind/window rule editor parses config, shows source, validates syntax/conflicts, previews, backs up, atomically writes, reloads, reads back and rolls back; autostart inspect/edit/remove with desktop-entry validation; wallpaper via detected Noctalia/provider preview/restore; lock/idle/suspend via existing provider; lock/logout/suspend/restart/shutdown with confirmation and session APIs.
+- [ ] SYS-DESK-UI-101 Config editor parse errors/line references/conflicts/reversible apply.
+
+### SYS-POWER-HARDWARE
+Power profiles/CPU governor/frequency/boost/GPU options only detected providers; GPU vendor/sensors edge/hotspot/memory junction/fan/VRAM/usage only when each sensor exists with units/source; fan control read-only default, write requires documented safe bounds/privilege/thermal warning; battery thresholds only supported; SMART/storage health optional; system monitor CPU/RAM/swap/GPU/VRAM/disk/network/process with bounded sampling, sort/filter, ownership and safe terminate/nice.
+- [ ] SYS-HW-UI-101 No universal fake sliders; all capability-driven and verified.
+
+### SYS-SECURITY-ADMIN
+Firewall via detected manager, never rewrite unknown rules; updates/packages via native package manager with transaction impact and explicit confirmation; Accounts/groups via authorized service; service status/log/start/stop/restart/enable/disable with scope/privilege; journal filters/time/category/redaction; privacy status only real provider; polkit/equivalent authorization; no embedded root helper/password or silent privilege escalation.
+- [ ] SYS-ADMIN-UI-101 Authorization, transaction, scope and sanitized log tests.
+
+### SYS-BACKUP-MAINTENANCE
+Detect backup/snapshot provider and scope; HyprDesk export/import with schema, preview, validation, conflict and rollback; system restore only real Timeshift/Btrfs/Snapper etc.; cleanup read-only until explicit file selection and confirmation; diagnostic bundle preview, secret sanitization and approval.
+- [ ] SYS-MAINT-UI-101 Backup/restore/diagnostics tested against real provider and safe failure.
+
+## Definition of done
+
+A task is complete only when:
+1. It exists in reference-oriented UI, not just title/placeholder.
+2. All specified settings/actions are implemented or explicitly unsupported with honest fallback.
+3. Real provider reads state and performs mutation wherever write support is claimed.
+4. Operation is read back and UI reflects authoritative state.
+5. Loading/pending/error/permission/unavailable/unsupported/disconnected states are handled.
+6. Inputs, secrets and privilege boundaries are reviewed.
+7. Unit/provider and applicable integration tests pass.
+8. CI passes fmt/check/test/clippy with warnings denied and target Arch + Hyprland + Noctalia runtime evidence is recorded.
+9. Known limitations and provider mapping are documented here.
+10. No other document, screenshot or assistant claim substitutes for these acceptance requirements.
+
+## Reference sources
+- Apple Support, Quickly change settings with Control Center: https://support.apple.com/guide/mac-help/quickly-change-settings-with-control-center-mchlc9d0e1f2/mac
+- Apple Support UK, Quickly change settings with Control Centre: https://support.apple.com/en-gb/guide/mac-help/mchlc9d0e1f2/27/mac/27
+- Apple Support, Use Control Center (interaction, customization and privacy indicators): https://support.apple.com/en-mide/guide/mac-help/mchl50f94f8f/27/mac/27
+- Apple Support UK, Customize menu bar: https://support.apple.com/en-gb/guide/mac-help/mchl4af84660/mac
+- TechRepublic, Customize macOS Ventura Control Center (user reference, Figure C): https://www.techrepublic.com/article/customize-macos-ventura-control-center/
+- Ventura Control Center module reference: https://hcsonline.com/images/PDFs/System_Settings_Ventura.pdf#page=28
+
+Reference note: Apple's current support pages may cover newer releases; confirm taxonomy and behavior against Ventura Figure C when matching the user's original screenshot. macOS names are visual/interaction references only. Linux features must use real Linux provider names and must not imply Apple protocol compatibility. This document is a specification, not proof of implementation; unchecked tasks remain open.

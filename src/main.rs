@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -371,7 +371,7 @@ struct HyprDesk {
     wifi_status: String,
     wifi_radio: String,
     wifi_networks: String,
-    wifi_saved_profiles: String,
+    wifi_saved_profiles: String,\n    wifi_first_profile: String,
     bluetooth_status: String,
     bluetooth_powered: String,
     bluetooth_devices: String,\n    bluetooth_first_address: String,
@@ -1091,7 +1091,7 @@ impl HyprDesk {
                                 if network.security.is_empty() { "Open/unknown security" } else { &network.security }
                             )).collect::<Vec<_>>().join("\n")
                         };
-                        view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
+                        view.wifi_first_profile = profiles.as_ref().ok().and_then(|items| items.first()).map(|item| item.name.clone()).unwrap_or_default();\n                        view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
                             "No saved NetworkManager profiles".to_owned()
                         } else {
                             items.iter().map(|item| format!("{} · {}", item.name, item.kind)).collect::<Vec<_>>().join("\n")
@@ -1101,7 +1101,7 @@ impl HyprDesk {
                     (Err(error), _) => {
                         view.wifi_radio = "Unavailable".to_owned();
                         view.wifi_networks = "No network data".to_owned();
-                        view.wifi_saved_profiles = "Saved profile list unavailable".to_owned();
+                        view.wifi_saved_profiles = "Saved profile list unavailable".to_owned();\n                        view.wifi_first_profile.clear();
                         view.wifi_status = error.to_string();
                     }
                 }
@@ -1110,6 +1110,30 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn activate_first_saved_network(&mut self, cx: &mut Context<Self>) {
+        let profile = self.wifi_first_profile.clone();
+        if profile.is_empty() {
+            self.wifi_status = "No saved profile available; refresh NetworkManager first".to_owned();
+            cx.notify();
+            return;
+        }
+        self.wifi_status = format!("Activating saved profile {profile}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { activate_saved_connection(&profile) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(devices) => {
+                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\\n");
+                        view.wifi_status = "Saved profile activation completed · NetworkManager device state read back".to_owned();
+                    }
+                    Err(error) => view.wifi_status = format!("Profile activation failed: {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
 
     fn change_wifi_radio(&mut self, enabled: bool, cx: &mut Context<Self>) {
         self.wifi_status = if enabled { "Enabling Wi-Fi via NetworkManager…".to_owned() } else { "Disabling Wi-Fi via NetworkManager…".to_owned() };
@@ -1605,7 +1629,7 @@ impl HyprDesk {
                 .child(h_flex().gap_2()
                     .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))
                     .child(Button::new("wifi-disable").ghost().label("Disable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))))
-                    .child(Button::new("refresh-wifi").ghost().label("Refresh state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
+                    .child(Button::new("wifi-connect-saved").ghost().label("Activate first saved profile").on_click(cx.listener(|view, _, _, cx| view.activate_first_saved_network(cx)))))\n                    .child(Button::new("refresh-wifi").ghost().label("Refresh state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
             .child(info_panel("Provider-first behavior", "The UI only shows real provider results. NetworkManager scan/status is currently read-only; connect/disconnect and credential-safe mutation are still being implemented.", cx))
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Bluetooth · BlueZ"))

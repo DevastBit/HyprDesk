@@ -1089,12 +1089,12 @@ impl HyprDesk {
                                 network.ssid,
                                 network.signal_percent.map(|value| format!("{value}%")).unwrap_or_else(|| "signal n/a".to_owned()),
                                 if network.security.is_empty() { "Open/unknown security" } else { &network.security }
-                            )).collect::<Vec<_>>().join("\\n")
+                            )).collect::<Vec<_>>().join("\n")
                         };
                         view.wifi_saved_profiles = profiles.map(|items| if items.is_empty() {
                             "No saved NetworkManager profiles".to_owned()
                         } else {
-                            items.iter().map(|item| format!("{} · {}", item.name, item.kind)).collect::<Vec<_>>().join("\\n")
+                            items.iter().map(|item| format!("{} · {}", item.name, item.kind)).collect::<Vec<_>>().join("\n")
                         }).unwrap_or_else(|error| format!("Saved profiles unavailable: {error}"));
                         view.wifi_status = "Live NetworkManager scan and saved-profile inventory".to_owned();
                     }

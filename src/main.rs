@@ -278,18 +278,26 @@ fn save_theme(light: bool) -> Result<(), String> {
 
 fn read_keybind_inventory() -> Result<(String, String, String), String> {
     let config = ConfigFile::discover().map_err(|error| error.to_string())?;
+    let mut seen_chords = std::collections::HashSet::new();
+    let mut conflicts = Vec::new();
     let entries = config.content.lines().enumerate().filter_map(|(index, line)| {
         let trimmed = line.trim();
         if trimmed.starts_with('#') { return None; }
-        let (directive, _) = trimmed.split_once('=')?;
+        let (directive, value) = trimmed.split_once('=')?;
         let directive = directive.trim();
         if !matches!(directive, "bind" | "bindl" | "bindr" | "bindm" | "bindd" | "bindn" | "binde" | "bindc") { return None; }
-        Some(format!("{}: {}", index + 1, trimmed))
+        let fields: Vec<_> = value.splitn(4, ',').map(str::trim).collect();
+        let chord = if fields.len() >= 2 { format!("{}+{}", fields[0].to_ascii_lowercase(), fields[1].to_ascii_lowercase()) } else { String::new() };
+        let duplicate = !chord.is_empty() && !seen_chords.insert(chord.clone());
+        if duplicate { conflicts.push(format!("line {} repeats chord {}", index + 1, chord)); }
+        Some(format!("{}: {}{}", index + 1, trimmed, if duplicate { "  [POSSIBLE CONFLICT]" } else { "" }))
     }).collect::<Vec<_>>();
-    let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\n") };
+    let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\\n") };
+    let conflict_report = if conflicts.is_empty() { "No duplicate chords detected in parsed hyprlang binds".to_owned() } else { conflicts.join("\\n") };
     let validation = validate_config(&config.path).map(|report| {
-        if report.is_empty() || report.eq_ignore_ascii_case("no errors") { "Hyprland reports no config errors".to_owned() } else { report }
-    }).unwrap_or_else(|error| format!("Config validation failed: {error}"));
+        let diagnostics = if report.is_empty() || report.eq_ignore_ascii_case("no errors") { "Hyprland reports no config errors".to_owned() } else { report };
+        format!("{}\\n{}", diagnostics, conflict_report)
+    }).unwrap_or_else(|error| format!("Config validation failed: {error}\\n{}", conflict_report));
     Ok((config.path.display().to_string(), result, validation))
 }
 

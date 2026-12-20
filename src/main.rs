@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, ConfigFile, read_host_snapshot, read_gpu_snapshots, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, ConfigFile, validate_config, read_host_snapshot, read_gpu_snapshots, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -276,7 +276,7 @@ fn save_theme(light: bool) -> Result<(), String> {
         .map_err(|error| format!("Could not save {}: {error}", path.display()))
 }
 
-fn read_keybind_inventory() -> Result<(String, String), String> {
+fn read_keybind_inventory() -> Result<(String, String, String), String> {
     let config = ConfigFile::discover().map_err(|error| error.to_string())?;
     let entries = config.content.lines().enumerate().filter_map(|(index, line)| {
         let trimmed = line.trim();
@@ -287,7 +287,7 @@ fn read_keybind_inventory() -> Result<(String, String), String> {
         Some(format!("{}: {}", index + 1, trimmed))
     }).collect::<Vec<_>>();
     let result = if entries.is_empty() { "No hyprlang bind directives found. Lua configs need the Lua-aware parser.".to_owned() } else { entries.join("\\n") };
-    Ok((config.path.display().to_string(), result))
+    let validation = validate_config(&config.path).map(|report| if report.is_empty() { \"Hyprland reports no config errors\".to_owned() } else { report }).unwrap_or_else(|error| format!(\"Config validation failed: {error}\"));\n    Ok((config.path.display().to_string(), result, validation))
 }
 
 fn metric_card(
@@ -587,7 +587,7 @@ impl HyprDesk {
             timezone: "—".to_owned(),
             ntp_status: "—".to_owned(),
             dnd_status: "Not queried yet · Noctalia IPC optional".to_owned(),
-            dnd_enabled: "—".to_owned(),\n            keybind_config_path: "Not queried".to_owned(),\n            keybind_inventory: "Press refresh to read current Hyprland config".to_owned(),\n            keybind_status: "Read-only inventory; no config changes made".to_owned(),
+            dnd_enabled: "—".to_owned(),\n            keybind_config_path: "Not queried".to_owned(),\n            keybind_inventory: "Press refresh to read current Hyprland config".to_owned(),\n            keybind_status: "Read-only inventory; no config changes made".to_owned(),\n            keybind_validation: "Not validated yet".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1908,7 +1908,7 @@ impl HyprDesk {
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Keybinds"))
                 .child(info_panel("Current Hyprland config", &self.keybind_config_path, cx))
                 .child(info_panel("Read-only bind inventory", &self.keybind_inventory, cx))
-                .child(info_panel("Status", &self.keybind_status, cx))
+                .child(info_panel("Status", &self.keybind_status, cx))\n                .child(info_panel("Hyprland config diagnostics", &self.keybind_validation, cx))
                 .child(Button::new("refresh-keybind-inventory").ghost().label("Refresh config bindings").on_click(cx.listener(|view, _, _, cx| view.refresh_keybind_inventory(cx))))
                 .child(info_panel("Editor / conflict detection", "Lua keybind parsing, conflict detection, preview and guarded apply/rollback are not yet implemented. This inventory only reads simple hyprlang bind directives.", cx)).into_any_element(),
             Page::Workspaces => v_flex()

@@ -21,9 +21,20 @@
 
 No new feature modules are to be started until M008–M013 pass. Existing core functionality remains isolated in `crates/hyprdesk-core`.
 
-## Functional UI progress\n\n- [x] Add live Hyprland window inventory with individually validated focus/close actions for every listed client in Window Studio.\n- [x] Add monitor resolution/refresh/scale and workspace ID/name/monitor/window inventory to Workspace Studio.\n- [x] Add read-only hyprlang bind directive inventory with config path/status to Keybinds; Lua parsing and editing remain open.\n- [x] Add live workspace/monitor inventory and dynamic switch controls for every reported positive workspace ID (validated 1–99).\n- [x] Add saved NetworkManager profile list with per-profile activation/deactivation controls using argv-safe nmcli calls.\n- [x] Add BlueZ paired-device connect/disconnect for the first listed device and discovery on/off controls.\n- [x] Add PipeWire sink/source inventory, per-output default selection by validated numeric ID, and live volume/mute controls.\n- [x] Add AMD DRM GPU busy/VRAM and hwmon temperature snapshot to Activity Center, with missing sysfs metrics displayed as unavailable.\n- [x] Add dedicated Network, Bluetooth, Sound and Display pages to the sidebar, separate from the Control Center overview.
-- [x] Add per-profile NetworkManager actions, per-device paired Bluetooth connect/disconnect, per-output PipeWire routing, per-window focus/close and live workspace switching.
-- [ ] Complete module catalog customization, safe full config editor, Lua-aware keybind conflict detection and target runtime acceptance.\n\n## Preserved core work
+## Functional UI progress
+
+- [x] Live Hyprland client inventory with individually validated focus and close actions for each listed window.
+- [x] Live monitor/workspace summaries and dynamic workspace switching for every reported positive ID within the validated 1–99 range.
+- [x] Read-only hyprlang bind inventory and Hyprland config diagnostics; Lua parsing/editor remains open.
+- [x] NetworkManager scan/radio state and saved profile inventory with per-profile activate/disconnect actions using argv-safe calls.
+- [x] BlueZ adapter power/discovery controls and per-device paired-device connect/disconnect actions.
+- [x] PipeWire sink/source inventory, live default volume/mute and per-output routing by validated numeric device ID.
+- [x] Dedicated Network, Bluetooth, Sound and Display pages in addition to Control Center overview.
+- [x] Activity Center process table (PID/name/RSS/state) with live procfs refresh and name/RSS sorting.
+- [x] AMD DRM GPU busy/VRAM and hwmon temperature snapshots; unsupported metrics remain explicitly unavailable.
+- [ ] Full configurable module catalog, safe keybind/window-rule editor, Lua-aware conflict detection and target Arch/Hyprland runtime acceptance.
+
+## Preserved core work
 
 - [x] Hyprland session and IPC discovery.
 - [x] Monitor, workspace, client and active-window query methods.

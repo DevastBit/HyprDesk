@@ -110,17 +110,19 @@ pub fn parse_audio_devices(output: &str) -> Vec<AudioDevice> {
     let mut devices = Vec::new();
     for line in output.lines() {
         let trimmed = line.trim();
-        if trimmed == "Sinks:" {
+        // wpctl prefixes section headings with tree glyphs like "├─ Sinks:".
+        let heading = trimmed.trim_start_matches(['│', '├', '└', '─', ' ']).trim();
+        if heading == "Sinks:" {
             section_input = false;
             in_devices = true;
             continue;
         }
-        if trimmed == "Sources:" {
+        if heading == "Sources:" {
             section_input = true;
             in_devices = true;
             continue;
         }
-        if trimmed.ends_with(':') && trimmed != "Sinks:" && trimmed != "Sources:" {
+        if heading.ends_with(':') {
             in_devices = false;
         }
         if !in_devices {

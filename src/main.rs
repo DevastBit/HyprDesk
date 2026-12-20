@@ -21,16 +21,16 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 use hyprdesk_core::{
-    AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, SavedConnection, activate_saved_connection,
-    close_window, deactivate_saved_connection, discover_provider_capabilities, focus_window,
-    media_transport, read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot,
-    read_default_audio, read_gpu_snapshots, read_host_snapshot, read_media_snapshot,
-    read_noctalia_dnd, read_noctalia_theme, read_processes, read_saved_connections,
-    read_time_snapshot, read_wifi_snapshot, requires_state_refresh, set_backlight_brightness,
-    set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
-    set_default_audio_device, set_default_audio_mute, set_default_audio_volume, set_noctalia_dnd,
-    set_noctalia_theme_mode, set_ntp_enabled, set_runtime_bool_option, set_wifi_radio,
-    switch_workspace, validate_config,
+    AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
+    SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
+    discover_provider_capabilities, focus_window, media_transport, read_audio_devices,
+    read_backlight_brightness, read_bluetooth_snapshot, read_default_audio, read_gpu_snapshots,
+    read_host_snapshot, read_media_snapshot, read_noctalia_dnd, read_noctalia_theme,
+    read_processes, read_saved_connections, read_time_snapshot, read_wifi_snapshot,
+    requires_state_refresh, set_backlight_brightness, set_bluetooth_device_connection,
+    set_bluetooth_discovery, set_bluetooth_power, set_default_audio_device, set_default_audio_mute,
+    set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
+    set_runtime_bool_option, set_wifi_radio, switch_workspace, validate_config,
 };
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
@@ -218,16 +218,34 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .ok()
         .and_then(|value| value.as_array())
         .map(|clients| {
-            clients.iter().filter_map(|client| {
-                let address = client.get("address")?.as_str()?.to_owned();
-                if address.is_empty() { return None; }
-                Some(WindowEntry {
-                    class: client.get("class").and_then(|value| value.as_str()).unwrap_or("unknown app").to_owned(),
-                    title: client.get("title").and_then(|value| value.as_str()).unwrap_or("untitled").to_owned(),
-                    workspace: client.get("workspace").and_then(|value| value.get("name")).and_then(|value| value.as_str()).unwrap_or("?").to_owned(),
-                    address,
+            clients
+                .iter()
+                .filter_map(|client| {
+                    let address = client.get("address")?.as_str()?.to_owned();
+                    if address.is_empty() {
+                        return None;
+                    }
+                    Some(WindowEntry {
+                        class: client
+                            .get("class")
+                            .and_then(|value| value.as_str())
+                            .unwrap_or("unknown app")
+                            .to_owned(),
+                        title: client
+                            .get("title")
+                            .and_then(|value| value.as_str())
+                            .unwrap_or("untitled")
+                            .to_owned(),
+                        workspace: client
+                            .get("workspace")
+                            .and_then(|value| value.get("name"))
+                            .and_then(|value| value.as_str())
+                            .unwrap_or("?")
+                            .to_owned(),
+                        address,
+                    })
                 })
-            }).collect::<Vec<_>>()
+                .collect::<Vec<_>>()
         })
         .unwrap_or_default();
     let windows_summary = clients_result
@@ -723,25 +741,25 @@ impl HyprDesk {
                             Ok(processes) => {
                                 process_inventory = processes;
                                 process_summary = process_inventory
-                                .iter()
-                                .map(|process| {
-                                    format!(
-                                        "PID {} · {} · {} · UID {} · {}",
-                                        process.pid,
-                                        process.name,
-                                        process
-                                            .resident_kib
-                                            .map(|value| format_kib(value))
-                                            .unwrap_or_else(|| "RSS n/a".to_owned()),
-                                        process
-                                            .uid
-                                            .map(|value| value.to_string())
-                                            .unwrap_or_else(|| "n/a".to_owned()),
-                                        process.state.as_deref().unwrap_or("state n/a")
-                                    )
-                                })
-                                .collect::<Vec<_>>()
-                                .join("\n");
+                                    .iter()
+                                    .map(|process| {
+                                        format!(
+                                            "PID {} · {} · {} · UID {} · {}",
+                                            process.pid,
+                                            process.name,
+                                            process
+                                                .resident_kib
+                                                .map(|value| format_kib(value))
+                                                .unwrap_or_else(|| "RSS n/a".to_owned()),
+                                            process
+                                                .uid
+                                                .map(|value| value.to_string())
+                                                .unwrap_or_else(|| "n/a".to_owned()),
+                                            process.state.as_deref().unwrap_or("state n/a")
+                                        )
+                                    })
+                                    .collect::<Vec<_>>()
+                                    .join("\n");
                             }
                             Err(error) => {
                                 process_inventory.clear();
@@ -954,7 +972,9 @@ impl HyprDesk {
         self.snapshot.status = format!("Focusing window {address}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { focus_window(&address) }).await;
+            let result = cx
+                .background_spawn(async move { focus_window(&address) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot.status = match result {
                     Ok(()) => format!("Focused window {address}"),
@@ -962,14 +982,17 @@ impl HyprDesk {
                 };
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn close_window_address(&mut self, address: String, cx: &mut Context<Self>) {
         self.snapshot.status = format!("Closing window {address}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { close_window(&address) }).await;
+            let result = cx
+                .background_spawn(async move { close_window(&address) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot = match result {
                     Ok(()) => read_live_snapshot(),
@@ -980,7 +1003,8 @@ impl HyprDesk {
                 };
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn switch_to_workspace(&mut self, workspace: u32, cx: &mut Context<Self>) {
@@ -1597,10 +1621,16 @@ impl HyprDesk {
                                 .collect::<Vec<_>>()
                                 .join("\n")
                         };
-                        view.wifi_profiles = profiles.as_ref().map(|items| items.clone()).unwrap_or_default();
-                        view.wifi_first_profile = view.wifi_profiles
+                        view.wifi_profiles = profiles
+                            .as_ref()
+                            .map(|items| items.clone())
+                            .unwrap_or_default();
+                        view.wifi_first_profile = view
+                            .wifi_profiles
                             .iter()
-                            .find(|item| item.kind.contains("wireless") || item.kind.contains("wifi"))
+                            .find(|item| {
+                                item.kind.contains("wireless") || item.kind.contains("wifi")
+                            })
                             .map(|item| item.name.clone())
                             .unwrap_or_default();
                         view.wifi_saved_profiles = profiles
@@ -1641,25 +1671,37 @@ impl HyprDesk {
 
     fn activate_saved_network_profile(&mut self, profile: String, cx: &mut Context<Self>) {
         if profile.trim().is_empty() {
-            self.wifi_status = "No saved Wi-Fi profile selected; refresh NetworkManager first".to_owned();
+            self.wifi_status =
+                "No saved Wi-Fi profile selected; refresh NetworkManager first".to_owned();
             cx.notify();
             return;
         }
         self.wifi_status = format!("Activating saved profile {profile}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { activate_saved_connection(&profile) }).await;
+            let result = cx
+                .background_spawn(async move { activate_saved_connection(&profile) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
-                        view.wifi_status = "Profile activation completed · NetworkManager device state read back".to_owned();
+                        view.wifi_networks = devices
+                            .iter()
+                            .map(|device| {
+                                format!("{} · {} · {}", device.interface, device.kind, device.state)
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        view.wifi_status =
+                            "Profile activation completed · NetworkManager device state read back"
+                                .to_owned();
                     }
                     Err(error) => view.wifi_status = format!("Profile activation failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn deactivate_first_saved_network(&mut self, cx: &mut Context<Self>) {
@@ -1782,7 +1824,12 @@ impl HyprDesk {
         .detach();
     }
 
-    fn change_bluetooth_device(&mut self, address: String, connected: bool, cx: &mut Context<Self>) {
+    fn change_bluetooth_device(
+        &mut self,
+        address: String,
+        connected: bool,
+        cx: &mut Context<Self>,
+    ) {
         if address.is_empty() {
             self.bluetooth_status = "Select a paired device after refreshing BlueZ".to_owned();
             cx.notify();
@@ -1912,19 +1959,34 @@ impl HyprDesk {
         self.audio_status = format!("Selecting PipeWire output {id}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { set_default_audio_device(id) }).await;
+            let result = cx
+                .background_spawn(async move { set_default_audio_device(id) })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
                         view.audio_inventory = devices.clone();
-                        view.audio_devices = devices.iter().map(|item| format!("{}{} · {}", if item.is_default { "Default: " } else { "" }, item.name, if item.is_input { "Input" } else { "Output" })).collect::<Vec<_>>().join("\n");
-                        view.audio_status = "Output selected · PipeWire device inventory verified".to_owned();
+                        view.audio_devices = devices
+                            .iter()
+                            .map(|item| {
+                                format!(
+                                    "{}{} · {}",
+                                    if item.is_default { "Default: " } else { "" },
+                                    item.name,
+                                    if item.is_input { "Input" } else { "Output" }
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        view.audio_status =
+                            "Output selected · PipeWire device inventory verified".to_owned();
                     }
                     Err(error) => view.audio_status = format!("Output selection failed: {error}"),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {
@@ -2458,35 +2520,217 @@ impl HyprDesk {
     fn render_activity(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let mut processes = self.system_snapshot.process_inventory.clone();
         if self.process_sort_name {
-            processes.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()).then(left.pid.cmp(&right.pid)));
+            processes.sort_by(|left, right| {
+                left.name
+                    .to_lowercase()
+                    .cmp(&right.name.to_lowercase())
+                    .then(left.pid.cmp(&right.pid))
+            });
         } else {
-            processes.sort_by(|left, right| right.resident_kib.cmp(&left.resident_kib).then(left.pid.cmp(&right.pid)));
+            processes.sort_by(|left, right| {
+                right
+                    .resident_kib
+                    .cmp(&left.resident_kib)
+                    .then(left.pid.cmp(&right.pid))
+            });
         }
-        v_flex().size_full().gap_5().p_6()
-            .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Activity Center"))
-            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.system_snapshot.status.clone()))
-            .child(h_flex().gap_3().child(metric_card("CPU LOAD", self.system_snapshot.cpu_percent.clone(), "Measured from procfs counter deltas", cx)).child(metric_card("RAM", self.system_snapshot.memory_percent.clone(), "Used / total", cx)))
-            .child(h_flex().gap_3().child(metric_card("MEMORY USED", self.system_snapshot.memory_used.clone(), "MemTotal minus MemAvailable", cx)).child(metric_card("MEMORY TOTAL", self.system_snapshot.memory_total.clone(), "Physical memory", cx)))
-            .child(h_flex().gap_3().child(metric_card("SWAP USED", self.system_snapshot.swap_used.clone(), "Used / total", cx)).child(metric_card("SWAP TOTAL", self.system_snapshot.swap_total.clone(), "Swap capacity", cx)))
-            .child(info_panel("System uptime", &self.system_snapshot.uptime, cx))
-            .child(info_panel("Battery / UPS", &self.system_snapshot.battery, cx))
-            .child(v_flex().gap_2().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(h_flex().items_center().justify_between()
-                    .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Process table · up to 20 processes"))
-                    .child(Button::new("process-sort").ghost().label(if self.process_sort_name { "Sort by memory" } else { "Sort by name" }).on_click(cx.listener(|view, _, _, cx| { view.process_sort_name = !view.process_sort_name; cx.notify(); }))))
-                .child(h_flex().items_center().gap_3()
-                    .child(div().w(px(70.)).text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("PID"))
-                    .child(div().flex_1().text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("Process"))
-                    .child(div().w(px(100.)).text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("RSS"))
-                    .child(div().w(px(60.)).text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().muted_foreground).child("State")))
-                )
-                .children(processes.iter().map(|process| h_flex().items_center().gap_3().p_2().rounded(px(8.))
-                    .child(div().w(px(70.)).text_sm().text_color(cx.theme().muted_foreground).child(process.pid.to_string()))
-                    .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(process.name.clone()))
-                    .child(div().w(px(100.)).text_sm().text_color(cx.theme().muted_foreground).child(process.resident_kib.map(format_kib).unwrap_or_else(|| "RSS n/a".to_owned())))
-                    .child(div().w(px(60.)).text_sm().text_color(cx.theme().muted_foreground).child(process.state.clone().unwrap_or_else(|| "—".to_owned())))))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.processes.clone()))
-            .child(info_panel("GPU / VRAM / temperature", &self.system_snapshot.gpu, cx))
+        v_flex()
+            .size_full()
+            .gap_5()
+            .p_6()
+            .child(
+                div()
+                    .text_2xl()
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(cx.theme().foreground)
+                    .child("Activity Center"),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(self.system_snapshot.status.clone()),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(metric_card(
+                        "CPU LOAD",
+                        self.system_snapshot.cpu_percent.clone(),
+                        "Measured from procfs counter deltas",
+                        cx,
+                    ))
+                    .child(metric_card(
+                        "RAM",
+                        self.system_snapshot.memory_percent.clone(),
+                        "Used / total",
+                        cx,
+                    )),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(metric_card(
+                        "MEMORY USED",
+                        self.system_snapshot.memory_used.clone(),
+                        "MemTotal minus MemAvailable",
+                        cx,
+                    ))
+                    .child(metric_card(
+                        "MEMORY TOTAL",
+                        self.system_snapshot.memory_total.clone(),
+                        "Physical memory",
+                        cx,
+                    )),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(metric_card(
+                        "SWAP USED",
+                        self.system_snapshot.swap_used.clone(),
+                        "Used / total",
+                        cx,
+                    ))
+                    .child(metric_card(
+                        "SWAP TOTAL",
+                        self.system_snapshot.swap_total.clone(),
+                        "Swap capacity",
+                        cx,
+                    )),
+            )
+            .child(info_panel(
+                "System uptime",
+                &self.system_snapshot.uptime,
+                cx,
+            ))
+            .child(info_panel(
+                "Battery / UPS",
+                &self.system_snapshot.battery,
+                cx,
+            ))
+            .child(
+                v_flex()
+                    .gap_2()
+                    .p_4()
+                    .rounded(px(16.))
+                    .bg(cx.theme().popover)
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(cx.theme().foreground)
+                                    .child("Process table · up to 20 processes"),
+                            )
+                            .child(
+                                Button::new("process-sort")
+                                    .ghost()
+                                    .label(if self.process_sort_name {
+                                        "Sort by memory"
+                                    } else {
+                                        "Sort by name"
+                                    })
+                                    .on_click(cx.listener(|view, _, _, cx| {
+                                        view.process_sort_name = !view.process_sort_name;
+                                        cx.notify();
+                                    })),
+                            ),
+                    )
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .gap_3()
+                            .child(
+                                div()
+                                    .w(px(70.))
+                                    .text_xs()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("PID"),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .text_xs()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("Process"),
+                            )
+                            .child(
+                                div()
+                                    .w(px(100.))
+                                    .text_xs()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("RSS"),
+                            )
+                            .child(
+                                div()
+                                    .w(px(60.))
+                                    .text_xs()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("State"),
+                            ),
+                    ),
+            )
+            .children(processes.iter().map(|process| {
+                h_flex()
+                    .items_center()
+                    .gap_3()
+                    .p_2()
+                    .rounded(px(8.))
+                    .child(
+                        div()
+                            .w(px(70.))
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(process.pid.to_string()),
+                    )
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_sm()
+                            .text_color(cx.theme().foreground)
+                            .child(process.name.clone()),
+                    )
+                    .child(
+                        div()
+                            .w(px(100.))
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(
+                                process
+                                    .resident_kib
+                                    .map(format_kib)
+                                    .unwrap_or_else(|| "RSS n/a".to_owned()),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .w(px(60.))
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(process.state.clone().unwrap_or_else(|| "—".to_owned())),
+                    )
+            }))
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(self.system_snapshot.processes.clone()),
+            )
+            .child(info_panel(
+                "GPU / VRAM / temperature",
+                &self.system_snapshot.gpu,
+                cx,
+            ))
     }
 
     fn render_content(&self, cx: &mut Context<Self>) -> impl IntoElement {

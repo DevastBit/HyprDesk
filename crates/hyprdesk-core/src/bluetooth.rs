@@ -9,6 +9,7 @@ pub struct BluetoothSnapshot {
     pub powered: Option<bool>,
     pub discovering: Option<bool>,
     pub paired_devices: Vec<String>,
+    pub known_devices: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,6 +81,7 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         powered,
         discovering,
         paired_devices,
+        known_devices,
     })
 }
 

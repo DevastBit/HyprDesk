@@ -37,7 +37,7 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 
 - [ ] GPUI-only Control Center overview and module catalog, grouped like macOS Ventura Figure C.
 - [ ] Wi-Fi tile and dedicated network settings panel inspired by UTokyo macOS Wi-Fi Step 1, with real NetworkManager state/actions and secure system fallback.
-- [x] Bluetooth adapter state/power, paired-device connect/disconnect, and discovery start/stop through BlueZ with address validation.\n- [ ] Device picker, pairing workflow, and stronger command/read-back verification across BlueZ versions.
+- [x] Bluetooth adapter state/power, paired-device connect/disconnect, known/discovered device inventory, and discovery start/stop through BlueZ with address validation.\n- [ ] Dynamic device picker, pairing workflow, forget action, and stronger command/read-back verification across BlueZ versions.
 - [x] Initial real Wi-Fi radio/scan/device status and radio enable/disable through NetworkManager, with Control Center refresh and read-back.
 - [x] Real BlueZ adapter power/status/paired-device query and power controls in Control Center.\n- [x] Core API for validated BlueZ paired-device connect/disconnect, with hardware-address validation and argv-safe command execution; Control Center per-device actions remain to be wired.
 - [x] PipeWire default sink volume/mute query and controls in Control Center.

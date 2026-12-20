@@ -575,30 +575,29 @@ impl HyprDesk {
                                     div()
                                         .text_xs()
                                         .text_color(cx.theme().muted_foreground)
-                                        .child("HYPRLAND CONTROL"),
+                                        .child("DESKTOP CONTROL"),
                                 ),
                         ),
                 ),
             )
             .child(
-                SidebarGroup::new("Workspace").child(SidebarMenu::new().children([
+                SidebarGroup::new("Overview").child(SidebarMenu::new().children([
                     self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
+                    self.nav_item(Page::ControlCenter, "Control Center", IconName::PanelLeft, cx),
                     self.nav_item(Page::Activity, "Activity Center", IconName::Settings, cx),
-                    self.nav_item(
-                        Page::ControlCenter,
-                        "Control Center",
-                        IconName::PanelLeft,
-                        cx,
-                    ),
-                    self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
-                    self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
                 ])),
             )
             .child(
-                SidebarGroup::new("Configuration").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
+                SidebarGroup::new("Workspace").child(SidebarMenu::new().children([
+                    self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
+                    self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
                     self.nav_item(Page::Keybinds, "Keybinds", IconName::Inbox, cx),
-                    self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
+                ])),
+            )
+            .child(
+                SidebarGroup::new("Personalization").child(SidebarMenu::new().children([
+                    self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
+                    self.nav_item(Page::Settings, "System Settings", IconName::Settings, cx),
                 ])),
             )
             .footer(
@@ -612,18 +611,21 @@ impl HyprDesk {
                                 .text_color(cx.theme().muted_foreground)
                                 .child("SESSION"),
                         )
-                        .child(div().text_sm().text_color(cx.theme().foreground).child(
-                            if self.snapshot.connected {
-                                "Hyprland connected"
-                            } else {
-                                "Waiting for Hyprland"
-                            },
-                        ))
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(cx.theme().foreground)
+                                .child(if self.snapshot.connected {
+                                    "Hyprland · Connected"
+                                } else {
+                                    "Hyprland · Waiting"
+                                }),
+                        )
                         .child(
                             div()
                                 .text_xs()
                                 .text_color(cx.theme().muted_foreground)
-                                .child("Noctalia remains your shell"),
+                                .child("Noctalia shell integration"),
                         ),
                 ),
             )

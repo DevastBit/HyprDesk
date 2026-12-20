@@ -201,3 +201,21 @@ mod window_address_tests {
         assert!(focus_window("0x12345678901234567").is_err());
     }
 }
+
+
+/// Close a compositor client by its validated hexadecimal address.
+pub fn close_window(address: &str) -> Result<(), IpcError> {
+    let normalized = address.strip_prefix("0x").unwrap_or(address);
+    if normalized.is_empty() || normalized.len() > 16 || !normalized.chars().all(|ch| ch.is_ascii_hexdigit()) {
+        return Err(IpcError::Command("window address must be a hexadecimal client address".to_owned()));
+    }
+    let ipc = HyprlandIpc::discover()?;
+    let selector = format!("address:0x{normalized}");
+    let output = Command::new(&ipc.session.hyprctl)
+        .args(["dispatch", "closewindow", selector.as_str()])
+        .output()?;
+    if !output.status.success() {
+        return Err(IpcError::Command(String::from_utf8_lossy(&output.stderr).trim().to_owned()));
+    }
+    Ok(())
+}

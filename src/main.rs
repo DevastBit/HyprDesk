@@ -398,7 +398,7 @@ struct HyprDesk {
     wifi_saved_profiles: String,\n    wifi_first_profile: String,
     bluetooth_status: String,
     bluetooth_powered: String,
-    bluetooth_devices: String,\n    bluetooth_first_address: String,
+    bluetooth_devices: String,\n    bluetooth_known_devices: String,\n    bluetooth_first_address: String,
     audio_status: String,
     audio_volume: String,
     audio_muted: String,\n    audio_devices: String,\n    audio_first_sink: Option<u32>,
@@ -526,7 +526,7 @@ impl HyprDesk {
             wifi_networks: "—".to_owned(),
             bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),
             bluetooth_powered: "—".to_owned(),
-            bluetooth_devices: "—".to_owned(),\n            bluetooth_first_address: String::new(),
+            bluetooth_devices: "—".to_owned(),\n            bluetooth_known_devices: "No discovered devices".to_owned(),\n            bluetooth_first_address: String::new(),
             audio_status: "Not queried yet · wpctl provider required".to_owned(),
             audio_volume: "—".to_owned(),
             audio_muted: "—".to_owned(),\n            audio_devices: "Device inventory not queried".to_owned(),\n            audio_first_sink: None,
@@ -1253,12 +1253,12 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
-                        view.bluetooth_first_address = snapshot.paired_devices.first().and_then(|entry| entry.split_whitespace().next()).unwrap_or("").to_owned();\n                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
+                        view.bluetooth_known_devices = if snapshot.known_devices.is_empty() { "No known/discovered devices".to_owned() } else { snapshot.known_devices.join("\\n") };\n                        view.bluetooth_first_address = snapshot.paired_devices.first().and_then(|entry| entry.split_whitespace().next()).unwrap_or("").to_owned();\n                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\n") };
                         view.bluetooth_status = format!("BlueZ · adapter: {}", snapshot.adapter_name.unwrap_or_else(|| "unknown".to_owned()));
                     }
                     Err(error) => {
                         view.bluetooth_powered = "Unavailable".to_owned();
-                        view.bluetooth_devices = "No device data".to_owned();\n                        view.bluetooth_first_address.clear();
+                        view.bluetooth_devices = "No device data".to_owned();\n                        view.bluetooth_known_devices = "Device inventory unavailable".to_owned();\n                        view.bluetooth_first_address.clear();
                         view.bluetooth_status = error.to_string();
                     }
                 }
@@ -1756,7 +1756,7 @@ impl HyprDesk {
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Bluetooth · BlueZ"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_powered.clone()))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_devices.clone()))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_devices.clone()))\n                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Known/discovered:\\n{}", self.bluetooth_known_devices.clone())))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.bluetooth_status.clone()))
                 .child(h_flex().gap_2()
                     .child(Button::new("bluetooth-enable").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))

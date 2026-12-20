@@ -2883,7 +2883,7 @@ impl HyprDesk {
                 .child(h_flex().gap_3()
                     .child(metric_card("WORKSPACES", self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Read from Hyprland IPC", cx))
                     .child(metric_card("MONITORS", self.snapshot.monitors.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Detected display outputs", cx)))
-                .child(v_flex().gap__2().children(self.snapshot.workspaces_inventory.iter().enumerate().map(|(index, workspace)| {
+                .child(v_flex().gap_2().children(self.snapshot.workspaces_inventory.iter().enumerate().map(|(index, workspace)| {
                     let workspace_id = workspace.id;
                     h_flex().items_center().justify_between().gap_3().p_3().rounded(px(10.)).bg(cx.theme().popover)
                         .child(v_flex().flex_1().gap_1()

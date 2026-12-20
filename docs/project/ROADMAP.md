@@ -46,6 +46,7 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 - [ ] Focus/DND, Display, advanced Sound device routing, Battery policy and VPN integrations through detected Linux providers.
 - [ ] Honest support map for AirDrop, Stage Manager, Screen Mirroring, True Tone, Siri, Time Machine and other Apple-only functions; Linux equivalents must be clearly named and backed by real capabilities.
 - [ ] Other Modules: Accessibility Shortcuts, Hearing, Fast User Switching and Keyboard Brightness, with device/service capability detection.
+- [x] Dedicated Network, Bluetooth, Sound and Display pages in the sidebar, in addition to the Control Center quick-control overview.
 - [ ] Module search, category filters, visibility, order, pinning, persistence and unavailable states.
 - [ ] Provider tests, error/permission/disconnect states and target Arch + Hyprland runtime acceptance.
 

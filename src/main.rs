@@ -29,7 +29,7 @@ use hyprdesk_core::{
     read_processes, read_saved_connections, read_time_snapshot, read_wifi_snapshot,
     requires_state_refresh, set_backlight_brightness, set_bluetooth_device_connection,
     set_bluetooth_discovery, set_bluetooth_power, forget_bluetooth_device, set_default_audio_device, set_default_audio_mute,
-    set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
+    set_default_audio_volume, set_default_audio_source, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
     set_runtime_bool_option, set_wifi_radio, switch_workspace, validate_config,
 };
 
@@ -2115,6 +2115,28 @@ impl HyprDesk {
         .detach();
     }
 
+    fn select_audio_source(&mut self, id: u32, cx: &mut Context<Self>) {
+        self.audio_status = format!("Selecting PipeWire input {id}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_default_audio_source(id) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(devices) => {
+                        view.audio_inventory = devices.clone();
+                        view.audio_devices = devices.iter().map(|item| format!(
+                            "{}{} · {}", if item.is_default { "Default: " } else { "" },
+                            item.name, if item.is_input { "Input" } else { "Output" }
+                        )).collect::<Vec<_>>().join("\\n");
+                        view.audio_status = "Input selected · PipeWire device inventory verified".to_owned();
+                    }
+                    Err(error) => view.audio_status = format!("Input selection failed: {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {
         self.audio_status = "Changing output volume…".to_owned();
         cx.notify();
@@ -2919,6 +2941,13 @@ impl HyprDesk {
                     h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().popover)
                         .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(format!("{}{} · ID {}", if device.is_default { "Current output · " } else { "" }, device.name, device.id)))
                         .child(Button::new(format!("sound-select-output-{index}")).ghost().label(if device.is_default { "Selected" } else { "Use output" }).disabled(device.is_default).on_click(cx.listener(move |view, _, _, cx| view.select_audio_sink(id, cx))))
+                })))
+                .child(div().text_sm().text_color(cx.theme().foreground).child("Input devices · default microphone"))
+                .child(v_flex().gap_2().children(self.audio_inventory.iter().filter(|item| item.is_input).enumerate().map(|(index, device)| {
+                    let id = device.id;
+                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().popover)
+                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(format!("{}{} · ID {}", if device.is_default { "Current input · " } else { "" }, device.name, device.id)))
+                        .child(Button::new(format!("sound-select-input-{index}")).ghost().label(if device.is_default { "Selected" } else { "Use input" }).disabled(device.is_default).on_click(cx.listener(move |view, _, _, cx| view.select_audio_source(id, cx))))
                 })))
                 .child(h_flex().gap_2()
                     .child(Button::new("sound-volume-down").ghost().label("Volume −").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx))))

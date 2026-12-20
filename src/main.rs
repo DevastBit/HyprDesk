@@ -2485,7 +2485,7 @@ impl HyprDesk {
                     .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(process.name.clone()))
                     .child(div().w(px(100.)).text_sm().text_color(cx.theme().muted_foreground).child(process.resident_kib.map(format_kib).unwrap_or_else(|| "RSS n/a".to_owned())))
                     .child(div().w(px(60.)).text_sm().text_color(cx.theme().muted_foreground).child(process.state.clone().unwrap_or_else(|| "—".to_owned())))))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.processes.clone())))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.processes.clone()))
             .child(info_panel("GPU / VRAM / temperature", &self.system_snapshot.gpu, cx))
     }
 

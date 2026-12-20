@@ -88,6 +88,17 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
+    let monitors_summary = monitors_result.as_ref().ok().and_then(|value| value.as_array()).map(|items| {
+        if items.is_empty() { return "No monitor outputs reported".to_owned(); }
+        items.iter().map(|monitor| {
+            let name = monitor.get("name").and_then(|value| value.as_str()).unwrap_or("unknown output");
+            let width = monitor.get("width").and_then(|value| value.as_i64()).unwrap_or(0);
+            let height = monitor.get("height").and_then(|value| value.as_i64()).unwrap_or(0);
+            let refresh = monitor.get("refreshRate").and_then(|value| value.as_f64()).map(|value| format!("{value:.2} Hz")).unwrap_or_else(|| "refresh n/a".to_owned());
+            let scale = monitor.get("scale").and_then(|value| value.as_f64()).map(|value| format!("{value:.2}x")).unwrap_or_else(|| "scale n/a".to_owned());
+            format!("{name} · {width}×{height} · {refresh} · {scale}")
+        }).collect::<Vec<_>>().join("\n")
+    }).unwrap_or_else(|| "Hyprland monitor inventory unavailable".to_owned());
     let workspaces = workspaces_result
         .as_ref()
         .ok()
@@ -1854,7 +1865,7 @@ impl HyprDesk {
                     .child(Button::new("workspace-3").ghost().label("Workspace 3").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(3, cx))))
                     .child(Button::new("workspace-4").ghost().label("Workspace 4").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(4, cx))))
                     .child(Button::new("workspace-5").ghost().label("Workspace 5").on_click(cx.listener(|view, _, _, cx| view.switch_to_workspace(5, cx)))))
-                .child(info_panel("Live workspace inventory", &self.snapshot.workspaces_summary, cx))
+                .child(info_panel("Live workspace inventory", &self.snapshot.workspaces_summary, cx))\n                .child(info_panel("Live monitor inventory", &self.snapshot.monitors_summary, cx))
                 .child(info_panel("Workspace editor", "Live counts are real compositor data. Workspace creation and layout editing are not enabled in this migration milestone.", cx)).into_any_element(),
             Page::Settings => v_flex()
                 .size_full()

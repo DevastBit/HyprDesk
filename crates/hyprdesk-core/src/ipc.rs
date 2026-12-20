@@ -219,3 +219,15 @@ pub fn close_window(address: &str) -> Result<(), IpcError> {
     }
     Ok(())
 }
+
+
+#[cfg(test)]
+mod close_window_validation_tests {
+    use super::*;
+
+    #[test]
+    fn close_window_rejects_non_hex_addresses_before_dispatch() {
+        assert!(close_window("bad selector").is_err());
+        assert!(close_window("0x12345678901234567").is_err());
+    }
+}

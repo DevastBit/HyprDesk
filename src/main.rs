@@ -41,6 +41,10 @@ const SYSTEM_SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
 enum Page {
     Home,
     ControlCenter,
+    Network,
+    Bluetooth,
+    Sound,
+    Display,
     Appearance,
     Windows,
     Keybinds,
@@ -54,6 +58,10 @@ impl Page {
         match self {
             Self::Home => "Desktop Overview",
             Self::ControlCenter => "Control Center",
+            Self::Network => "Network",
+            Self::Bluetooth => "Bluetooth",
+            Self::Sound => "Sound",
+            Self::Display => "Display",
             Self::Appearance => "Theme Studio",
             Self::Windows => "Window Studio",
             Self::Keybinds => "Keybinds",
@@ -1058,6 +1066,14 @@ impl HyprDesk {
                         cx,
                     ),
                     self.nav_item(Page::Activity, "Activity Center", IconName::Settings, cx),
+                ])),
+            )
+            .child(
+                SidebarGroup::new("Modules").child(SidebarMenu::new().children([
+                    self.nav_item(Page::Network, "Network", IconName::Wifi, cx),
+                    self.nav_item(Page::Bluetooth, "Bluetooth", IconName::Bluetooth, cx),
+                    self.nav_item(Page::Sound, "Sound", IconName::Volume2, cx),
+                    self.nav_item(Page::Display, "Display", IconName::Monitor, cx),
                 ])),
             )
             .child(
@@ -2484,6 +2500,78 @@ impl HyprDesk {
             Page::ControlCenter => self.render_control_center(cx).into_any_element(),
             Page::Activity => self.render_activity(cx).into_any_element(),
 
+            Page::Network => v_flex().size_full().gap_5().p_6()
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Network"))
+                .child(info_panel("NetworkManager status", &self.wifi_status, cx))
+                .child(metric_card("WI-FI RADIO", self.wifi_radio.clone(), "Actual NetworkManager radio state", cx))
+                .child(info_panel("Visible networks", &self.wifi_networks, cx))
+                .child(info_panel("Saved profiles", &self.wifi_saved_profiles, cx))
+                .child(h_flex().gap_2()
+                    .child(Button::new("network-power-on").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))
+                    .child(Button::new("network-power-off").ghost().label("Disable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))))
+                    .child(Button::new("network-refresh").ghost().label("Refresh networks").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
+                .child(v_flex().gap_2().children(self.wifi_profiles.iter().enumerate().map(|(index, profile)| {
+                    let activate_name = profile.name.clone();
+                    let disconnect_name = profile.name.clone();
+                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().popover)
+                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(format!("{} · {}", profile.name, profile.kind)))
+                        .child(Button::new(format!("network-activate-{index}")).ghost().label("Connect").on_click(cx.listener(move |view, _, _, cx| view.activate_saved_network_profile(activate_name.clone(), cx))))
+                        .child(Button::new(format!("network-disconnect-{index}")).ghost().label("Disconnect").on_click(cx.listener(move |view, _, _, cx| view.deactivate_saved_network_profile(disconnect_name.clone(), cx))))
+                })))
+                .into_any_element(),
+            Page::Bluetooth => v_flex().size_full().gap_5().p_6()
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Bluetooth"))
+                .child(info_panel("BlueZ adapter", &self.bluetooth_status, cx))
+                .child(metric_card("RADIO", self.bluetooth_powered.clone(), "Verified adapter state", cx))
+                .child(info_panel("Known and discovered devices", &self.bluetooth_known_devices, cx))
+                .child(v_flex().gap_2().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
+                    let address = entry.split_whitespace().nth(1).unwrap_or("").to_owned();
+                    let display = entry.strip_prefix("Device ").unwrap_or(entry).to_owned();
+                    let connect_address = address.clone();
+                    let disconnect_address = address.clone();
+                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().popover)
+                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(display))
+                        .child(Button::new(format!("bt-page-connect-{index}")).ghost().label("Connect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
+                        .child(Button::new(format!("bt-page-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
+                })))
+                .child(h_flex().gap_2()
+                    .child(Button::new("bluetooth-page-power-on").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))
+                    .child(Button::new("bluetooth-page-power-off").ghost().label("Power off").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(false, cx))))
+                    .child(Button::new("bluetooth-page-scan-on").ghost().label("Start scan").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(true, cx))))
+                    .child(Button::new("bluetooth-page-scan-off").ghost().label("Stop scan").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(false, cx))))
+                    .child(Button::new("bluetooth-page-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx)))))
+                .into_any_element(),
+            Page::Sound => v_flex().size_full().gap_5().p_6()
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Sound"))
+                .child(info_panel("PipeWire / WirePlumber", &self.audio_status, cx))
+                .child(metric_card("DEFAULT OUTPUT", self.audio_volume.clone(), "Current volume", cx))
+                .child(info_panel("Mute", &self.audio_muted, cx))
+                .child(info_panel("Output and input inventory", &self.audio_devices, cx))
+                .child(h_flex().gap_2()
+                    .child(Button::new("sound-volume-down").ghost().label("Volume −").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx))))
+                    .child(Button::new("sound-volume-up").ghost().label("Volume +").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx))))
+                    .child(Button::new("sound-unmute").ghost().label("Unmute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(false, cx))))
+                    .child(Button::new("sound-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(true, cx))))
+                    .child(Button::new("sound-select-default").ghost().label("Select first listed output").on_click(cx.listener(|view, _, _, cx| view.select_first_audio_sink(cx))))
+                    .child(Button::new("sound-refresh").ghost().label("Refresh devices").on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx)))))
+                .into_any_element(),
+            Page::Display => v_flex().size_full().gap_5().p_6()
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Display & Desktop"))
+                .child(info_panel("Hyprland monitor outputs", &self.snapshot.monitors_summary, cx))
+                .child(info_panel("Backlight provider", &self.brightness_status, cx))
+                .child(metric_card("BACKLIGHT", self.brightness_percent.clone(), "Detected writable device brightness", cx))
+                .child(h_flex().gap_2()
+                    .child(Button::new("display-brightness-low").ghost().label("25%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(25, cx))))
+                    .child(Button::new("display-brightness-mid").ghost().label("50%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(50, cx))))
+                    .child(Button::new("display-brightness-high").ghost().label("75%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(75, cx))))
+                    .child(Button::new("display-brightness-max").ghost().label("100%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(100, cx))))
+                    .child(Button::new("display-refresh").ghost().label("Refresh monitor/backlight").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_brightness(cx); }))))
+                .child(info_panel("Desktop focus / DND", &self.dnd_status, cx))
+                .child(h_flex().gap_2()
+                    .child(Button::new("display-dnd-on").ghost().label("Enable DND").on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))))
+                    .child(Button::new("display-dnd-off").ghost().label("Disable DND").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
+                    .child(Button::new("display-refresh-dnd").ghost().label("Refresh DND").on_click(cx.listener(|view, _, _, cx| view.refresh_dnd(cx)))))
+                .into_any_element(),
             Page::Appearance => self.render_appearance(cx).into_any_element(),
             Page::Windows => v_flex()
                 .size_full()

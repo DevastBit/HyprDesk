@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -1188,6 +1188,25 @@ impl HyprDesk {
         }).detach();
     }
 
+    fn change_bluetooth_discovery(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.bluetooth_status = if enabled { "Starting BlueZ discovery…".to_owned() } else { "Stopping BlueZ discovery…".to_owned() };
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { set_bluetooth_discovery(enabled) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.bluetooth_powered = snapshot.powered.map(|value| if value { "Powered on" } else { "Powered off" }).unwrap_or("No adapter / state unknown").to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() { "No paired devices".to_owned() } else { snapshot.paired_devices.join("\\n") };
+                        view.bluetooth_status = format!("Discovery command completed · discovering: {}", snapshot.discovering.map(|value| value.to_string()).unwrap_or_else(|| "unknown".to_owned()));
+                    }
+                    Err(error) => view.bluetooth_status = format!("Discovery failed: {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn change_bluetooth_device(&mut self, connected: bool, cx: &mut Context<Self>) {
         let address = self.bluetooth_first_address.clone();
         if address.is_empty() {
@@ -1639,7 +1658,7 @@ impl HyprDesk {
                 .child(h_flex().gap_2()
                     .child(Button::new("bluetooth-enable").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))
                     .child(Button::new("bluetooth-disable").ghost().label("Power off").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(false, cx))))
-                    .child(Button::new("bluetooth-connect").ghost().label("Connect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(true, cx))))\n                    .child(Button::new("bluetooth-disconnect").ghost().label("Disconnect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(false, cx))))\n                    .child(Button::new("bluetooth-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx)))))
+                    .child(Button::new("bluetooth-connect").ghost().label("Connect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(true, cx))))\n                    .child(Button::new("bluetooth-scan-on").ghost().label("Start discovery").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(true, cx))))\n                    .child(Button::new("bluetooth-scan-off").ghost().label("Stop discovery").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(false, cx))))\n                    .child(Button::new("bluetooth-disconnect").ghost().label("Disconnect first paired").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_device(false, cx))))\n                    .child(Button::new("bluetooth-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx)))))
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Audio · PipeWire"))
                 .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Volume: {} · {}", self.audio_volume, self.audio_muted)))

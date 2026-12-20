@@ -1938,6 +1938,42 @@ impl HyprDesk {
         }).detach();
     }
 
+
+    fn forget_bluetooth_device(&mut self, address: String, cx: &mut Context<Self>) {
+        if address.is_empty() {
+            self.bluetooth_status = "Choose a paired device to forget".to_owned();
+            cx.notify();
+            return;
+        }
+        self.bluetooth_status = format!("Removing paired device {address}…");
+        cx.notify();
+        let worker_address = address.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move {
+                forget_bluetooth_device(&worker_address)
+            }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
+                            "No paired devices".to_owned()
+                        } else {
+                            snapshot.paired_devices.join("\\n")
+                        };
+                        view.bluetooth_known_devices = if snapshot.known_devices.is_empty() {
+                            "No known/discovered devices".to_owned()
+                        } else {
+                            snapshot.known_devices.join("\\n")
+                        };
+                        view.bluetooth_status = format!("BlueZ removed {address}; paired inventory read back");
+                    }
+                    Err(error) => view.bluetooth_status = format!("Could not forget {address}: {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn change_bluetooth_power(&mut self, enabled: bool, cx: &mut Context<Self>) {
         self.bluetooth_status = if enabled {
             "Powering Bluetooth on…".to_owned()
@@ -2848,6 +2884,7 @@ impl HyprDesk {
                         .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(display))
                         .child(Button::new(format!("bt-page-connect-{index}")).ghost().label("Connect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
                         .child(Button::new(format!("bt-page-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
+                        .child(Button::new(format!("bt-page-forget-{index}")).ghost().label("Forget").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.forget_bluetooth_device(address.clone(), cx))))
                 })))
                 .child(h_flex().gap_2()
                     .child(Button::new("bluetooth-page-power-on").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))

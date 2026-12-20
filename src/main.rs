@@ -2542,6 +2542,12 @@ impl HyprDesk {
                 .child(metric_card("DEFAULT OUTPUT", self.audio_volume.clone(), "Current volume", cx))
                 .child(info_panel("Mute", &self.audio_muted, cx))
                 .child(info_panel("Output and input inventory", &self.audio_devices, cx))
+                .child(v_flex().gap_2().children(self.audio_inventory.iter().filter(|item| !item.is_input).enumerate().map(|(index, device)| {
+                    let id = device.id;
+                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().popover)
+                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(format!("{}{} · ID {}", if device.is_default { "Current output · " } else { "" }, device.name, device.id)))
+                        .child(Button::new(format!("sound-select-output-{index}")).ghost().label(if device.is_default { "Selected" } else { "Use output" }).disabled(device.is_default).on_click(cx.listener(move |view, _, _, cx| view.select_audio_sink(id, cx))))
+                })))
                 .child(h_flex().gap_2()
                     .child(Button::new("sound-volume-down").ghost().label("Volume −").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx))))
                     .child(Button::new("sound-volume-up").ghost().label("Volume +").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx))))

@@ -17,7 +17,7 @@
 - [ ] Measure RAM, startup time and GPU usage.
 - [ ] Evaluate Wayland Layer Shell behavior after normal window stability.
 
-Feature development remains paused until Phase 0 acceptance is complete.
+Feature development continues on main while Phase 0 acceptance remains an explicit verification gate. Do not claim runtime acceptance until CI and the owner's Arch + Hyprland checks pass.
 
 ## Phase 1 — Native Hyprland integration
 

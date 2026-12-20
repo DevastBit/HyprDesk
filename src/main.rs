@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -1180,6 +1180,30 @@ impl HyprDesk {
         }).detach();
     }
 
+    fn deactivate_first_saved_network(&mut self, cx: &mut Context<Self>) {
+        let profile = self.wifi_first_profile.clone();
+        if profile.is_empty() {
+            self.wifi_status = "No saved profile available; refresh NetworkManager first".to_owned();
+            cx.notify();
+            return;
+        }
+        self.wifi_status = format!("Disconnecting saved profile {profile}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { deactivate_saved_connection(&profile) }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(devices) => {
+                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\\n");
+                        view.wifi_status = "Profile disconnected · NetworkManager device state read back".to_owned();
+                    }
+                    Err(error) => view.wifi_status = format!("Profile disconnect failed: {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn change_wifi_radio(&mut self, enabled: bool, cx: &mut Context<Self>) {
         self.wifi_status = if enabled { "Enabling Wi-Fi via NetworkManager…".to_owned() } else { "Disabling Wi-Fi via NetworkManager…".to_owned() };
         cx.notify();
@@ -1714,7 +1738,7 @@ impl HyprDesk {
                 .child(h_flex().gap_2()
                     .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))
                     .child(Button::new("wifi-disable").ghost().label("Disable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))))
-                    .child(Button::new("wifi-connect-saved").ghost().label("Activate first saved profile").on_click(cx.listener(|view, _, _, cx| view.activate_first_saved_network(cx)))))\n                    .child(Button::new("refresh-wifi").ghost().label("Refresh state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
+                    .child(Button::new("wifi-connect-saved").ghost().label("Activate first saved profile").on_click(cx.listener(|view, _, _, cx| view.activate_first_saved_network(cx))))\n                    .child(Button::new("wifi-disconnect-saved").ghost().label("Disconnect first saved profile").on_click(cx.listener(|view, _, _, cx| view.deactivate_first_saved_network(cx)))))\n                    .child(Button::new("refresh-wifi").ghost().label("Refresh state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx)))))
             .child(info_panel("Provider-first behavior", "The UI only shows real provider results. NetworkManager scan/status is currently read-only; connect/disconnect and credential-safe mutation are still being implemented.", cx))
             .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Bluetooth · BlueZ"))

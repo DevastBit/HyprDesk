@@ -65,6 +65,14 @@ impl Page {
 }
 
 #[derive(Clone)]
+struct WindowEntry {
+    class: String,
+    title: String,
+    workspace: String,
+    address: String,
+}
+
+#[derive(Clone)]
 struct LiveSnapshot {
     connected: bool,
     status: String,
@@ -76,6 +84,7 @@ struct LiveSnapshot {
     workspaces_summary: String,
     windows_first_address: String,
     windows_summary: String,
+    windows_inventory: Vec<WindowEntry>,
 }
 
 impl Default for LiveSnapshot {
@@ -91,6 +100,7 @@ impl Default for LiveSnapshot {
             workspaces_summary: "No live workspace inventory".to_owned(),
             windows_first_address: String::new(),
             windows_summary: "No live client inventory".to_owned(),
+            windows_inventory: Vec::new(),
         }
     }
 }
@@ -195,6 +205,23 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .and_then(|value| value.as_str())
         .unwrap_or("")
         .to_owned();
+    let windows_inventory = clients_result
+        .as_ref()
+        .ok()
+        .and_then(|value| value.as_array())
+        .map(|clients| {
+            clients.iter().filter_map(|client| {
+                let address = client.get("address")?.as_str()?.to_owned();
+                if address.is_empty() { return None; }
+                Some(WindowEntry {
+                    class: client.get("class").and_then(|value| value.as_str()).unwrap_or("unknown app").to_owned(),
+                    title: client.get("title").and_then(|value| value.as_str()).unwrap_or("untitled").to_owned(),
+                    workspace: client.get("workspace").and_then(|value| value.get("name")).and_then(|value| value.as_str()).unwrap_or("?").to_owned(),
+                    address,
+                })
+            }).collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
     let windows_summary = clients_result
         .as_ref()
         .ok()
@@ -265,6 +292,7 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         workspaces_summary,
         windows_first_address,
         windows_summary,
+        windows_inventory,
     }
 }
 
@@ -896,41 +924,26 @@ impl HyprDesk {
         .detach();
     }
 
-    fn focus_first_window(&mut self, cx: &mut Context<Self>) {
-        let address = self.snapshot.windows_first_address.clone();
-        if address.is_empty() {
-            self.snapshot.status = "No window address available to focus".to_owned();
-            cx.notify();
-            return;
-        }
+    fn focus_window_address(&mut self, address: String, cx: &mut Context<Self>) {
+        self.snapshot.status = format!("Focusing window {address}…");
+        cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx
-                .background_spawn(async move { focus_window(&address) })
-                .await;
+            let result = cx.background_spawn(async move { focus_window(&address) }).await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot.status = match result {
-                    Ok(()) => "Focused first listed client".to_owned(),
+                    Ok(()) => format!("Focused window {address}"),
                     Err(error) => format!("Window focus failed: {error}"),
                 };
                 cx.notify();
             });
-        })
-        .detach();
+        }).detach();
     }
 
-    fn close_first_window(&mut self, cx: &mut Context<Self>) {
-        let address = self.snapshot.windows_first_address.clone();
-        if address.is_empty() {
-            self.snapshot.status = "No window address available to close".to_owned();
-            cx.notify();
-            return;
-        }
-        self.snapshot.status = format!("Closing client {address}…");
+    fn close_window_address(&mut self, address: String, cx: &mut Context<Self>) {
+        self.snapshot.status = format!("Closing window {address}…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx
-                .background_spawn(async move { close_window(&address) })
-                .await;
+            let result = cx.background_spawn(async move { close_window(&address) }).await;
             let _ = this.update(cx, |view, cx| {
                 view.snapshot = match result {
                     Ok(()) => read_live_snapshot(),
@@ -941,8 +954,7 @@ impl HyprDesk {
                 };
                 cx.notify();
             });
-        })
-        .detach();
+        }).detach();
     }
 
     fn switch_to_workspace(&mut self, workspace: u32, cx: &mut Context<Self>) {
@@ -2497,11 +2509,19 @@ impl HyprDesk {
                 .gap_5()
                 .p_6()
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Window Studio"))
-                .child(info_panel("Read-only session overview", "The live client count is shown on Home. Window rules and per-application settings remain disabled until their editor is connected.", cx))
+                .child(info_panel("Live window controls", "Each row is sourced from Hyprland clients IPC. Focus and close actions target that row's compositor address; closing a window may discard unsaved application work.", cx))
                 .child(metric_card("CURRENT WINDOWS", self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned()), "Real Hyprland client count", cx))
-                .child(info_panel("Live window inventory", &self.snapshot.windows_summary, cx))
-                .child(Button::new("focus-first-window").ghost().label("Focus first listed window").on_click(cx.listener(|view, _, _, cx| view.focus_first_window(cx))))
-                .child(Button::new("close-first-window").ghost().label("Close first listed window").on_click(cx.listener(|view, _, _, cx| view.close_first_window(cx))))
+                .child(v_flex().gap_2().children(self.snapshot.windows_inventory.iter().enumerate().map(|(index, window)| {
+                    let address_focus = window.address.clone();
+                    let address_close = window.address.clone();
+                    h_flex().items_center().justify_between().gap_3().p_3().rounded(px(12.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                        .child(v_flex().flex_1().min_w_0().gap_1()
+                            .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(window.class.clone()))
+                            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(window.title.clone()))
+                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("Workspace {} · {}", window.workspace, window.address))))
+                        .child(Button::new(format!("focus-client-{index}")).ghost().label("Focus").on_click(cx.listener(move |view, _, _, cx| view.focus_window_address(address_focus.clone(), cx))))
+                        .child(Button::new(format!("close-client-{index}")).ghost().label("Close").on_click(cx.listener(move |view, _, _, cx| view.close_window_address(address_close.clone(), cx))))
+                }))
                 .into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()

@@ -20,7 +20,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, ConfigFile, read_host_snapshot, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
+use hyprdesk_core::{EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, ConfigFile, read_host_snapshot, read_gpu_snapshots, read_processes, read_wifi_snapshot, read_saved_connections, activate_saved_connection, deactivate_saved_connection, set_wifi_radio, read_bluetooth_snapshot, set_bluetooth_power, set_bluetooth_device_connection, set_bluetooth_discovery, read_default_audio, read_audio_devices, set_default_audio_device, set_default_audio_mute, set_default_audio_volume, read_media_snapshot, media_transport, set_runtime_bool_option, read_backlight_brightness, set_backlight_brightness, read_noctalia_theme, set_noctalia_theme_mode, read_noctalia_dnd, set_noctalia_dnd, read_time_snapshot, set_ntp_enabled, requires_state_refresh, discover_provider_capabilities, switch_workspace, focus_window};
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const EVENT_RECONNECT_DELAY: Duration = Duration::from_secs(2);
@@ -485,6 +485,16 @@ impl HyprDesk {
 
                         Ok(host) => {
                             let snapshot = system_snapshot_from_host(&host, previous_cpu.as_ref(), process_summary.clone());
+                            let mut snapshot = snapshot;
+                            let gpu_data = read_gpu_snapshots();
+                            snapshot.gpu = if gpu_data.is_empty() { "No supported GPU sysfs metrics found".to_owned() } else {
+                                gpu_data.iter().map(|gpu| {
+                                    let busy = gpu.busy_percent.map(|value| format!("{}% busy", value)).unwrap_or_else(|| "busy n/a".to_owned());
+                                    let vram = gpu.vram_used_bytes.zip(gpu.vram_total_bytes).map(|(used, total)| format!("{:.1}/{:.1} GiB VRAM", used as f64 / 1073741824.0, total as f64 / 1073741824.0)).unwrap_or_else(|| "VRAM n/a".to_owned());
+                                    let temps = gpu.temperatures_millidegrees.iter().map(|(label, value)| format!("{label}: {:.1}°C", *value as f64 / 1000.0)).collect::<Vec<_>>().join(", ");
+                                    format!("{} · {} · {} · {}", gpu.name, busy, vram, if temps.is_empty() { "temperature n/a" } else { &temps })
+                                }).collect::<Vec<_>>().join("\n")
+                            };
                             previous_cpu = Some(host.cpu.clone());
                             if system_sender.send(snapshot).is_err() { return; }
                         }
@@ -1876,7 +1886,7 @@ impl HyprDesk {
                 .child(h_flex().gap_3().child(metric_card("SWAP USED", self.system_snapshot.swap_used.clone(), "Used / total", cx)).child(metric_card("SWAP TOTAL", self.system_snapshot.swap_total.clone(), "Swap capacity", cx)))
                 .child(info_panel("System uptime", &self.system_snapshot.uptime, cx))
                 .child(info_panel("Battery / UPS", &self.system_snapshot.battery, cx))
-                .child(info_panel("Top resident-memory processes", &self.system_snapshot.processes, cx))
+                .child(info_panel("Top resident-memory processes", &self.system_snapshot.processes, cx))\n                .child(info_panel("GPU / VRAM / temperature", &self.system_snapshot.gpu, cx))
                 .into_any_element(),
 
             Page::Appearance => self.render_appearance(cx).into_any_element(),

@@ -52,6 +52,8 @@ enum Page {
     Network,
     Bluetooth,
     Sound,
+    InputDevices,
+    Integration,
     Display,
     Appearance,
     ThemeStudio,
@@ -77,7 +79,9 @@ impl Page {
             Self::ControlCenter => "Control Center",
             Self::Network => "Network",
             Self::Bluetooth => "Bluetooth",
-            Self::Sound => "Sound",
+            Self::Sound => "Audio Studio",
+            Self::InputDevices => "Input Devices Studio",
+            Self::Integration => "Hyprland Integration Engine",
             Self::Display => "Display",
             Self::Appearance => "Appearance",
             Self::ThemeStudio => "Theme Studio",
@@ -1535,12 +1539,14 @@ impl HyprDesk {
                     self.nav_item(Page::Workspaces, "Workspace Manager", IconName::Calendar, cx),
                     self.nav_item(Page::LayoutStudio, "Layout Studio", IconName::LayoutDashboard, cx),
                     self.nav_item(Page::AnimationStudio, "Animation Studio", IconName::Settings, cx),
-                    self.nav_item(Page::Appearance, "Appearance", IconName::Settings, cx),
+                    self.nav_item(Page::Appearance, "Appearance Studio", IconName::Settings, cx),
+                    self.nav_item(Page::InputDevices, "Input Devices Studio", IconName::Settings, cx),
                 ])),
             )
             .child(
                 SidebarGroup::new("CONFIGURATION").child(SidebarMenu::new().children([
-                    self.nav_item(Page::ConfigEditor, "Config Editor", IconName::Inbox, cx),
+                    self.nav_item(Page::ConfigEditor, "Config Studio", IconName::Inbox, cx),
+                    self.nav_item(Page::Integration, "Hyprland Integration Engine", IconName::Settings, cx),
                     self.nav_item(Page::Profiles, "Profiles", IconName::Folder, cx),
                     self.nav_item(Page::BackupRestore, "Backup & Restore", IconName::Folder, cx),
                     self.nav_item(Page::Diagnostics, "Diagnostics", IconName::Settings, cx),
@@ -5109,6 +5115,37 @@ impl HyprDesk {
                     .child(Button::new("bluetooth-page-scan-on").ghost().label("Start scan").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(true, cx))))
                     .child(Button::new("bluetooth-page-scan-off").ghost().label("Stop scan").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(false, cx))))
                     .child(Button::new("bluetooth-page-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx)))))
+                .into_any_element(),
+            Page::InputDevices => v_flex().size_full().gap_5().p_6()
+                .child(v_flex().gap_1()
+                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Input Devices Studio"))
+                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Live input inventory from PipeWire/WirePlumber; device selection changes the active microphone.")))
+                .child(info_panel("Audio provider", &self.audio_status, cx))
+                .child(info_panel("Default microphone", &self.audio_muted, cx))
+                .child(v_flex().gap_2().children(self.audio_inventory.iter().filter(|device| device.is_input).enumerate().map(|(index, device)| {
+                    let id = device.id;
+                    h_flex().items_center().justify_between().gap_3().p_4().rounded(px(14.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                        .child(v_flex().flex_1().gap_1()
+                            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(device.name.clone()))
+                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("PipeWire device ID {} · {}", id, if device.is_default { "Default source" } else { "Available source" }))))
+                        .child(Button::new(format!("input-source-{index}")).primary().label(if device.is_default { "Active" } else { "Set default" }).disabled(device.is_default).on_click(cx.listener(move |view, _, _, cx| view.select_audio_source(id, cx))))
+                })))
+                .child(Button::new("input-refresh").ghost().label("Refresh input inventory").on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx))))
+                .into_any_element(),
+            Page::Integration => v_flex().size_full().gap_5().p_6()
+                .child(v_flex().gap_1()
+                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Hyprland Integration Engine"))
+                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Live IPC-backed compositor integration, safe configuration apply and provider capability discovery.")))
+                .child(metric_card("IPC CONNECTION", self.snapshot.status.clone(), "Live Hyprland socket2 session", cx))
+                .child(info_panel("Hyprland version", &self.snapshot.version, cx))
+                .child(info_panel("Monitor inventory", &self.snapshot.monitors_summary, cx))
+                .child(info_panel("Workspace inventory", &self.snapshot.workspaces_summary, cx))
+                .child(info_panel("Client inventory", &self.snapshot.windows_summary, cx))
+                .child(info_panel("Provider discovery", &self.provider_status, cx))
+                .child(info_panel("Integration safety", "Config changes use validation, automatic backup, reload, IPC verification and rollback on failure.", cx))
+                .child(h_flex().gap_2()
+                    .child(Button::new("integration-refresh").primary().label("Refresh IPC & providers").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_providers(cx); })))
+                    .child(Button::new("integration-open-config").ghost().label("Open Config Studio").on_click(cx.listener(|view, _, _, cx| { view.page = Page::ConfigEditor; cx.notify(); }))))
                 .into_any_element(),
             Page::Sound => v_flex().size_full().gap_5().p_6()
                 .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Sound"))

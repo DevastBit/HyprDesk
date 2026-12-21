@@ -2187,7 +2187,7 @@ impl Render for HyprDesk {
                         .size_full()
                         .flex_1()
                         .min_w_0()
-                        .child(
+                        .child(if self.page == Page::Home { div().h(px(0.)).into_any_element() } else { 
                             h_flex()
                                 .h(px(64.))
                                 .px_6()
@@ -2221,7 +2221,8 @@ impl Render for HyprDesk {
                                         })),
                                 ),
                         )
-                        .child(
+                        .into_any_element() })
+.child(
                             div()
                                 .flex_1()
                                 .overflow_y_scrollbar()

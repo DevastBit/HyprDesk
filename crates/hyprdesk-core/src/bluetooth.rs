@@ -242,8 +242,12 @@ pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, Bluet
             Ok(None) => {
                 let _ = child.kill();
                 let _ = child.wait();
+                let snapshot = read_bluetooth_snapshot()?;
+                if snapshot.discovering == Some(enabled) {
+                    return Ok(snapshot);
+                }
                 return Err(BluetoothProviderError::CommandFailed(
-                    "bluetoothctl scan command exceeded the 8-second startup timeout; discovery may continue in BlueZ".to_owned(),
+                    "bluetoothctl scan command exceeded the 8-second startup timeout and BlueZ read-back did not confirm the requested discovery state".to_owned(),
                 ));
             }
             Err(error) => {

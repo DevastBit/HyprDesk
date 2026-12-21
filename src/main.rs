@@ -29,7 +29,7 @@ use hyprdesk_core::{
     read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
     read_gpu_snapshots, read_host_snapshot, read_media_snapshot, read_noctalia_dnd,
     read_noctalia_theme, read_processes, read_saved_connections, read_time_snapshot,
-    read_wifi_snapshot, read_network_snapshot, requires_state_refresh, set_backlight_brightness,
+    read_wifi_snapshot, read_network_snapshot, read_cpu_temperature_celsius, requires_state_refresh, set_backlight_brightness,
     set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
     set_default_audio_device, set_default_audio_mute, set_default_audio_source,
     set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
@@ -1420,7 +1420,7 @@ impl HyprDesk {
                         .rounded(px(16.))
                         .bg(cx.theme().background)
                         .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("CPU temperature"))
-                        .child(div().text_sm().text_color(cx.theme().foreground).child("Unavailable · no supported CPU thermal sensor detected".to_owned()))
+                        .child(div().text_sm().text_color(cx.theme().foreground).child(self.system_snapshot.cpu_temperature.clone()))
                         .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network throughput"))
                         .child(div().text_sm().text_color(cx.theme().foreground).child(format!("↓ {} · ↑ {}", self.system_snapshot.network_rx_rate, self.system_snapshot.network_tx_rate)))
                         .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Graphics telemetry"))

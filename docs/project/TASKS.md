@@ -20,7 +20,8 @@
 - [x] Declare Rust 1.100 MSRV in both workspace application and core manifests based on GPUI Kit dependency requirements.
 - [ ] Add command/provider timeouts and read-back tests for every external operation.
 - [x] `cargo fmt --all -- --check` passes in CI for current formatted source.
-- [ ] Finish parser/provider regression suite and pass CI check/test/Clippy/release build plus source-removal gate.
+- [x] `cargo check --workspace --locked` passes in CI for current main.
+- [ ] Finish provider regression tests and pass CI test/Clippy/release build plus source-removal gate.
 - [ ] Target Arch + Hyprland runtime acceptance — pending owner verification.
 
 ## Migration gate — GPUI Kit only

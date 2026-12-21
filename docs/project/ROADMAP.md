@@ -2,6 +2,11 @@
 
 ## Phase 0 — GPUI Kit migration (active gate)
 
+- [x] Phase 0 regression fixes: typed Bluetooth action data, symlink-safe config writes, post-reload configerrors rollback, Lua-compatible runtime dispatch, bounded provider command runner, dedicated persistent worker threads, and separate Wi-Fi scan/interface state.
+- [x] Consolidate overlapping build and CI workflows into one strict verification workflow.
+- [ ] Verify consolidated CI gates: fmt check, workspace check, tests, Clippy with warnings denied, optimized build, no-GTK source/linkage gate.
+- [ ] Target Arch + Hyprland runtime acceptance and screenshot/RSS measurements (pending owner verification).
+
 - [x] GPUI Kit 1.x application entry point and native window.
 - [x] GPUI Kit Sidebar navigation and custom title bar.
 - [x] Light/dark appearance through the built-in theme system.

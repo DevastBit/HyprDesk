@@ -1,6 +1,6 @@
 //! BlueZ bluetoothctl adapter status and power control.
 
-use std::process::Command;
+use std::{process::{Command, Stdio}, thread, time::{Duration, Instant}};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BluetoothSnapshot {
@@ -202,14 +202,37 @@ pub fn pair_bluetooth_device(address: &str) -> Result<BluetoothSnapshot, Bluetoo
 /// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
 pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let action = if enabled { "on" } else { "off" };
-    let output = Command::new("bluetoothctl")
+    let mut child = Command::new("bluetoothctl")
         .args(["scan", action])
-        .output()
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
-    if !output.status.success() {
-        return Err(BluetoothProviderError::CommandFailed(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
+    let deadline = Instant::now() + Duration::from_secs(8);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => break,
+            Ok(Some(_)) => {
+                let output = child.wait_with_output()
+                    .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
+                return Err(BluetoothProviderError::CommandFailed(
+                    String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+                ));
+            }
+            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(100)),
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(BluetoothProviderError::CommandFailed(
+                    "bluetoothctl scan command exceeded the 8-second startup timeout; discovery may continue in BlueZ".to_owned(),
+                ));
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(BluetoothProviderError::CommandFailed(error.to_string()));
+            }
+        }
     }
     read_bluetooth_snapshot()
 }

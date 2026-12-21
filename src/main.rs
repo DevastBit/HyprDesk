@@ -4572,41 +4572,19 @@ impl HyprDesk {
                             )
                             .child(
                                 v_flex().gap_1().children(
-                                    self.bluetooth_known_devices
-                                        .lines()
-                                        .enumerate()
-                                        .map(|(index, entry)| {
-                                            let address = entry
-                                                .split_whitespace()
-                                                .next()
-                                                .unwrap_or("")
-                                                .to_owned();
-                                            let is_paired = self.bluetooth_devices.contains(&address);
-                                            h_flex()
-                                                .items_center()
-                                                .justify_between()
-                                                .gap_2()
-                                                .child(
-                                                    div()
-                                                        .flex_1()
-                                                        .min_w_0()
-                                                        .text_xs()
-                                                        .text_color(cx.theme().foreground)
-                                                        .child(entry.to_owned()),
-                                                )
-                                                .child(
-                                                    Button::new(format!("cc-bt-pair-{index}"))
-                                                        .ghost()
-                                                        .label("Pair")
-                                                        .disabled(address.is_empty() || is_paired)
-                                                        .on_click(cx.listener(move |view, _, _, cx| {
-                                                            view.pair_bluetooth_device(
-                                                                address.clone(),
-                                                                cx,
-                                                            )
-                                                        })),
-                                                )
-                                        }),
+                                    self.bluetooth_inventory.iter().enumerate().map(|(index, device)| {
+                                        let address = device.address.clone();
+                                        let is_paired = device.paired;
+                                        h_flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .gap_2()
+                                            .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground)
+                                                .child(format!("{} · {} · {}", device.name, device.address, if device.trusted { "Trusted" } else { "Not trusted" })))
+                                            .child(Button::new(format!("cc-bt-pair-{index}")).ghost().label(if is_paired { "Paired" } else { "Pair" })
+                                                .disabled(is_paired)
+                                                .on_click(cx.listener(move |view, _, _, cx| view.pair_bluetooth_device(address.clone(), cx))))
+                                    }),
                             ),
                             )
                             .child(

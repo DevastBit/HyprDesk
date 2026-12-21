@@ -1,6 +1,6 @@
 //! PipeWire/WirePlumber default sink volume and mute controls via wpctl.
 
-use std::process::Command;
+use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct AudioSnapshot {
@@ -31,9 +31,7 @@ fn wpctl(args: &[&str]) -> Result<String, AudioProviderError> {
     if !super::providers::discover_provider_capabilities().pipewire_cli {
         return Err(AudioProviderError::ProviderMissing);
     }
-    let output = Command::new("wpctl")
-        .args(args)
-        .output()
+    let output = super::providers::command_output_timeout("wpctl", args, Duration::from_secs(4))
         .map_err(|error| AudioProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(AudioProviderError::CommandFailed(

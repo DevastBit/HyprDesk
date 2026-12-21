@@ -461,7 +461,7 @@ pub fn read_disk_snapshot() -> Result<DiskSnapshot, HostReadError> {
 }
 
 fn parse_df_root(text: &str) -> Result<DiskSnapshot, HostReadError> {
-    let line = text.lines().skip(1).find(|line| line.trim_end().ends_with(" /"))
+    let line = text.lines().skip(1).find(|line| line.split_whitespace().last() == Some("/"))
         .ok_or(HostReadError::MissingField("root filesystem row"))?;
     let fields = line.split_whitespace().collect::<Vec<_>>();
     if fields.len() < 5 { return Err(HostReadError::MissingField("root filesystem usage fields")); }

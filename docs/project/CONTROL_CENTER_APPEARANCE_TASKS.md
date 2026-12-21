@@ -530,6 +530,22 @@ Firewall via detected manager, never rewrite unknown rules; updates/packages via
 Detect backup/snapshot provider and scope; HyprDesk export/import with schema, preview, validation, conflict and rollback; system restore only real Timeshift/Btrfs/Snapper etc.; cleanup read-only until explicit file selection and confirmation; diagnostic bundle preview, secret sanitization and approval.
 - [ ] SYS-MAINT-UI-101 Backup/restore/diagnostics tested against real provider and safe failure.
 
+## Phase 0 regression audit
+
+- [x] BT action rows use structured BlueZ device records and pass validated MAC addresses directly, never parse names from presentation strings.
+- [x] BlueZ discovery/pair/connect/disconnect/forget operations have bounded process execution and read-back checks.
+- [x] Symlinked Hyprland config writes preserve the link and atomically replace the resolved target with a backup.
+- [x] Config apply verifies IPC and `configerrors` after reload; rollback also verifies restored config and IPC.
+- [x] Lua config runtime workspace/focus/close and allowlisted option changes use Lua dispatcher/eval syntax; hyprlang retains its dispatcher path.
+- [x] Long-running socket/telemetry loops run on dedicated threads rather than GPUI's shared background executor.
+- [x] Shared provider command runner applies timeouts, kills stalled children and drains stdout/stderr concurrently.
+- [x] Fix literal backslash-n output in Bluetooth/audio inventories and README project-status formatting.
+- [x] Separate NetworkManager scan inventory from device/interface state in the Network Studio.
+- [x] Merge duplicate CI workflows; configure fmt check, locked check/test, strict Clippy, release build and no-GTK source/linkage gate.
+- [x] Declare Rust 1.100 MSRV from current GPUI Kit locked dependency requirements.
+- [ ] CI full gate passes for current main (pending run).
+- [ ] Target Arch + Hyprland provider/runtime/screenshot acceptance (pending owner verification).
+
 ## Definition of done
 
 A task is complete only when:

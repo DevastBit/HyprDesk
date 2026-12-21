@@ -246,13 +246,13 @@ mod connected_state_tests {
     #[test]
     fn connected_state_requires_explicit_yes() {
         assert!(parse_connected_state(
-            "Device AA:BB:CC:DD:EE:FF\n\\tConnected: yes\n"
+            "Device AA:BB:CC:DD:EE:FF\n	Connected: yes\n"
         ));
         assert!(!parse_connected_state(
-            "Device AA:BB:CC:DD:EE:FF\n\\tConnected: no\n"
+            "Device AA:BB:CC:DD:EE:FF\n	Connected: no\n"
         ));
         assert!(!parse_connected_state(
-            "Device AA:BB:CC:DD:EE:FF\n\\tPaired: yes\n"
+            "Device AA:BB:CC:DD:EE:FF\n	Paired: yes\n"
         ));
         assert!(!parse_connected_state("unexpected bluetoothctl output"));
     }

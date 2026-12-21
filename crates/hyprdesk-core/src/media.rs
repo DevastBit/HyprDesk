@@ -1,6 +1,6 @@
 //! MPRIS media-player metadata and transport controls via playerctl.
 
-use std::process::Command;
+use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MediaSnapshot {
@@ -34,9 +34,7 @@ fn playerctl(args: &[&str]) -> Result<String, MediaProviderError> {
     if !super::providers::discover_provider_capabilities().mpris_player_cli {
         return Err(MediaProviderError::ProviderMissing);
     }
-    let output = Command::new("playerctl")
-        .args(args)
-        .output()
+    let output = super::providers::command_output_timeout("playerctl", args, Duration::from_secs(5))
         .map_err(|error| MediaProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(MediaProviderError::CommandFailed(

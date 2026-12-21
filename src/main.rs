@@ -1228,7 +1228,7 @@ impl HyprDesk {
     fn render_home(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let cpu = self.system_snapshot.cpu_percent.clone();
         let memory = self.system_snapshot.memory_percent.clone();
-        let memory_detail = format!("{} / {}", self.system_snapshot.memory_used, self.system_snapshot.memory_total);
+        let memory_detail = format!("{} / {}", self.system_snapshot.memory_used, self.system_snapshot.memory_total);\n        let gpu_busy = self.system_snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|value| value.parse::<u8>().ok()).map(|value| format!("{value}%"))).unwrap_or_else(|| "Unavailable".to_owned());
         let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let card = |title: &'static str, subtitle: &'static str, content: gpui::AnyElement| {
@@ -1260,7 +1260,7 @@ impl HyprDesk {
                         .child(h_flex().gap_3()
                             .child(metric("CPU", cpu.clone(), "procfs utilization", cx.theme().primary))
                             .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
-                            .child(metric("SWAP", self.system_snapshot.swap_used.clone(), format!("{} total swap", self.system_snapshot.swap_total), cx.theme().warning)))
+                            .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs", cx.theme().warning)))
                         .child(v_flex().gap_2().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("CPU temperature"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child("Unavailable · no supported CPU thermal sensor detected".to_owned()))

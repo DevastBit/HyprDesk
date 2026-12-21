@@ -1422,7 +1422,7 @@ impl HyprDesk {
                             .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
                             .child(Button::new("home-media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
                             .child(Button::new("home-media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx)))))
-                ).into_any_element()))
+                ).into_any_element())))
             .child(h_flex().gap_4().items_stretch().flex_wrap()
                 .child(card("Workspaces", "Live Hyprland inventory", 700.,
                     v_flex().gap_3()
@@ -1451,7 +1451,7 @@ impl HyprDesk {
                         .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Battery"))
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.battery.clone())))
-                ).into_any_element()))
+                ).into_any_element())))
     }
     fn render_appearance(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()

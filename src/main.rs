@@ -1609,11 +1609,15 @@ impl HyprDesk {
             .child(h_flex().gap_3().children([cx.theme().primary, cx.theme().secondary, cx.theme().accent, cx.theme().success, cx.theme().warning].into_iter().map(|color| div().flex_1().h(px(54.)).rounded(px(12.)).bg(color))))
             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} appearance · {}", if self.light_theme { "Light" } else { "Dark" }, self.preference_notice)))
             .into_any_element();
+        let system_status = v_flex().gap_3().p_4().rounded(px(20.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("System Status"))
+            .child(h_flex().items_center().gap_2().child(div().size(px(8.)).rounded(px(4.)).bg(if self.snapshot.connected { cx.theme().success } else { cx.theme().warning })).child(div().text_sm().text_color(cx.theme().foreground).child(format!("Hyprland · {}", if self.snapshot.connected { "Running" } else { "Waiting" }))))
+            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Compositor {} · {} workspaces · {} windows", self.snapshot.version, workspace_count, window_count)))
+            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Appearance · {}", if self.light_theme { "Light" } else { "Dark" })))
+            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.status.clone()))
+            .into_any_element();
         let session_activity = v_flex().gap_3().p_4().rounded(px(20.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Session Activity"))
-            .child(h_flex().items_center().gap_2().child(div().size(px(8.)).rounded(px(4.)).bg(if self.snapshot.connected { cx.theme().success } else { cx.theme().warning })).child(div().text_sm().text_color(cx.theme().foreground).child(self.snapshot.status.clone())))
-            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Hyprland {} · {} workspaces · {} windows", self.snapshot.version, workspace_count, window_count)))
-            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("Recent Activity · real session events"))
+            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Recent Activity"))
             .children(self.activity_log.iter().rev().take(5).map(|event| div().text_sm().text_color(cx.theme().foreground).child(format!("• {event}"))))
             .into_any_element();
 
@@ -1890,7 +1894,7 @@ impl HyprDesk {
             .child(header)
             .child(h_flex().gap_4().items_stretch().flex_wrap().child(system_pulse).child(control_center))
             .child(h_flex().gap_4().items_stretch().flex_wrap().child(workspaces).child(attention))
-            .child(h_flex().gap_4().items_stretch().flex_wrap().child(session_activity).child(theme_preview))
+            .child(h_flex().gap_4().items_stretch().flex_wrap().child(system_status).child(session_activity).child(theme_preview))
     }
     fn render_launcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let entries = read_desktop_entries();

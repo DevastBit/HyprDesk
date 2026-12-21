@@ -627,6 +627,7 @@ struct SystemSnapshot {
     network_rx_rate: String,
     network_tx_rate: String,
     network_total_bytes_per_sec: Option<u64>,
+    cpu_temperature: String,
     status: String,
 }
 
@@ -757,6 +758,7 @@ fn system_snapshot_from_host(
         network_rx_rate: "Sampling network…".to_owned(),
         network_tx_rate: "Sampling network…".to_owned(),
         network_total_bytes_per_sec: None,
+        cpu_temperature: "Sampling CPU thermal sensor…".to_owned(),
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
 }
@@ -885,6 +887,7 @@ impl HyprDesk {
                                 process_inventory.clone(),
                             );
                             let mut snapshot = snapshot;
+                            snapshot.cpu_temperature = read_cpu_temperature_celsius().map(|value| format!("{value:.0}°C")).unwrap_or_else(|| "Unavailable · no recognized CPU thermal sensor".to_owned());
                             match read_network_snapshot() {
                                 Ok(network) => {
                                     let now = Instant::now();

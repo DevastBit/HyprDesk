@@ -644,6 +644,12 @@ impl Default for SystemSnapshot {
     }
 }
 
+fn percent_value(value: &str) -> Option<u8> {
+    value.trim().strip_suffix('%')?.parse::<f32>().ok()
+        .filter(|number| number.is_finite() && (0.0..=100.0).contains(number))
+        .map(|number| number.round() as u8)
+}
+
 fn format_kib(kib: u64) -> String {
     format!("{:.1} GiB", kib as f64 / 1024.0 / 1024.0)
 }
@@ -1252,6 +1258,14 @@ impl HyprDesk {
                     .child(div().text_xs().text_color(cx.theme().muted_foreground).child(subtitle)))
                 .child(content)
         };
+        let sparkline = |label: &'static str, values: &[u8], accent: gpui::Hsla| {
+            v_flex().flex_1().min_w_0().gap_2().p_3().rounded(px(16.)).bg(cx.theme().background)
+                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child(label))
+                .child(h_flex().h(px(46.)).items_end().gap_1().children(values.iter().map(|value|
+                    div().w(px(4.)).h(px(((*value as f32 / 100.0) * 42.0).max(2.))).rounded(px(2.)).bg(accent)
+                )))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if values.is_empty() { "Collecting samples" } else { "Last 60 real samples" }))
+        };
         let metric = |label: &'static str, value: String, detail: String, accent: gpui::Hsla| {
             v_flex().flex_1().min_w_0().items_center().gap_2().p_2()
                 .child(div().size(px(86.)).rounded(px(99.)).border_2().border_color(accent)
@@ -1276,6 +1290,9 @@ impl HyprDesk {
                             .child(metric("CPU", cpu.clone(), "procfs utilization", cx.theme().primary))
                             .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
                             .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs", cx.theme().warning)))
+                        .child(h_flex().gap_3()
+                            .child(sparkline("CPU history", &self.cpu_history, cx.theme().primary))
+                            .child(sparkline("Graphics history", &self.gpu_history, cx.theme().secondary)))
                         .child(v_flex().gap_2().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("CPU temperature"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child("Unavailable · no supported CPU thermal sensor detected".to_owned()))

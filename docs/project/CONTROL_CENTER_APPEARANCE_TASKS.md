@@ -598,7 +598,9 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [ ] HOME-014b Fetch and render actual player artwork, parse title/artist fields separately, and disable unsupported transport actions.
 - [ ] HOME-015 Render real workspace mini-layout previews from compositor client geometry and focus workspace on click.
 - [ ] HOME-016 Query real update/firewall providers; hide rows when unsupported and derive attention count only from actionable real warnings.
-- [ ] HOME-017 Implement responsive 2:1 main column sizing, wrap behavior, keyboard focus, 2px focus ring, reduced-motion and fractional scaling acceptance.\n- [x] HOME-017a Set 2:1 card flex-basis and enable wrapping on both Home dashboard rows.\n- [ ] HOME-017b Verify narrow widths, keyboard navigation/focus ring, reduced motion and fractional scaling on target GPUI runtime.
+- [ ] HOME-017 Implement responsive 2:1 main column sizing, wrap behavior, keyboard focus, 2px focus ring, reduced-motion and fractional scaling acceptance.
+- [x] HOME-017a Set 2:1 card flex-basis and enable wrapping on both Home dashboard rows.
+- [ ] HOME-017b Verify narrow widths, keyboard navigation/focus ring, reduced motion and fractional scaling on target GPUI runtime.
 - [ ] HOME-018 Remove duplicate app title/header chrome on Home so the visual hierarchy matches the reference.
 - [ ] HOME-019 Verify 1440×900 and narrow-window screenshots on Arch + Hyprland + Noctalia against the reference.
 - [ ] HOME-020 Record visual diff, provider integration results, CI green and target runtime acceptance.

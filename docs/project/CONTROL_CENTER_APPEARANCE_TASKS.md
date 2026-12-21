@@ -599,7 +599,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-006 Use the reference's four-card dashboard grouping: System Pulse, Control Center, Workspaces, Needs Attention.
 - [x] HOME-007 Show live battery state only from host telemetry; no hard-coded charge or health.
 - [x] HOME-008 Commit an embedded, compressed preview of the owner-supplied Home reference image at `docs/design/reference/home-reference.webp`.
-- [ ] HOME-008b Replace the 480×320 preview with the original full-resolution image asset while preserving the same repository path.
+- [ ] HOME-008b Replace the 480×300 preview with the original full-resolution image asset while preserving the same repository path.
 - [x] HOME-008a Bundle and load GPUI Kit dark/light themes using the reference navy, teal, indigo, amber, sidebar and surface colors.
 - [ ] HOME-009 Implement true concentric nested CPU/memory/GPU rings matching the reference geometry and visual comparison.
 - [x] HOME-009a Implement individual provider-driven CPU/memory/GPU circular percentage gauges with tracks and progress arcs using native GPUI SVG rendering.

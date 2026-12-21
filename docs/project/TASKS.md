@@ -34,7 +34,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Dedicated Network, Bluetooth, Sound and Display pages in addition to Control Center overview.
 - [x] Activity Center process table (PID/name/RSS/state) with live procfs refresh and name/RSS sorting.
 - [x] Home follows the reference card structure: welcome/quick-action hero, live System Status, real Hyprland activity history, quick controls, Noctalia palette status and semantic-theme preview; detailed telemetry remains in Activity Center.
-- [x] Native App Launcher discovers visible user/system `.desktop` entries, supports live text search and category filters, and launches through GIO argv-safe execution with explicit errors.
+- [x] Native App Launcher discovers visible user/system `.desktop` entries, supports live text search/category filters and a persistent favorites panel, and launches through GIO argv-safe execution with explicit errors.
 - [x] Control Center has continuous PipeWire volume and backlight sliders plus selectable scan results when a matching saved NetworkManager profile is available; no credential bypass or fake connect action.
 - [x] AMD DRM GPU busy/VRAM and hwmon temperature snapshots; unsupported metrics remain explicitly unavailable.
 - [ ] Full configurable module catalog, safe keybind/window-rule editor, Lua-aware conflict detection and target Arch/Hyprland runtime acceptance.

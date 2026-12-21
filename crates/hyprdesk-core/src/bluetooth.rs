@@ -60,6 +60,15 @@ fn bluetoothctl(args: &[&str]) -> Result<String, BluetoothProviderError> {
 
 /// Parse BlueZ's explicit Connected property. Unknown/missing output is not
 /// treated as connected, preventing the UI from showing an unverified state.
+fn parse_device_entry(line: &str) -> Option<(String, String)> {
+    let device = line.trim().strip_prefix("Device ")?;
+    let mut fields = device.split_whitespace();
+    let address = fields.next()?.to_owned();
+    validate_device_address(&address).ok()?;
+    let name = fields.collect::<Vec<_>>().join(" ");
+    Some((address, name))
+}
+
 fn parse_connected_state(output: &str) -> bool {
     output.lines().any(|line| {
         let Some((key, value)) = line.trim().split_once(':') else {
@@ -93,17 +102,13 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
     let all_devices = bluetoothctl(&["devices"])?;
     let paired_addresses: std::collections::HashSet<String> = devices
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("Device "))
-        .filter_map(|device| device.split_whitespace().next().map(str::to_owned))
+         .filter_map(parse_device_entry)
+        .map(|(address, _)| address)
         .collect();
     let device_inventory: Vec<BluetoothDevice> = all_devices
         .lines()
-        .filter_map(|line| line.trim().strip_prefix("Device "))
-        .filter_map(|device| {
-            let mut fields = device.split_whitespace();
-            let address = fields.next()?.to_owned();
-            validate_device_address(&address).ok()?;
-            let name = fields.collect::<Vec<_>>().join(" ");
+         .filter_map(parse_device_entry)
+        .filter_map(|(address, name)| {
             let info = bluetoothctl(&["info", &address]).ok()?;
             let connected = parse_connected_state(&info);
             let trusted = info.lines().any(|line| {
@@ -267,6 +272,16 @@ pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, Bluet
 #[cfg(test)]
 mod device_address_tests {
     use super::*;
+
+    #[test]
+    fn device_parser_keeps_address_and_name_as_separate_fields() {
+        assert_eq!(
+            parse_device_entry("Device AA:BB:CC:11:22:33 Studio Headphones"),
+            Some(("AA:BB:CC:11:22:33".to_owned(), "Studio Headphones".to_owned()))
+        );
+        assert_eq!(parse_device_entry("Device not-a-mac Speaker"), None);
+        assert_eq!(parse_device_entry("No paired devices"), None);
+    }
 
     #[test]
     fn bluetooth_addresses_require_six_hex_octets() {

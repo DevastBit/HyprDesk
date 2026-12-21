@@ -24,7 +24,7 @@ use gpui_kit::component::{
 use gpui_kit::*;
 use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
-    AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
+    AudioDevice, BluetoothDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
     NetworkSnapshot, WifiNetwork, apply_config, read_runtime_layout, set_runtime_layout,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
@@ -895,6 +895,7 @@ struct HyprDesk {
     bluetooth_status: String,
     bluetooth_powered: String,
     bluetooth_devices: String,
+    bluetooth_inventory: Vec<BluetoothDevice>,
     bluetooth_known_devices: String,
     bluetooth_first_address: String,
     bluetooth_forget_pending: String,
@@ -1267,6 +1268,7 @@ impl HyprDesk {
             bluetooth_status: "Not queried yet · BlueZ provider required".to_owned(),
             bluetooth_powered: "—".to_owned(),
             bluetooth_devices: "—".to_owned(),
+            bluetooth_inventory: Vec::new(),
             bluetooth_known_devices: "No discovered devices".to_owned(),
             bluetooth_first_address: String::new(),
             bluetooth_forget_pending: String::new(),
@@ -3422,6 +3424,7 @@ impl HyprDesk {
                             .map(|value| if value { "Powered on" } else { "Powered off" })
                             .unwrap_or("No adapter / state unknown")
                             .to_owned();
+                        view.bluetooth_inventory = snapshot.device_inventory.clone();
                         view.bluetooth_known_devices = if snapshot.known_devices.is_empty() {
                             "No known/discovered devices".to_owned()
                         } else {
@@ -4550,14 +4553,14 @@ impl HyprDesk {
                                     .child(self.bluetooth_devices.clone()),
                             )
                             .child(
-                                v_flex().gap_1().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
-                                    let address = bluetooth_address_from_entry(entry).unwrap_or_default();
+                                v_flex().gap_1().children(self.bluetooth_inventory.iter().enumerate().map(|(index, device)| {
+                                    let address = device.address.clone();
                                     let connect_address = address.clone();
                                     let disconnect_address = address.clone();
                                     h_flex().items_center().justify_between().gap_2()
-                                        .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(entry.strip_prefix("Device ").unwrap_or(entry).to_owned()))
-                                        .child(Button::new(format!("cc-bt-connect-{index}")).ghost().label("Connect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
-                                        .child(Button::new(format!("cc-bt-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
+                                        .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(display))
+                                        .child(Button::new(format!("cc-bt-connect-{index}")).ghost().label("Connect").disabled(!device.paired || connected).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
+                                        .child(Button::new(format!("cc-bt-disconnect-{index}")).ghost().label("Disconnect").disabled(!connected).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
                                 })),
                             )
                             .child(
@@ -5120,11 +5123,11 @@ impl HyprDesk {
                 .child(metric_card("RADIO", self.bluetooth_powered.clone(), "Verified adapter state", cx))
                 .child(info_panel("Known and discovered devices", &self.bluetooth_known_devices, cx))
                 .child(v_flex().gap_2().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
-                    let address = entry.split_whitespace().nth(1).unwrap_or("").to_owned();
-                    let display = entry.strip_prefix("Device ").unwrap_or(entry).to_owned();
+                    let address = device.address.clone();
+                    let display = format!("{} · {}", device.name, if device.connected { "Connected" } else if device.paired { "Paired" } else { "Discovered" });
                     let connect_address = address.clone();
                     let disconnect_address = address.clone();
-                    let connected = entry.contains(" · Connected");
+                    let connected = device.connected;
                     h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().popover)
                         .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(display))
                         .child(Button::new(format!("bt-page-connect-{index}")).ghost().label(if connected { "Connected" } else { "Connect" }).disabled(address.is_empty() || connected).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))

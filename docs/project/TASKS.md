@@ -23,6 +23,7 @@
 - [x] Theme Studio and Appearance Studio with persistent light/dark selection.
 - [x] Window Manager Studio with live Hyprland client inventory and focus/close actions.
 - [x] Keybind Manager, Workspace Manager, Layout Studio and Animation Studio navigation.
+- [x] Window Rules Studio inventories rule directives from the active config with source line numbers and routes edits through guarded Config Studio.
 - [x] Config Studio with source editor, validation, automatic backup, reload, IPC verification and rollback.
 - [x] Input Devices Studio with live PipeWire input inventory and default microphone selection.
 - [x] Audio Studio with PipeWire outputs/inputs, default selection, volume and mute.

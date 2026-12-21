@@ -1381,9 +1381,24 @@ impl HyprDesk {
                 ])),
             )
             .child(
-                SidebarGroup::new("SYSTEM").child(SidebarMenu::new().children([
+                SidebarGroup::new("DESIGN").child(SidebarMenu::new().children([
                     self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
-                    self.nav_item(Page::Settings, "System Settings", IconName::Settings, cx),
+                    self.nav_item(Page::Windows, "Window Manager", IconName::Folder, cx),
+                    self.nav_item(Page::Keybinds, "Keybind Manager", IconName::Inbox, cx),
+                    self.nav_item(Page::Workspaces, "Workspace Manager", IconName::Calendar, cx),
+                    self.nav_item(Page::Workspaces, "Layout Studio", IconName::LayoutDashboard, cx),
+                    self.nav_item(Page::Settings, "Animation Studio", IconName::Settings, cx),
+                    self.nav_item(Page::Appearance, "Appearance", IconName::Settings, cx),
+                ])),
+            )
+            .child(
+                SidebarGroup::new("CONFIGURATION").child(SidebarMenu::new().children([
+                    self.nav_item(Page::Keybinds, "Config Editor", IconName::Inbox, cx),
+                    self.nav_item(Page::Settings, "Profiles", IconName::Folder, cx),
+                    self.nav_item(Page::Settings, "Backup & Restore", IconName::Folder, cx),
+                    self.nav_item(Page::Settings, "Diagnostics", IconName::Settings, cx),
+                    self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
+                    self.nav_item(Page::Settings, "About", IconName::Settings, cx),
                 ])),
             )
             .footer(

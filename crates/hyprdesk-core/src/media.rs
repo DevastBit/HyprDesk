@@ -7,6 +7,10 @@ pub struct MediaSnapshot {
     pub player: Option<String>,
     pub status: Option<String>,
     pub metadata: Option<String>,
+    pub title: Option<String>,
+    pub artist: Option<String>,
+    pub album: Option<String>,
+    pub artwork_uri: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,10 +52,18 @@ pub fn read_media_snapshot() -> Result<MediaSnapshot, MediaProviderError> {
     let player_name = player.lines().next().map(str::to_owned);
     let status = playerctl(&["status"]).ok();
     let metadata = playerctl(&["metadata", "--format", "{{artist}} — {{title}} · {{album}}"]).ok();
+    let title = playerctl(&["metadata", "--format", "{{title}}"]).ok().filter(|value| !value.is_empty());
+    let artist = playerctl(&["metadata", "--format", "{{artist}}"]).ok().filter(|value| !value.is_empty());
+    let album = playerctl(&["metadata", "--format", "{{album}}"]).ok().filter(|value| !value.is_empty());
+    let artwork_uri = playerctl(&["metadata", "--format", "{{mpris:artUrl}}"]).ok().filter(|value| !value.is_empty());
     Ok(MediaSnapshot {
         player: player_name,
         status,
         metadata,
+        title,
+        artist,
+        album,
+        artwork_uri,
     })
 }
 

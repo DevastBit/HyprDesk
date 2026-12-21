@@ -1859,6 +1859,7 @@ impl HyprDesk {
                 match result {
                     (Ok(snapshot), devices) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
+                        view.audio_slider.update(cx, |state, _| state.set_value((snapshot.volume * 100.0).clamp(0.0, 150.0)));
                         view.audio_muted =
                             if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_devices = devices
@@ -1972,6 +1973,27 @@ impl HyprDesk {
             });
         })
         .detach();
+    }
+
+    fn set_audio_volume_absolute(&mut self, percent: u8, cx: &mut Context<Self>) {
+        self.audio_status = format!("Setting output volume to {percent}%…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move {
+                set_default_audio_volume((percent as f32 / 100.0).clamp(0.0, 1.5))
+            }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
+                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_status = "Volume changed · read-back verified".to_owned();
+                    }
+                    Err(error) => view.audio_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        }).detach();
     }
 
     fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {
@@ -2118,7 +2140,10 @@ impl HyprDesk {
                 .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(snapshot) => view.brightness_percent = format!("{}%", snapshot.percent),
+                    Ok(snapshot) => {
+                        view.brightness_percent = format!("{}%", snapshot.percent);
+                        view.brightness_slider.update(cx, |state, _| state.set_value(snapshot.percent as f32));
+                    },
                     Err(error) => view.brightness_status = error.to_string(),
                 }
                 cx.notify();

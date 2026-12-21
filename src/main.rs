@@ -1368,7 +1368,7 @@ impl HyprDesk {
             .child(
                 v_flex()
                     .gap_1()
-                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Good morning"))
+                    .child(div().text_3xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Good morning"))
                     .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("{} · uptime {}", self.snapshot.status, self.system_snapshot.uptime)))
                     .into_any_element(),
             )

@@ -59,17 +59,25 @@ pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyE
     };
 
     std::thread::sleep(Duration::from_millis(250));
-    let verified = HyprlandIpc::discover()
+    let ipc_verified = HyprlandIpc::discover()
         .and_then(|ipc| ipc.version())
         .is_ok();
+    let config_validation = crate::validate_config(&config.path);
+    let verified = ipc_verified && config_validation.is_ok();
     if !verified {
+        let validation_detail = config_validation
+            .err()
+            .map(|error| error.to_string())
+            .unwrap_or_else(|| "Hyprland IPC did not respond after reload".to_owned());
+        let detail = if ipc_verified {
+            format!("post-reload configerrors rejected the config: {validation_detail}")
+        } else {
+            format!("Hyprland IPC did not respond after reload; configerrors: {validation_detail}")
+        };
         let rollback_result = rollback(&config, &backup)
             .err()
             .unwrap_or_else(|| "restored and reloaded successfully".into());
-        return Err(ApplyError::VerificationRollback(
-            "Hyprland IPC did not respond after reload".into(),
-            rollback_result,
-        ));
+        return Err(ApplyError::VerificationRollback(detail, rollback_result));
     }
     Ok(ApplyReport {
         backup_path: backup,

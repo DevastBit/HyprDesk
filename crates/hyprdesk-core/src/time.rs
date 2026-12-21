@@ -34,8 +34,9 @@ fn timedatectl(args: &[&str]) -> Result<String, TimeProviderError> {
     if !super::providers::discover_provider_capabilities().systemd_cli {
         return Err(TimeProviderError::ProviderMissing);
     }
-    let output = super::providers::command_output_timeout("timedatectl", args, Duration::from_secs(5))
-        .map_err(|error| TimeProviderError::CommandFailed(error.to_string()))?;
+    let output =
+        super::providers::command_output_timeout("timedatectl", args, Duration::from_secs(5))
+            .map_err(|error| TimeProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(TimeProviderError::CommandFailed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),

@@ -1999,6 +1999,16 @@ impl HyprDesk {
                 matches_query && matches_category
             })
             .collect::<Vec<_>>();
+        let categories = [
+            "All Apps",
+            "Internet",
+            "Multimedia",
+            "Development",
+            "Office",
+            "Graphics",
+            "Utilities",
+            "Others",
+        ];
         v_flex()
             .size_full()
             .gap_4()
@@ -2024,12 +2034,12 @@ impl HyprDesk {
                             .text_xs()
                             .text_color(cx.theme().muted_foreground)
                             .child(format!(
-                                "{} launchable entries discovered · {}",
+                                "{} matching applications · {}",
                                 entries.len(),
                                 self.preference_notice
                             )),
                     ),
-            ),
+            )
             .child(
                 h_flex()
                     .items_center()
@@ -2048,18 +2058,7 @@ impl HyprDesk {
                         v_flex()
                             .w(px(170.))
                             .gap_1()
-                            .children([
-                                "All Apps",
-                                "Internet",
-                                "Multimedia",
-                                "Development",
-                                "Office",
-                                "Graphics",
-                                "Utilities",
-                                "Others",
-                            ]
-                            .into_iter()
-                            .map(|category| {
+                            .children(categories.into_iter().map(|category| {
                                 let category = category.to_owned();
                                 let button = if self.launcher_category == category {
                                     Button::new(format!("launcher-category-{category}")).primary()
@@ -2070,42 +2069,47 @@ impl HyprDesk {
                                     view.launcher_category = category.clone();
                                     cx.notify();
                                 }))
-                            }),
-                    ),
+                            })),
                     )
                     .child(
-                        v_flex().flex_1().gap_2().overflow_y_scrollbar().children(entries.into_iter().map(|(name, path, _categories)| {
-                    let launch_path = path.clone();
-                    h_flex()
-                        .items_center()
-                        .justify_between()
-                        .gap_3()
-                        .p_3()
-                        .rounded(px(12.))
-                        .bg(cx.theme().popover)
-                        .border_1()
-                        .border_color(cx.theme().border)
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .text_sm()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(cx.theme().foreground)
-                                .child(name),
-                        )
-                        .child(
-                            Button::new(format!(
-                                "launch-{}",
-                                path.file_name().and_then(|value| value.to_str()).unwrap_or("entry")
-                            ))
-                            .primary()
-                            .label("Launch")
-                            .on_click(cx.listener(move |view, _, _, cx| {
-                                view.launch_desktop_entry(launch_path.clone(), cx)
+                        v_flex()
+                            .flex_1()
+                            .gap_2()
+                            .overflow_y_scrollbar()
+                            .children(entries.into_iter().map(|(name, path, _categories)| {
+                                let launch_path = path.clone();
+                                h_flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .gap_3()
+                                    .p_3()
+                                    .rounded(px(12.))
+                                    .bg(cx.theme().popover)
+                                    .border_1()
+                                    .border_color(cx.theme().border)
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .text_sm()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(cx.theme().foreground)
+                                            .child(name),
+                                    )
+                                    .child(
+                                        Button::new(format!(
+                                            "launch-{}",
+                                            path.file_name()
+                                                .and_then(|value| value.to_str())
+                                                .unwrap_or("entry")
+                                        ))
+                                        .primary()
+                                        .label("Launch")
+                                        .on_click(cx.listener(move |view, _, _, cx| {
+                                            view.launch_desktop_entry(launch_path.clone(), cx)
+                                        })),
+                                    )
                             })),
-                        )
-                }))
                     ),
             )
             .into_any_element()

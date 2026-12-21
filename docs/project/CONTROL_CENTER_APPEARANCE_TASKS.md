@@ -589,7 +589,8 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-007 Show live battery state only from host telemetry; no hard-coded charge or health.
 - [ ] HOME-008 Commit the owner-supplied exact Home screenshot as `docs/design/reference/home-reference.webp` and embed it in the design document.
 - [x] HOME-008a Bundle and load GPUI Kit dark/light themes using the reference navy, teal, indigo, amber, sidebar and surface colors.
-- [ ] HOME-009 Implement true concentric nested CPU/memory/GPU rings matching the reference geometry and visual comparison.\n- [x] HOME-009a Implement individual provider-driven CPU/memory/GPU circular percentage gauges with tracks and progress arcs using native GPUI SVG rendering.
+- [ ] HOME-009 Implement true concentric nested CPU/memory/GPU rings matching the reference geometry and visual comparison.
+- [x] HOME-009a Implement individual provider-driven CPU/memory/GPU circular percentage gauges with tracks and progress arcs using native GPUI SVG rendering.
 - [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.\n- [x] HOME-010a Collect bounded real CPU/GPU utilization samples and render live sparklines.\n- [ ] HOME-010b Collect real network throughput samples and render a live network graph.
 - [ ] HOME-011 Implement the exact compact Control Center tile visual states, iconography, 2×2 geometry and tile detail expansion.
 - [ ] HOME-012 Add a continuous volume slider with debounce and authoritative PipeWire read-back.

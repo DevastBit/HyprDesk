@@ -919,6 +919,7 @@ struct HyprDesk {
     launcher_favorites: Vec<String>,
     backup_status: String,
     profile_status: String,
+    runtime_option_status: String,
     profile_name_input: Entity<InputState>,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
@@ -1275,6 +1276,7 @@ impl HyprDesk {
             launcher_favorites: read_launcher_favorites(),
             backup_status: "Hyprland config backups are available here".to_owned(),
             profile_status: "Save a named snapshot of the current Hyprland config".to_owned(),
+            runtime_option_status: "Runtime options are applied through the allowlisted Hyprland IPC keyword interface".to_owned(),
             profile_name_input,
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
@@ -2686,6 +2688,170 @@ impl HyprDesk {
                     ),
             )
             .into_any_element()
+    }
+
+    fn render_appearance_settings(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_6()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_2xl()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(cx.theme().foreground)
+                            .child("Appearance"),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Choose HyprDesk's application theme. Theme Studio separately previews and reads Noctalia palette information."),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(
+                        Button::new("appearance-light")
+                            .primary()
+                            .label(if self.light_theme { "Light · Active" } else { "Switch to Light" })
+                            .on_click(cx.listener(|view, _, _, cx| view.set_theme(true, cx))),
+                    )
+                    .child(
+                        Button::new("appearance-dark")
+                            .primary()
+                            .label(if !self.light_theme { "Dark · Active" } else { "Switch to Dark" })
+                            .on_click(cx.listener(|view, _, _, cx| view.set_theme(false, cx))),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .children([
+                        cx.theme().background,
+                        cx.theme().popover,
+                        cx.theme().primary,
+                        cx.theme().secondary,
+                        cx.theme().accent,
+                    ]
+                    .into_iter()
+                    .map(|color| {
+                        div()
+                            .flex_1()
+                            .h(px(80.))
+                            .rounded(px(16.))
+                            .bg(color)
+                    })),
+            )
+            .child(info_panel(
+                "Current appearance",
+                if self.light_theme { "Light theme is active" } else { "Dark theme is active" },
+                cx,
+            ))
+            .into_any_element()
+    }
+
+    fn render_animation_studio(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let options = [
+            ("animations:enabled", "Animations", "Hyprland window and workspace animations"),
+            ("decoration:blur:enabled", "Blur", "Window and layer blur effects"),
+            ("decoration:shadow:enabled", "Shadows", "Window shadow rendering"),
+            ("misc:vfr", "Variable Frame Rate", "Reduce redraws when the desktop is idle"),
+        ];
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_6()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_2xl()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(cx.theme().foreground)
+                            .child("Animation Studio"),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("These actions use Hyprland's allowlisted runtime keyword API. Changes are temporary until saved to your config."),
+                    ),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(self.runtime_option_status.clone()),
+            )
+            .children(options.into_iter().map(|(option, title, description)| {
+                let enable_option = option.to_owned();
+                let disable_option = option.to_owned();
+                v_flex()
+                    .gap_2()
+                    .p_4()
+                    .rounded(px(16.))
+                    .bg(cx.theme().popover)
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(cx.theme().foreground)
+                            .child(title),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(description),
+                    )
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                Button::new(format!("animation-enable-{option}"))
+                                    .primary()
+                                    .label("Enable")
+                                    .on_click(cx.listener(move |view, _, _, cx| {
+                                        view.set_runtime_option(enable_option.clone(), true, cx)
+                                    })),
+                            )
+                            .child(
+                                Button::new(format!("animation-disable-{option}"))
+                                    .ghost()
+                                    .label("Disable")
+                                    .on_click(cx.listener(move |view, _, _, cx| {
+                                        view.set_runtime_option(disable_option.clone(), false, cx)
+                                    })),
+                            ),
+                    )
+            }))
+            .into_any_element()
+    }
+
+    fn set_runtime_option(&mut self, option: String, enabled: bool, cx: &mut Context<Self>) {
+        self.runtime_option_status = format!("Applying {option} = {enabled}…");
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { set_runtime_bool_option(&option, enabled) })
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                view.runtime_option_status = match result {
+                    Ok(_) => format!("Applied {option} = {enabled} through Hyprland IPC"),
+                    Err(error) => format!("Runtime option failed · {error}"),
+                };
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn render_appearance(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -4699,7 +4865,7 @@ impl HyprDesk {
                     .child(Button::new("display-dnd-off").ghost().label("Disable DND").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
                     .child(Button::new("display-refresh-dnd").ghost().label("Refresh DND").on_click(cx.listener(|view, _, _, cx| view.refresh_dnd(cx)))))
                 .into_any_element(),
-            Page::Appearance => self.render_appearance(cx).into_any_element(),
+            Page::Appearance => self.render_appearance_settings(cx).into_any_element(),
             Page::ThemeStudio => self.render_appearance(cx).into_any_element(),
             Page::AnimationStudio => self.render_animation_studio(cx).into_any_element(),
             Page::Windows => v_flex()

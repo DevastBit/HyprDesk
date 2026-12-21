@@ -59,6 +59,7 @@ enum Page {
     Workspaces,
     Settings,
     BackupRestore,
+    Diagnostics,
     Activity,
 }
 
@@ -78,6 +79,7 @@ impl Page {
             Self::Workspaces => "Workspaces",
             Self::Settings => "Settings",
             Self::BackupRestore => "Backup & Restore",
+            Self::Diagnostics => "Diagnostics",
             Self::Activity => "Activity Center",
         }
     }
@@ -1484,7 +1486,7 @@ impl HyprDesk {
                     self.nav_item(Page::Keybinds, "Config Editor", IconName::Inbox, cx),
                     self.nav_item(Page::Settings, "Profiles", IconName::Folder, cx),
                     self.nav_item(Page::BackupRestore, "Backup & Restore", IconName::Folder, cx),
-                    self.nav_item(Page::Settings, "Diagnostics", IconName::Settings, cx),
+                    self.nav_item(Page::Diagnostics, "Diagnostics", IconName::Settings, cx),
                     self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
                     self.nav_item(Page::Settings, "About", IconName::Settings, cx),
                 ])),
@@ -1991,6 +1993,72 @@ impl HyprDesk {
                     .child(session_activity),
             )
             .child(theme_preview)
+    }
+
+    fn render_diagnostics(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let config_status = ConfigFile::discover()
+            .and_then(|config| {
+                config.validate_syntax()?;
+                Ok(format!("Readable · syntax preflight passed · {}", config.path.display()))
+            })
+            .unwrap_or_else(|error| format!("Unavailable / invalid · {error}"));
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_6()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_2xl()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(cx.theme().foreground)
+                            .child("Diagnostics"),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Live provider discovery and session health. Missing providers are reported, never replaced with demo values."),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .flex_wrap()
+                    .child(metric_card(
+                        "HYPRLAND IPC",
+                        if self.snapshot.connected { "Connected" } else { "Unavailable" }.to_owned(),
+                        "Live compositor snapshot",
+                        cx,
+                    ))
+                    .child(metric_card(
+                        "SYSTEM TELEMETRY",
+                        self.system_snapshot.status.clone(),
+                        "Host / procfs provider",
+                        cx,
+                    ))
+                    .child(metric_card(
+                        "CONFIG PREFLIGHT",
+                        if config_status.starts_with("Readable") {
+                            "Passed"
+                        } else {
+                            "Unavailable"
+                        }
+                        .to_owned(),
+                        "Read-only check · no config writes",
+                        cx,
+                    )),
+            )
+            .child(info_panel("Detected provider CLIs", &provider_diagnostics(), cx))
+            .child(info_panel("Hyprland IPC details", &self.snapshot.status, cx))
+            .child(info_panel("NetworkManager", &self.wifi_status, cx))
+            .child(info_panel("BlueZ", &self.bluetooth_status, cx))
+            .child(info_panel("PipeWire", &self.audio_status, cx))
+            .child(info_panel("Noctalia IPC", &self.noctalia_status, cx))
+            .child(info_panel("Hyprland config", &config_status, cx))
+            .into_any_element()
     }
 
     fn render_backup_restore(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -4272,6 +4340,7 @@ impl HyprDesk {
             Page::Launcher => self.render_launcher(cx).into_any_element(),
             Page::ControlCenter => self.render_control_center(cx).into_any_element(),
             Page::BackupRestore => self.render_backup_restore(cx).into_any_element(),
+            Page::Diagnostics => self.render_diagnostics(cx).into_any_element(),
             Page::Activity => self.render_activity(cx).into_any_element(),
 
             Page::Network => v_flex().size_full().gap_5().p_6()

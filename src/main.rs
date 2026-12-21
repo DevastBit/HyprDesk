@@ -940,9 +940,9 @@ struct HyprDesk {
     config_editor: Entity<EditorState>,
     config_editor_status: String,
     config_editor_loaded: bool,
-    _event_worker_task: Task<()>,
+    _event_worker_task: thread::JoinHandle<()>,
     _event_ui_task: Task<()>,
-    _system_worker_task: Task<()>,
+    _system_worker_task: thread::JoinHandle<()>,
     _system_ui_task: Task<()>,
 }
 
@@ -1000,15 +1000,9 @@ impl HyprDesk {
             SliderEvent::Release(value) => view.set_brightness(value.start().round().clamp(0.0, 100.0) as u8, cx),
         }).detach();
 
-        let event_worker_task = cx.spawn(async move |_this, cx| {
-            cx.background_spawn(async move {
-                run_event_worker(sender);
-            })
-            .await;
-        });
+        let event_worker_task = thread::spawn(move || run_event_worker(sender));
 
-        let system_worker_task = cx.spawn(async move |_this, cx| {
-            cx.background_spawn(async move {
+        let system_worker_task = thread::spawn(move || {
                 let mut previous_cpu = None;
                 let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
                 let mut local_clock = read_local_clock();
@@ -1176,8 +1170,6 @@ impl HyprDesk {
                     }
                     thread::sleep(SYSTEM_SAMPLE_INTERVAL);
                 }
-            })
-            .await;
         });
 
         let system_ui_task = cx.spawn(async move |this, cx| {

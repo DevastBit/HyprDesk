@@ -543,7 +543,8 @@ Detect backup/snapshot provider and scope; HyprDesk export/import with schema, p
 - [x] Separate NetworkManager scan inventory from device/interface state in the Network Studio.
 - [x] Merge duplicate CI workflows; configure fmt check, locked check/test, strict Clippy, release build and no-GTK source/linkage gate.
 - [x] Declare Rust 1.100 MSRV from current GPUI Kit locked dependency requirements.
-- [ ] CI full gate passes for current main (pending run).
+- [x] `cargo fmt --all -- --check` and `cargo check --workspace --locked` pass on current main in CI.
+- [ ] CI tests, strict Clippy, release build and no-GTK gate pass for current main (pending run).
 - [ ] Target Arch + Hyprland provider/runtime/screenshot acceptance (pending owner verification).
 
 ## Definition of done

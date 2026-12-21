@@ -5263,8 +5263,7 @@ impl HyprDesk {
                     .child(h_flex().gap_2()
                         .child(Button::new("rules-refresh").ghost().label("Refresh rules").on_click(cx.listener(|view, _, _, cx| view.refresh_window_rules(cx))))
                         .child(Button::new("rules-open-config").primary().label("Edit source in Config Studio").on_click(cx.listener(|view, _, _, cx| { view.page = Page::ConfigEditor; cx.notify(); }))))
-                    .into_any_element()
-            },
+                    .into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()

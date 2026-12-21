@@ -23,14 +23,16 @@ use gpui_kit::component::{
 use gpui_kit::*;
 use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
-    AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, NetworkSnapshot, WifiNetwork,
+    AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
+    NetworkSnapshot, WifiNetwork,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
     read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
     read_gpu_snapshots, read_host_snapshot, read_media_snapshot, read_noctalia_dnd,
     read_noctalia_theme, read_processes, read_saved_connections, read_time_snapshot,
-    read_wifi_snapshot, read_network_snapshot, read_disk_snapshot, read_cpu_temperature_celsius, requires_state_refresh, set_backlight_brightness,
-    pair_bluetooth_device, set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
+    read_wifi_snapshot, read_network_snapshot, read_disk_snapshot, read_cpu_temperature_celsius,
+    requires_state_refresh, set_backlight_brightness, pair_bluetooth_device,
+    set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
     set_default_audio_device, set_default_audio_mute, set_default_audio_source,
     set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
     set_runtime_bool_option, set_wifi_radio, switch_workspace, validate_config,
@@ -2555,7 +2557,9 @@ impl HyprDesk {
             cx.notify();
             return;
         }
-        self.bluetooth_status = format!("Pairing {address} through the BlueZ system agent…");
+        self.bluetooth_status = format!(
+            "Pairing {address} through the BlueZ system agent…"
+        );
         cx.notify();
         let worker_address = address.clone();
         cx.spawn(async move |this, cx| {
@@ -3453,14 +3457,51 @@ impl HyprDesk {
                                         .child(Button::new(format!("cc-bt-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
                                 })),
                             )
-                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("Discovered devices · pair via system agent"))
-                            .child(v_flex().gap_1().children(self.bluetooth_known_devices.lines().enumerate().map(|(index, entry)| {
-                                let address = entry.split_whitespace().next().unwrap_or("").to_owned();
-                                let is_paired = self.bluetooth_devices.contains(&address);
-                                h_flex().items_center().justify_between().gap_2()
-                                    .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(entry.to_owned()))
-                                    .child(Button::new(format!("cc-bt-pair-{index}")).ghost().label("Pair").disabled(address.is_empty() || is_paired).on_click(cx.listener(move |view, _, _, cx| view.pair_bluetooth_device(address.clone(), cx))))
-                            })),
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("Discovered devices · pair via system agent"),
+                            )
+                            .child(
+                                v_flex().gap_1().children(
+                                    self.bluetooth_known_devices
+                                        .lines()
+                                        .enumerate()
+                                        .map(|(index, entry)| {
+                                            let address = entry
+                                                .split_whitespace()
+                                                .next()
+                                                .unwrap_or("")
+                                                .to_owned();
+                                            let is_paired = self.bluetooth_devices.contains(&address);
+                                            h_flex()
+                                                .items_center()
+                                                .justify_between()
+                                                .gap_2()
+                                                .child(
+                                                    div()
+                                                        .flex_1()
+                                                        .min_w_0()
+                                                        .text_xs()
+                                                        .text_color(cx.theme().foreground)
+                                                        .child(entry.to_owned()),
+                                                )
+                                                .child(
+                                                    Button::new(format!("cc-bt-pair-{index}"))
+                                                        .ghost()
+                                                        .label("Pair")
+                                                        .disabled(address.is_empty() || is_paired)
+                                                        .on_click(cx.listener(move |view, _, _, cx| {
+                                                            view.pair_bluetooth_device(
+                                                                address.clone(),
+                                                                cx,
+                                                            )
+                                                        })),
+                                                )
+                                        }),
+                            ),
                             .child(
                                 h_flex()
                                     .gap_2()

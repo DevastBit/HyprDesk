@@ -169,6 +169,17 @@ pub fn set_runtime_layout(layout: &str) -> Result<String, IpcError> {
     Ok(current)
 }
 
+fn lua_runtime_option_expression(option: &str, enabled: bool) -> Result<String, IpcError> {
+    let value = if enabled { "true" } else { "false" };
+    match option {
+        "animations:enabled" => Ok(format!("hl.config({{ animations = {{ enabled = {value} }} }})")),
+        "decoration:blur:enabled" => Ok(format!("hl.config({{ decoration = {{ blur = {{ enabled = {value} }} }} }})")),
+        "decoration:shadow:enabled" => Ok(format!("hl.config({{ decoration = {{ shadow = {{ enabled = {value} }} }} }})")),
+        "misc:vfr" => Ok(format!("hl.config({{ misc = {{ vfr = {value} }} }})")),
+        _ => Err(IpcError::Command(format!("unsupported runtime option: {option}"))),
+    }
+}
+
 pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json::Value, IpcError> {
     const ALLOWED: &[&str] = &[
         "animations:enabled",
@@ -184,13 +195,7 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
     let ipc = HyprlandIpc::discover()?;
     let value = if enabled { "true" } else { "false" };
     let output = if config_uses_lua()? {
-        let expression = match option {
-            "animations:enabled" => format!("hl.config({{ animations = {{ enabled = {value} }} }})"),
-            "decoration:blur:enabled" => format!("hl.config({{ decoration = {{ blur = {{ enabled = {value} }} }} }})"),
-            "decoration:shadow:enabled" => format!("hl.config({{ decoration = {{ shadow = {{ enabled = {value} }} }} }})"),
-            "misc:vfr" => format!("hl.config({{ misc = {{ vfr = {value} }} }})"),
-            _ => return Err(IpcError::Command(format!("unsupported runtime option: {option}"))),
-        };
+        let expression = lua_runtime_option_expression(option, enabled)?;
         crate::providers::command_output_timeout(&ipc.session.hyprctl, &["eval", &expression], Duration::from_secs(4))?
     } else {
         crate::providers::command_output_timeout(&ipc.session.hyprctl, &["keyword", option, value], Duration::from_secs(4))?
@@ -318,5 +323,18 @@ mod close_window_validation_tests {
     fn close_window_rejects_non_hex_addresses_before_dispatch() {
         assert!(close_window("bad selector").is_err());
         assert!(close_window("0x12345678901234567").is_err());
+    }
+}
+
+#[cfg(test)]
+mod lua_runtime_expression_tests {
+    use super::*;
+
+    #[test]
+    fn lua_runtime_option_expressions_are_allowlisted_and_structured() {
+        assert_eq!(lua_runtime_option_expression("animations:enabled", true).unwrap(), "hl.config({ animations = { enabled = true } })");
+        assert_eq!(lua_runtime_option_expression("decoration:blur:enabled", false).unwrap(), "hl.config({ decoration = { blur = { enabled = false } } })");
+        assert_eq!(lua_runtime_option_expression("misc:vfr", true).unwrap(), "hl.config({ misc = { vfr = true } })");
+        assert!(lua_runtime_option_expression("exec:arbitrary", true).is_err());
     }
 }

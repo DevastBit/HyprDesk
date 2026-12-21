@@ -35,13 +35,15 @@ pub use network::{
 pub mod bluetooth;
 pub use bluetooth::{
     BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot,
-    set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
+    forget_bluetooth_device, set_bluetooth_device_connection, set_bluetooth_discovery,
+    set_bluetooth_power,
 };
 
 pub mod audio;
 pub use audio::{
     AudioDevice, AudioProviderError, AudioSnapshot, parse_audio_devices, read_audio_devices,
-    read_default_audio, set_default_audio_device, set_default_audio_mute, set_default_audio_volume,
+    read_default_audio, set_default_audio_device, set_default_audio_mute, set_default_audio_source,
+    set_default_audio_volume,
 };
 
 pub mod media;

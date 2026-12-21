@@ -602,7 +602,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [ ] HOME-014 Implement MPRIS Now Playing artwork/title/artist and capability-gated play/pause/next/previous actions.
 - [x] HOME-014a Show provider-sourced media metadata/status and expose previous/play-pause/next/refresh actions through the existing MPRIS provider.
 - [ ] HOME-014b Fetch and render actual player artwork, parse title/artist fields separately, and disable unsupported transport actions.
-- [ ] HOME-015 Render real workspace mini-layout previews from compositor client geometry and focus workspace on click.
+- [ ] HOME-015 Render real workspace mini-layout previews from compositor client geometry and focus workspace on click.\n- [x] HOME-015a Show live workspace/window counts, switch actions and compact app-class preview blocks sourced from actual Hyprland clients.\n- [ ] HOME-015b Render client geometry as proportional window miniatures and highlight the active workspace/client.
 - [ ] HOME-016 Query real update/firewall providers; hide rows when unsupported and derive attention count only from actionable real warnings.
 - [ ] HOME-017 Implement responsive 2:1 main column sizing, wrap behavior, keyboard focus, 2px focus ring, reduced-motion and fractional scaling acceptance.
 - [x] HOME-017a Set 2:1 card flex-basis and enable wrapping on both Home dashboard rows.

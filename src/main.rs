@@ -2019,7 +2019,7 @@ impl HyprDesk {
                     .child(Input::new(&self.launcher_search)),
             )
             .child(
-                v_flex().gap_2().children(entries.into_iter().map(|(name, path)| {
+                v_flex().gap_2().overflow_y_scrollbar().children(entries.into_iter().map(|(name, path)| {
                     let launch_path = path.clone();
                     h_flex()
                         .items_center()

@@ -41,7 +41,9 @@ This file is the detailed, authoritative checklist for the requested macOS-inspi
 - [ ] WIFI-009 Provider parsers and state transitions covered by unit tests; real target Arch + NetworkManager integration test required.
 - [ ] WIFI-010 Reference mapping: UTokyo macOS Wi-Fi guide Step 1 = System Settings → Wi-Fi → enable toggle. Recreate the interaction pattern in a Linux-native UI, not Apple-specific settings text.
 
-## 3. Bluetooth\n\nImplemented: BlueZ adapter power/status and paired-device inventory, discovery on/off, connect/disconnect for first paired device. Remaining items include a proper device picker, connected-state tracking, forget/pair workflow, and runtime integration tests.
+## 3. Bluetooth
+
+Implemented: BlueZ adapter power/status and paired-device inventory, discovery on/off, connect/disconnect for first paired device. Remaining items include a proper device picker, connected-state tracking, forget/pair workflow, and runtime integration tests.
 
 - [x] BT-001 Detect BlueZ adapter and power; per-device connection state is read from `bluetoothctl info` and only explicit `Connected: yes` is shown as connected. Power changes are read back and verified.
 - [x] BT-002 Real Bluetooth radio toggle and paired-device list via BlueZ; connected state is shown per device from BlueZ info and is not inferred from pairing.
@@ -591,7 +593,9 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-008a Bundle and load GPUI Kit dark/light themes using the reference navy, teal, indigo, amber, sidebar and surface colors.
 - [ ] HOME-009 Implement true concentric nested CPU/memory/GPU rings matching the reference geometry and visual comparison.
 - [x] HOME-009a Implement individual provider-driven CPU/memory/GPU circular percentage gauges with tracks and progress arcs using native GPUI SVG rendering.
-- [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.\n- [x] HOME-010a Collect bounded real CPU/GPU utilization samples and render live sparklines.\n- [x] HOME-010b Read /proc/net/dev counters, calculate RX/TX bytes-per-second from consecutive real samples, retain a bounded 60-sample history and render the live network sparkline.
+- [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.
+- [x] HOME-010a Collect bounded real CPU/GPU utilization samples and render live sparklines.
+- [x] HOME-010b Read /proc/net/dev counters, calculate RX/TX bytes-per-second from consecutive real samples, retain a bounded 60-sample history and render the live network sparkline.
 - [ ] HOME-011 Implement the exact compact Control Center tile visual states, iconography, 2×2 geometry and tile detail expansion.
 - [x] HOME-011a Connect Home Wi-Fi and Bluetooth quick tiles to real radio power toggles with read-back status.
 - [ ] HOME-011b Match tile icons, accent/on/off surfaces, exact 2×2 proportions and click-to-expand detail panels.

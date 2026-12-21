@@ -1554,6 +1554,9 @@ impl HyprDesk {
                                 .child(div().text_lg().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(format!("{}", workspace.id)))
                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(workspace.name.clone()))
                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} windows", workspace.windows)))
+                                .child(h_flex().gap_1().children(self.snapshot.windows_inventory.iter().filter(|window| window.workspace == workspace.name).take(3).map(|window| {
+                                    div().flex_1().min_w_0().h(px(32.)).rounded(px(6.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border).items_center().justify_center().text_xs().text_color(cx.theme().foreground).child(window.class.clone())
+                                })))
                                 .child(Button::new(format!("home-workspace-switch-{index}")).ghost().label("Switch").on_click(cx.listener(move |view, _, _, cx| view.switch_to_workspace(id, cx))))
                         }))
                         .into_any_element(),

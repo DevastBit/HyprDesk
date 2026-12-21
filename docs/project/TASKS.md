@@ -15,6 +15,7 @@
 - [x] Fix README literal `\\n` in project status and document the declared Rust 1.100 MSRV.
 - [x] Move long-running compositor/system telemetry loops off GPUI's shared background executor.
 - [x] Add shared timeout runner for NetworkManager, PipeWire, BlueZ, MPRIS, brightness, Hyprland IPC, config reload/validation and system probes.
+- [x] Keep app-launch command in background and bound GIO desktop-entry launch to 10 seconds.
 - [x] Consolidate duplicate GitHub Actions workflows; strict fmt check, tests, Clippy, release build and no-GTK gate are now configured in one workflow.
 - [x] Declare Rust 1.100 MSRV in both workspace application and core manifests based on GPUI Kit dependency requirements.
 - [ ] Add command/provider timeouts and read-back tests for every external operation.

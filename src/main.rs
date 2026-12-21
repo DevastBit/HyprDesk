@@ -1783,7 +1783,7 @@ impl HyprDesk {
                         .when(battery_percent.is_some(), |panel| {
                             panel.child(
                                 div().w_full().h(px(10.)).rounded(px(5.)).bg(cx.theme().muted)
-                                    .child(div().h_full().w(px(200. * battery_percent.unwrap_or(0) as f32 / 100.0)).rounded(px(5.)).bg(cx.theme().primary))),
+                                    .child(div().h(px(10.)).w(px(200. * battery_percent.unwrap_or(0) as f32 / 100.0)).rounded(px(5.)).bg(cx.theme().primary))),
                             )
                         })
                         .into_any_element(),

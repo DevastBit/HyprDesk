@@ -8,7 +8,7 @@ GPUI's Linux backends require a C toolchain, Fontconfig, Wayland/X11 development
 sudo pacman -S --needed base-devel rust pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
 ```
 
-Use a current stable Rust toolchain compatible with the resolved dependency set. The upstream GPUI Kit manifest does not publish a specific `rust-version` value.
+Rust **1.100 or newer** is required by the current locked GPUI Kit dependency graph; both application and core Cargo manifests declare this MSRV.
 Verify the active toolchain:
 
 ```bash
@@ -22,10 +22,10 @@ From the repository root:
 
 ```bash
 cargo fmt --all -- --check
-cargo check --workspace
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-cargo build --release --workspace
+cargo check --workspace --locked
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo build --release --workspace --locked
 ```
 
 Run the optimized application (the script rebuilds the current checkout first):

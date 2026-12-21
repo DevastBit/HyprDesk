@@ -62,7 +62,10 @@ A graphical Wayland or X11 session and a working graphics driver are required to
 ## Project status
 
 - GPUI Kit migration and current provider work remain subject to CI and target Arch/Hyprland runtime verification.
-- Activity Center currently reads real procfs/sysfs CPU, RAM, swap, uptime, battery and top-process data in a background sampler.\n- Control Center currently has real optional NetworkManager Wi-Fi radio/scan/device status and enable/disable, BlueZ adapter/pairing/power, PipeWire default sink volume/mute, MPRIS transport/metadata, and brightnessctl backlight actions.\n- Settings currently includes allowlisted Hyprland runtime animation/blur/shadow toggles, Noctalia theme mode/DND IPC, and timedatectl NTP status/actions.\n- Provider utilities (nmcli, bluetoothctl, wpctl, playerctl, brightnessctl, noctalia, timedatectl) are optional runtime-detected integrations; HyprDesk does not install them or pretend they exist.
+- Activity Center currently reads real procfs/sysfs CPU, RAM, swap, uptime, battery and top-process data in a background sampler.
+- Control Center currently has real optional NetworkManager Wi-Fi radio/scan/device status and enable/disable, BlueZ adapter/pairing/power, PipeWire default sink volume/mute, MPRIS transport/metadata, and brightnessctl backlight actions.
+- Settings currently includes allowlisted Hyprland runtime animation/blur/shadow toggles, Noctalia theme mode/DND IPC, and timedatectl NTP status/actions.
+- Provider utilities (nmcli, bluetoothctl, wpctl, playerctl, brightnessctl, noctalia, timedatectl) are optional runtime-detected integrations; HyprDesk does not install them or pretend they exist.
 - [Task board](docs/project/TASKS.md)
 - [Roadmap](docs/project/ROADMAP.md)
 - [Architecture](docs/engineering/ARCHITECTURE.md)

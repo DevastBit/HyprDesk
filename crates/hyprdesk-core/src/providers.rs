@@ -18,7 +18,8 @@ use std::{
 /// Pipe readers run on dedicated threads so a full output pipe cannot block
 /// the child while the timeout supervisor is waiting.
 pub fn command_output_timeout(program: impl AsRef<OsStr>, args: &[&str], timeout: Duration) -> io::Result<Output> {
-    let mut child = Command::new(program)
+    let program_name = program.as_ref().to_string_lossy().into_owned();
+    let mut child = Command::new(program.as_ref())
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -45,7 +46,7 @@ pub fn command_output_timeout(program: impl AsRef<OsStr>, args: &[&str], timeout
                 let _ = stderr_reader.join();
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
-                    format!("{} exceeded {} ms timeout", program.as_ref().to_string_lossy(), timeout.as_millis()),
+                    format!("{} exceeded {} ms timeout", program_name, timeout.as_millis()),
                 ));
             }
             Err(error) => {

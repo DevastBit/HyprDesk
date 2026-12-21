@@ -898,6 +898,7 @@ struct HyprDesk {
     keybind_status: String,
     keybind_validation: String,
     process_sort_name: bool,
+    activity_log: Vec<String>,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -1139,7 +1140,20 @@ impl HyprDesk {
                         Ok(snapshot) => {
                             if this
                                 .update(cx, |view, cx| {
-                                    view.snapshot = snapshot;
+                                    if view.snapshot.connected != snapshot.connected {
+                                    view.activity_log.push(if snapshot.connected { "Hyprland IPC connected".to_owned() } else { "Hyprland IPC disconnected".to_owned() });
+                                }
+                                if view.snapshot.workspaces != snapshot.workspaces {
+                                    view.activity_log.push(format!("Workspace inventory changed · {} available", snapshot.workspaces.map(|value| value.to_string()).unwrap_or_else(|| "unavailable".to_owned())));
+                                }
+                                if view.snapshot.windows != snapshot.windows {
+                                    view.activity_log.push(format!("Window inventory changed · {} clients", snapshot.windows.map(|value| value.to_string()).unwrap_or_else(|| "unavailable".to_owned())));
+                                }
+                                if view.snapshot.status != snapshot.status && snapshot.connected {
+                                    view.activity_log.push(format!("Hyprland update · {}", snapshot.status));
+                                }
+                                if view.activity_log.len() > 8 { view.activity_log.drain(0..view.activity_log.len() - 8); }
+                                view.snapshot = snapshot;
                                     cx.notify();
                                 })
                                 .is_err()
@@ -1211,6 +1225,7 @@ impl HyprDesk {
             keybind_status: "Read-only inventory; no config changes made".to_owned(),
             keybind_validation: "Not validated yet".to_owned(),
             process_sort_name: false,
+            activity_log: vec!["HyprDesk started · waiting for live compositor events".to_owned()],
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1455,6 +1470,8 @@ impl HyprDesk {
 
     fn set_theme(&mut self, light: bool, cx: &mut Context<Self>) {
         self.light_theme = light;
+        self.activity_log.push(format!("Appearance changed · {}", if light { "Light" } else { "Dark" }));
+        if self.activity_log.len() > 8 { self.activity_log.drain(0..self.activity_log.len() - 8); }
         Theme::change(
             if light {
                 ThemeMode::Light
@@ -1596,7 +1613,8 @@ impl HyprDesk {
             .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Session Activity"))
             .child(h_flex().items_center().gap_2().child(div().size(px(8.)).rounded(px(4.)).bg(if self.snapshot.connected { cx.theme().success } else { cx.theme().warning })).child(div().text_sm().text_color(cx.theme().foreground).child(self.snapshot.status.clone())))
             .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Hyprland {} · {} workspaces · {} windows", self.snapshot.version, workspace_count, window_count)))
-            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.system_snapshot.status.clone()))
+            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("Recent Activity · real session events"))
+            .children(self.activity_log.iter().rev().take(5).map(|event| div().text_sm().text_color(cx.theme().foreground).child(format!("• {event}"))))
             .into_any_element();
 
         let header = h_flex()

@@ -5003,7 +5003,7 @@ impl HyprDesk {
                                             .justify_between()
                                             .gap_2()
                                             .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground)
-                                                .child(format!("{} · {} · {}", device.name, device.address, if device.trusted { "Trusted" } else { "Not trusted" })))
+                                                .child(format!("{} · {} · {}", device.name, device.address, if !device.paired { "Trust state unknown" } else if device.trusted { "Trusted" } else { "Not trusted" })))
                                             .child(Button::new(format!("cc-bt-pair-{index}")).ghost().label(if is_paired { "Paired" } else { "Pair" })
                                                 .disabled(is_paired)
                                                 .on_click(cx.listener(move |view, _, _, cx| view.pair_bluetooth_device(address.clone(), cx))))

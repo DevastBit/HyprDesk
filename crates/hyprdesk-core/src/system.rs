@@ -465,7 +465,7 @@ pub struct DiskSnapshot {
 /// Read root filesystem usage using df's POSIX output; no privileged action
 /// or fake capacity is used.
 pub fn read_disk_snapshot() -> Result<DiskSnapshot, HostReadError> {
-    let output = std::process::super::providers::command_output_timeout(
+    let output = super::providers::command_output_timeout(
         "df",
         &["-P", "/"],
         std::time::Duration::from_secs(3),

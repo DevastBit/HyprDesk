@@ -24,7 +24,7 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 use hyprdesk_core::{
-    AudioDevice, BluetoothDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot,
+    AudioDevice, BluetoothDevice, ConfigFile, EventStream, HostSnapshot,
     HyprlandEvent, HyprlandIpc, NetworkSnapshot, SavedConnection, WifiNetwork,
     activate_saved_connection, apply_config, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
@@ -697,7 +697,7 @@ impl Default for SystemSnapshot {
 }
 
 fn read_attention_status() -> (String, String) {
-    let updates = match std::process::hyprdesk_core::providers::command_output_timeout(
+    let updates = match hyprdesk_core::providers::command_output_timeout(
         "pacman",
         &["-Qu"],
         Duration::from_secs(5),
@@ -722,7 +722,7 @@ fn read_attention_status() -> (String, String) {
     let mut active = Vec::new();
     let mut known = 0;
     for service in ["firewalld", "ufw", "nftables"] {
-        if let Ok(output) = std::process::hyprdesk_core::providers::command_output_timeout(
+        if let Ok(output) = hyprdesk_core::providers::command_output_timeout(
             "systemctl",
             &["is-active", service],
             Duration::from_secs(3),
@@ -747,7 +747,7 @@ fn read_attention_status() -> (String, String) {
 }
 
 fn read_local_clock() -> (String, String) {
-    let output = std::process::hyprdesk_core::providers::command_output_timeout(
+    let output = hyprdesk_core::providers::command_output_timeout(
         "date",
         &["+%H|%A, %d %B"],
         Duration::from_secs(2),
@@ -1379,6 +1379,7 @@ impl HyprDesk {
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
             wifi_radio: "—".to_owned(),
             wifi_networks: "—".to_owned(),
+            wifi_device_status: "Interface inventory not queried".to_owned(),
             wifi_scan: Vec::new(),
             wifi_saved_profiles: "Saved profile inventory not queried".to_owned(),
             wifi_first_profile: String::new(),
@@ -1705,7 +1706,7 @@ impl HyprDesk {
                         cx,
                     ),
                     self.nav_item(Page::Bluetooth, "Bluetooth Studio", IconName::Settings, cx),
-                    self.nav_item(Page::Display, "Display & Focus", IconName::Monitor, cx),
+                    self.nav_item(Page::Display, "Display & Focus", IconName::Settings, cx),
                 ])),
             )
             .child(

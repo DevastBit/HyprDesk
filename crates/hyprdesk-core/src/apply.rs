@@ -42,7 +42,10 @@ fn rollback(config: &ConfigFile, backup: &std::path::Path) -> Result<(), String>
     Ok(())
 }
 
-fn post_reload_is_verified(ipc_verified: bool, config_validation: &Result<String, crate::ValidationError>) -> bool {
+fn post_reload_is_verified(
+    ipc_verified: bool,
+    config_validation: &Result<String, crate::ValidationError>,
+) -> bool {
     ipc_verified && config_validation.is_ok()
 }
 
@@ -106,7 +109,13 @@ mod verification_tests {
     fn reload_verification_requires_both_live_ipc_and_clean_configerrors() {
         assert!(post_reload_is_verified(true, &Ok(String::new())));
         assert!(!post_reload_is_verified(false, &Ok(())));
-        assert!(!post_reload_is_verified(true, &Err(ValidationError::Failed("parse error".to_owned()))));
-        assert!(!post_reload_is_verified(false, &Err(ValidationError::Command("parse error".to_owned()))));
+        assert!(!post_reload_is_verified(
+            true,
+            &Err(ValidationError::Failed("parse error".to_owned()))
+        ));
+        assert!(!post_reload_is_verified(
+            false,
+            &Err(ValidationError::Command("parse error".to_owned()))
+        ));
     }
 }

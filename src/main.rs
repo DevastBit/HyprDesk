@@ -1488,7 +1488,9 @@ impl HyprDesk {
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
-                    let path_arg = path.to_str().ok_or_else(|| "Desktop entry path is not valid UTF-8".to_owned())?;
+                    let path_arg = path
+                        .to_str()
+                        .ok_or_else(|| "Desktop entry path is not valid UTF-8".to_owned())?;
                     hyprdesk_core::providers::command_output_timeout(
                         "gio",
                         &["launch", path_arg],

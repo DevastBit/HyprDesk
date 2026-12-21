@@ -125,9 +125,15 @@ mod tests {
 
     #[test]
     fn active_config_parser_is_detected_by_file_extension() {
-        assert!(config_path_uses_lua(std::path::Path::new("/home/user/.config/hypr/hyprland.lua")));
-        assert!(!config_path_uses_lua(std::path::Path::new("/home/user/.config/hypr/hyprland.conf")));
-        assert!(!config_path_uses_lua(std::path::Path::new("/home/user/.config/hypr/fragment.conf")));
+        assert!(config_path_uses_lua(std::path::Path::new(
+            "/home/user/.config/hypr/hyprland.lua"
+        )));
+        assert!(!config_path_uses_lua(std::path::Path::new(
+            "/home/user/.config/hypr/hyprland.conf"
+        )));
+        assert!(!config_path_uses_lua(std::path::Path::new(
+            "/home/user/.config/hypr/fragment.conf"
+        )));
     }
 
     #[test]

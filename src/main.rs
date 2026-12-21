@@ -921,6 +921,7 @@ struct HyprDesk {
     launcher_search: Entity<InputState>,
     launcher_category: String,
     launcher_favorites: Vec<String>,
+    launcher_entries: Vec<(String, PathBuf, Vec<String>)>,
     backup_status: String,
     profile_status: String,
     runtime_option_status: String,
@@ -1301,6 +1302,7 @@ impl HyprDesk {
             launcher_search,
             launcher_category: "All Apps".to_owned(),
             launcher_favorites: read_launcher_favorites(),
+            launcher_entries: read_desktop_entries(),
             backup_status: "Hyprland config backups are available here".to_owned(),
             profile_status: "Save a named snapshot of the current Hyprland config".to_owned(),
             runtime_option_status: "Runtime options are applied through the allowlisted Hyprland IPC keyword interface".to_owned(),
@@ -2647,7 +2649,7 @@ impl HyprDesk {
             _ => "",
         };
         let known_categories = ["Network", "AudioVideo", "Development", "Office", "Graphics", "Utility"];
-        let all_entries = read_desktop_entries();
+        let all_entries = self.launcher_entries.clone();
         let entries = all_entries
             .iter()
             .cloned()

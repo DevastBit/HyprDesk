@@ -2046,6 +2046,16 @@ impl HyprDesk {
                     .items_center()
                     .gap_2()
                     .child(
+                        div()
+                            .px_3()
+                            .py_2()
+                            .rounded(px(12.))
+                            .bg(cx.theme().background)
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(format!("Updates · {}  |  Firewall · {}", self.system_snapshot.updates_status, self.system_snapshot.firewall_status)),
+                    )
+                    .child(
                         Button::new("home-launcher")
                             .ghost()
                             .label("App Launcher")

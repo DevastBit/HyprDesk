@@ -521,7 +521,7 @@ mod disk_snapshot_tests {
 
     #[test]
     fn disk_snapshot_parses_posix_root_usage() {
-        let sample = "Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/root 100000 63000 37000 63% /";
+        let sample = "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/root 100000 63000 37000 63% /";
         let snapshot = parse_df_root(sample).expect("df root usage should parse");
         assert_eq!(snapshot.used_percent, 63);
         assert_eq!(snapshot.total_bytes, 102_400_000);
@@ -531,8 +531,8 @@ mod disk_snapshot_tests {
 
     #[test]
     fn disk_snapshot_rejects_invalid_percent_and_missing_root() {
-        assert!(parse_df_root("header\\n/dev/root 100 120 0 120% /").is_err());
-        assert!(parse_df_root("header\\n/dev/root 100 50 50 50% /home").is_err());
+        assert!(parse_df_root("header\n/dev/root 100 120 0 120% /").is_err());
+        assert!(parse_df_root("header\n/dev/root 100 50 50 50% /home").is_err());
     }
 }
 

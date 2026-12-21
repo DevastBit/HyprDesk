@@ -453,7 +453,7 @@ pub struct DiskSnapshot {
 /// Read root filesystem usage using df's POSIX output; no privileged action
 /// or fake capacity is used.
 pub fn read_disk_snapshot() -> Result<DiskSnapshot, HostReadError> {
-    let output = std::process::Command::new("df").args(["-P", "/"]).output()
+    let output = std::process::super::providers::command_output_timeout("df", &["-P", "/"], std::time::Duration::from_secs(3))
         .map_err(|_| HostReadError::MissingField("df filesystem provider"))?;
     if !output.status.success() { return Err(HostReadError::InvalidField("df filesystem output")); }
     let text = String::from_utf8_lossy(&output.stdout);

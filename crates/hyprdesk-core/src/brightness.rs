@@ -1,6 +1,6 @@
 //! Linux backlight brightness through brightnessctl (default device).
 
-use std::process::Command;
+use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrightnessSnapshot {
@@ -36,9 +36,7 @@ fn brightnessctl(args: &[&str]) -> Result<String, BrightnessProviderError> {
     if !super::providers::discover_provider_capabilities().brightness_cli {
         return Err(BrightnessProviderError::ProviderMissing);
     }
-    let output = Command::new("brightnessctl")
-        .args(args)
-        .output()
+    let output = super::providers::command_output_timeout("brightnessctl", args, Duration::from_secs(4))
         .map_err(|error| BrightnessProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(BrightnessProviderError::CommandFailed(

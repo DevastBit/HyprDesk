@@ -257,7 +257,14 @@ pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, Bluet
             }
         }
     }
-    read_bluetooth_snapshot()
+    let snapshot = read_bluetooth_snapshot()?;
+    if snapshot.discovering != Some(enabled) {
+        return Err(BluetoothProviderError::CommandFailed(format!(
+            "BlueZ discovery read-back is {:?}, expected {enabled}",
+            snapshot.discovering
+        )));
+    }
+    Ok(snapshot)
 }
 
 #[cfg(test)]

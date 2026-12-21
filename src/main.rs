@@ -2016,7 +2016,7 @@ impl HyprDesk {
                         div()
                             .text_sm()
                             .text_color(cx.theme().muted_foreground)
-                            .child("Create a recoverable copy of your Hyprland config or restore a verified backup."),
+                            .child("Create a recoverable copy of your Hyprland config. Restore creates a fresh rollback copy, reloads Hyprland and verifies IPC."),
                     )
                     .child(
                         div()
@@ -2108,7 +2108,7 @@ impl HyprDesk {
                 let stamp = SystemTime::now()
                     .duration_since(UNIX_EPOCH)
                     .unwrap_or_default()
-                    .as_secs();
+                    .as_nanos();
                 let target = directory.join(format!("hyprdesk-config-{stamp}.backup"));
                 fs::copy(&config.path, &target).map_err(|error| error.to_string())?;
                 Ok(target)
@@ -4495,6 +4495,9 @@ fn list_config_backups() -> Vec<(String, PathBuf)> {
             let prefix = format!("{}.", stem.to_string_lossy());
             if let Ok(files) = fs::read_dir(parent) {
                 backups.extend(files.flatten().filter_map(|file| {
+                    if !file.file_type().ok()?.is_file() {
+                        return None;
+                    }
                     let path = file.path();
                     let name = path.file_name()?.to_str()?.to_owned();
                     (name.starts_with(&prefix) && name.contains(".backup-"))
@@ -4507,6 +4510,9 @@ fn list_config_backups() -> Vec<(String, PathBuf)> {
         let directory = PathBuf::from(home).join(".config/hyprdesk/backups");
         if let Ok(files) = fs::read_dir(directory) {
             backups.extend(files.flatten().filter_map(|file| {
+                if !file.file_type().ok()?.is_file() {
+                    return None;
+                }
                 let path = file.path();
                 let name = path.file_name()?.to_str()?.to_owned();
                 name.starts_with("hyprdesk-config-")

@@ -45,9 +45,7 @@ fn bluetoothctl(args: &[&str]) -> Result<String, BluetoothProviderError> {
     if !super::providers::discover_provider_capabilities().bluez_cli {
         return Err(BluetoothProviderError::ProviderMissing);
     }
-    let output = Command::new("bluetoothctl")
-        .args(args)
-        .output()
+    let output = super::providers::command_output_timeout("bluetoothctl", args, Duration::from_secs(4))
         .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(BluetoothProviderError::CommandFailed(

@@ -2029,6 +2029,7 @@ impl HyprDesk {
                                 self.preference_notice
                             )),
                     ),
+            ),
             .child(
                 h_flex()
                     .items_center()

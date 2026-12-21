@@ -34,6 +34,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Dedicated Network, Bluetooth, Sound and Display pages in addition to Control Center overview.
 - [x] Activity Center process table (PID/name/RSS/state) with live procfs refresh and name/RSS sorting.
 - [x] Home follows the reference card structure: welcome/quick-action hero, live System Status, real Hyprland activity history, quick controls, Noctalia palette status and semantic-theme preview; detailed telemetry remains in Activity Center.
+- [x] Home can open the full Control Center and App Launcher as independent undecorated client-side windows while retaining in-main-window navigation.
 - [x] Native App Launcher discovers visible user/system `.desktop` entries, supports live text search/category filters and a persistent favorites panel, and launches through GIO argv-safe execution with explicit errors.
 - [x] Backup & Restore page creates timestamped user backups, discovers automatic/manual copies, and restores through the existing backup-before-write + Hyprland reload/IPC verification/rollback pipeline.
 - [x] Profiles page saves named config snapshots, rejects unsafe/duplicate names, lists and deletes owned profiles, and applies with backup-before-write, reload, IPC verification and rollback.

@@ -12,6 +12,7 @@ use gpui_kit::component::{
     ActiveTheme as _, Disableable, IconName, Theme, ThemeMode, ThemeRegistry,
     button::{Button, ButtonVariants as _},
     h_flex,
+    slider::{Slider, SliderEvent, SliderState},
     scroll::ScrollableElement as _,
     sidebar::{
         Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
@@ -746,6 +747,8 @@ struct HyprDesk {
     preference_notice: String,
     snapshot: LiveSnapshot,
     system_snapshot: SystemSnapshot,
+    audio_slider: Entity<SliderState>,
+    brightness_slider: Entity<SliderState>,
     cpu_history: Vec<u8>,
     gpu_history: Vec<u8>,
     wifi_status: String,
@@ -795,6 +798,16 @@ impl HyprDesk {
     fn new(cx: &mut Context<Self>, light_theme: bool) -> Self {
         let (sender, receiver) = mpsc::channel();
         let (system_sender, system_receiver) = mpsc::channel();
+        let audio_slider = cx.new(|_| SliderState::new().min(0.0).max(150.0).step(1.0).default_value(50.0));
+        let brightness_slider = cx.new(|_| SliderState::new().min(0.0).max(100.0).step(1.0).default_value(50.0));
+        cx.subscribe(&audio_slider, |view, _, event: &SliderEvent, cx| match event {
+            SliderEvent::Change(_) => cx.notify(),
+            SliderEvent::Release(value) => view.set_audio_volume_absolute(value.start().round() as u8, cx),
+        }).detach();
+        cx.subscribe(&brightness_slider, |view, _, event: &SliderEvent, cx| match event {
+            SliderEvent::Change(_) => cx.notify(),
+            SliderEvent::Release(value) => view.set_brightness(value.start().round().clamp(0.0, 100.0) as u8, cx),
+        }).detach();
 
         let event_worker_task = cx.spawn(async move |_this, cx| {
             cx.background_spawn(async move {
@@ -983,6 +996,8 @@ impl HyprDesk {
                 ..LiveSnapshot::default()
             },
             system_snapshot: SystemSnapshot::default(),
+            audio_slider,
+            brightness_slider,
             cpu_history: Vec::new(),
             gpu_history: Vec::new(),
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),

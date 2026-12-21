@@ -765,7 +765,6 @@ struct HyprDesk {
     system_snapshot: SystemSnapshot,
     audio_slider: Entity<SliderState>,
     brightness_slider: Entity<SliderState>,
-    cpu_history: Vec<u8>,
     gpu_history: Vec<u8>,
     network_history: Vec<u64>,
     wifi_status: String,
@@ -978,10 +977,6 @@ impl HyprDesk {
                         Ok(snapshot) => {
                             if this
                                 .update(cx, |view, cx| {
-                                    if let Some(value) = percent_value(&snapshot.cpu_percent) {
-                                        view.cpu_history.push(value);
-                                        if view.cpu_history.len() > 60 { view.cpu_history.remove(0); }
-                                    }
                                     if let Some(value) = snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|text| text.parse::<u8>().ok())) {
                                         view.gpu_history.push(value.min(100));
                                         if view.gpu_history.len() > 60 { view.gpu_history.remove(0); }
@@ -1041,7 +1036,6 @@ impl HyprDesk {
             system_snapshot: SystemSnapshot::default(),
             audio_slider,
             brightness_slider,
-            cpu_history: Vec::new(),
             gpu_history: Vec::new(),
             network_history: Vec::new(),
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),

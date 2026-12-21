@@ -1477,15 +1477,17 @@ impl HyprDesk {
                                 .child(div().text_xs().text_color(cx.theme().foreground).child(self.audio_volume.clone()))
                                 .into_any_element(),
                         )
-                        .child(
-                            h_flex()
-                                .items_center()
-                                .gap_2()
-                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Brightness"))
-                                .child(Slider::new(&self.brightness_slider).flex_1().text_color(cx.theme().primary).disabled(self.brightness_percent == "—"))
-                                .child(div().text_xs().text_color(cx.theme().foreground).child(self.brightness_percent.clone()))
-                                .into_any_element(),
-                        )
+                        .when(self.brightness_percent != "—", |panel| {
+                            panel.child(
+                                h_flex()
+                                    .items_center()
+                                    .gap_2()
+                                    .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Brightness"))
+                                    .child(Slider::new(&self.brightness_slider).flex_1().text_color(cx.theme().primary))
+                                    .child(div().text_xs().text_color(cx.theme().foreground).child(self.brightness_percent.clone()))
+                                    .into_any_element(),
+                            )
+                        })
                         .child(
                             h_flex()
                                 .gap_2()

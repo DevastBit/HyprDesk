@@ -1271,8 +1271,8 @@ impl HyprDesk {
         let gpu_busy = self.system_snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|value| value.parse::<u8>().ok()).map(|value| format!("{value}%"))).unwrap_or_else(|| "Unavailable".to_owned());
         let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
-        let card = |title: &'static str, subtitle: &'static str, content: gpui::AnyElement| {
-            v_flex().flex_1().min_w_0().gap_3().p_4().rounded(px(24.))
+        let card = |title: &'static str, subtitle: &'static str, basis: f32, content: gpui::AnyElement| {
+            v_flex().flex_1().min_w_0().flex_basis(px(basis)).gap_3().p_4().rounded(px(24.))
                 .bg(cx.theme().popover).border_1().border_color(cx.theme().border)
                 .child(h_flex().items_center().justify_between()
                     .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(title))
@@ -1313,7 +1313,7 @@ impl HyprDesk {
                     .child(Button::new("home-theme").ghost().label(if self.light_theme { "Dark theme" } else { "Light theme" }).on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))))
                     .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_wifi(cx); view.refresh_bluetooth(cx); view.refresh_audio(cx); view.refresh_media(cx); view.refresh_brightness(cx); view.refresh_dnd(cx); })))))
             .child(h_flex().gap_4().items_stretch().flex_wrap()
-                .child(card("System pulse", "Live Linux telemetry",
+                .child(card("System pulse", "Live Linux telemetry", 700.,
                     v_flex().gap_3()
                         .child(h_flex().gap_3()
                             .child(metric("CPU", cpu.clone(), "procfs utilization", cx.theme().primary))
@@ -1328,8 +1328,8 @@ impl HyprDesk {
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network / graphics activity"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child(self.system_snapshot.gpu.clone()))
                             .child(Button::new("home-open-activity").ghost().label("Open Activity Center →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Activity; cx.notify(); })))
-                        ).into_any_element()).flex_basis(px(700.)).into_any_element())
-                .child(card("Control Center", "Quick system controls",
+                        ).into_any_element())
+                .child(card("Control Center", "Quick system controls", 340.,
                     v_flex().gap_3()
                         .child(h_flex().gap_2()
                             .child(Button::new("home-wifi").ghost().label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| { view.page = Page::Network; cx.notify(); })))
@@ -1352,9 +1352,9 @@ impl HyprDesk {
                             .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
                             .child(Button::new("home-media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
                             .child(Button::new("home-media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx)))))
-                ).into_any_element()).flex_basis(px(340.)).into_any_element())
+                ).into_any_element())
             .child(h_flex().gap_4().items_stretch().flex_wrap()
-                .child(card("Workspaces", "Live Hyprland inventory",
+                .child(card("Workspaces", "Live Hyprland inventory", 700.,
                     v_flex().gap_3()
                         .child(h_flex().items_center().justify_between()
                             .child(div().text_sm().text_color(cx.theme().foreground).child(format!("{} workspaces · {} windows", workspace_count, window_count)))
@@ -1370,7 +1370,7 @@ impl HyprDesk {
                         })))
                         .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if self.snapshot.workspaces_inventory.is_empty() { "Workspace preview unavailable until Hyprland IPC responds".to_owned() } else { "Tiles represent actual compositor workspaces; no sample windows are drawn.".to_owned() }))
                 ).into_any_element()).flex_basis(px(700.)))
-                .child(card("Needs attention", "Detected system actions",
+                .child(card("Needs attention", "Detected system actions", 340.,
                     v_flex().gap_3()
                         .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("System updates"))

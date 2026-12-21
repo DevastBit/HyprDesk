@@ -109,7 +109,7 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         .lines()
          .filter_map(parse_device_entry)
         .filter_map(|(address, name)| {
-            let info = bluetoothctl(&["info", &address]).ok()?;
+            let info = bluetoothctl(&["info", &address]).unwrap_or_default();
             let connected = parse_connected_state(&info);
             let trusted = info.lines().any(|line| {
                 line.trim().split_once(':').is_some_and(|(key, value)| {

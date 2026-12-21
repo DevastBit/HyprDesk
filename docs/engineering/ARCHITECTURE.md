@@ -1,6 +1,8 @@
 # Architecture
 
 ## Stack
+- Declared MSRV: Rust 1.100, based on the current GPUI Kit locked dependency graph; CI runs on the rolling Arch toolchain.
+- Optional CLI providers use a shared argv-safe bounded runner with concurrent pipe draining and child cleanup on timeout.
 - Rust workspace with a GPUI Kit 1.x desktop application.
 - GPUI native rendering, window lifecycle, input and event loop.
 - GPUI Kit components, semantic theme system and overlay root.

@@ -60,6 +60,7 @@ enum Page {
     Settings,
     BackupRestore,
     Profiles,
+    About,
     Diagnostics,
     Activity,
 }
@@ -81,6 +82,7 @@ impl Page {
             Self::Settings => "Settings",
             Self::BackupRestore => "Backup & Restore",
             Self::Profiles => "Profiles",
+            Self::About => "About",
             Self::Diagnostics => "Diagnostics",
             Self::Activity => "Activity Center",
         }
@@ -1503,7 +1505,7 @@ impl HyprDesk {
                     self.nav_item(Page::BackupRestore, "Backup & Restore", IconName::Folder, cx),
                     self.nav_item(Page::Diagnostics, "Diagnostics", IconName::Settings, cx),
                     self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
-                    self.nav_item(Page::Settings, "About", IconName::Settings, cx),
+                    self.nav_item(Page::About, "About", IconName::Settings, cx),
                 ])),
             )
             .footer(
@@ -2008,6 +2010,68 @@ impl HyprDesk {
                     .child(session_activity),
             )
             .child(theme_preview)
+    }
+
+    fn render_about(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_6()
+            .child(
+                h_flex()
+                    .items_center()
+                    .gap_4()
+                    .child(
+                        div()
+                            .size(px(72.))
+                            .rounded(px(20.))
+                            .bg(cx.theme().primary)
+                            .text_color(cx.theme().primary_foreground)
+                            .text_3xl()
+                            .font_weight(FontWeight::BOLD)
+                            .items_center()
+                            .justify_center()
+                            .child("H"),
+                    )
+                    .child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_2xl()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(cx.theme().foreground)
+                                    .child("HyprDesk"),
+                            )
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(format!("Version {} · Hyprland desktop companion", env!("CARGO_PKG_VERSION"))),
+                            ),
+                    ),
+            )
+            .child(info_panel(
+                "Purpose",
+                "A native Hyprland control center for live desktop state, quick system controls, workspace/window management, configuration profiles and safe restore workflows.",
+                cx,
+            ))
+            .child(info_panel(
+                "Runtime",
+                "Rust · GPUI Kit · native Linux provider integrations · user-session scope",
+                cx,
+            ))
+            .child(info_panel(
+                "Safety model",
+                "Provider-backed state only; configuration writes create backups, reload Hyprland and verify IPC before reporting success.",
+                cx,
+            ))
+            .child(info_panel(
+                "Current compositor",
+                &format!("Hyprland {} · {}", self.snapshot.version, self.snapshot.status),
+                cx,
+            ))
+            .into_any_element()
     }
 
     fn render_profiles(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -4542,6 +4606,7 @@ impl HyprDesk {
             Page::ControlCenter => self.render_control_center(cx).into_any_element(),
             Page::BackupRestore => self.render_backup_restore(cx).into_any_element(),
             Page::Profiles => self.render_profiles(cx).into_any_element(),
+            Page::About => self.render_about(cx).into_any_element(),
             Page::Diagnostics => self.render_diagnostics(cx).into_any_element(),
             Page::Activity => self.render_activity(cx).into_any_element(),
 

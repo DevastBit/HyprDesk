@@ -1478,7 +1478,7 @@ impl HyprDesk {
         .into_any_element();
 
         let wifi_button = if self.wifi_radio == "Enabled" { Button::new("home-wifi").primary() } else { Button::new("home-wifi").ghost() };
-        let bluetooth_button = if self.bluetooth_powered == "Powered on" { Button::new("home-bluetooth").primary() } else { Button::new("home-bluetooth").ghost() };
+        let bluetooth_button = if self.bluetooth_powered == "Powered on" { Button::new("home-bluetooth").secondary() } else { Button::new("home-bluetooth").ghost() };
         let focus_is_on = self.dnd_enabled.to_lowercase().contains("enabled");
         let focus_button = if focus_is_on { Button::new("home-focus-toggle").primary() } else { Button::new("home-focus-toggle").ghost() };
 

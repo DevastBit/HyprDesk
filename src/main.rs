@@ -1095,7 +1095,7 @@ impl HyprDesk {
     fn render_sidebar(&self, cx: &mut Context<Self>) -> impl IntoElement {
         Sidebar::new("hyprdesk-sidebar")
             .collapsible(SidebarCollapsible::None)
-            .w(px(248.))
+            .w(px(240.))
             .header(
                 SidebarHeader::new().child(
                     h_flex()
@@ -1260,7 +1260,7 @@ impl HyprDesk {
                         .child(h_flex().gap_3()
                             .child(metric("CPU", cpu.clone(), "procfs utilization", cx.theme().primary))
                             .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
-                            .child(metric("DISK", self.system_snapshot.swap_used.clone(), format!("{} total swap", self.system_snapshot.swap_total), cx.theme().warning)))
+                            .child(metric("SWAP", self.system_snapshot.swap_used.clone(), format!("{} total swap", self.system_snapshot.swap_total), cx.theme().warning)))
                         .child(v_flex().gap_2().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("CPU temperature"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child("Unavailable · no supported CPU thermal sensor detected".to_owned()))
@@ -2358,7 +2358,7 @@ fn main() {
             );
 
             let window_options = WindowOptions {
-                window_bounds: Some(WindowBounds::centered(None, size(px(1100.), px(780.)), cx)),
+                window_bounds: Some(WindowBounds::centered(None, size(px(1440.), px(900.)), cx)),
                 titlebar: None,
                 window_decorations: Some(WindowDecorations::Client),
                 window_min_size: Some(size(px(900.), px(640.))),

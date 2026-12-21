@@ -1226,32 +1226,43 @@ impl HyprDesk {
     }
 
     fn render_home(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let monitor_count = self
-            .snapshot
-            .monitors
-            .map(|value| value.to_string())
-            .unwrap_or_else(|| "—".to_owned());
-        let workspace_count = self
-            .snapshot
-            .workspaces
-            .map(|value| value.to_string())
-            .unwrap_or_else(|| "—".to_owned());
-        let window_count = self
-            .snapshot
-            .windows
-            .map(|value| value.to_string())
-            .unwrap_or_else(|| "—".to_owned());
-
-        let connection_label = if self.snapshot.connected {
-            "HYPRLAND CONNECTED"
+        let workspace_count = self.snapshot.workspaces.unwrap_or(0);
+        let window_count = self.snapshot.windows.unwrap_or(0);
+        let cpu = self.system_snapshot.cpu_percent.clone();
+        let memory = self.system_snapshot.memory_percent.clone();
+        let memory_detail = format!(
+            "{} / {}",
+            self.system_snapshot.memory_used, self.system_snapshot.memory_total
+        );
+        let session_label = if self.snapshot.connected {
+            "Hyprland connected"
         } else {
-            "WAITING FOR HYPRLAND"
+            "Waiting for Hyprland IPC"
+        };
+        let card = |title: &'static str, child: gpui::AnyElement| {
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .gap_3()
+                .p_5()
+                .rounded(px(22.))
+                .bg(cx.theme().popover)
+                .border_1()
+                .border_color(cx.theme().border)
+                .child(
+                    div()
+                        .text_lg()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(cx.theme().foreground)
+                        .child(title),
+                )
+                .child(child)
         };
 
         v_flex()
             .size_full()
-            .gap_5()
-            .p_6()
+            .gap_4()
+            .p_5()
             .child(
                 h_flex()
                     .items_center()
@@ -1262,314 +1273,176 @@ impl HyprDesk {
                             .gap_1()
                             .child(
                                 div()
-                                    .text_xs()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(cx.theme().primary)
-                                    .child("YOUR DESKTOP, AT A GLANCE"),
-                            )
-                            .child(
-                                div()
                                     .text_2xl()
                                     .font_weight(FontWeight::BOLD)
                                     .text_color(cx.theme().foreground)
-                                    .child("Good to see you."),
+                                    .child("Good morning"),
                             )
                             .child(
                                 div()
                                     .text_sm()
                                     .text_color(cx.theme().muted_foreground)
-                                    .child("A focused control surface for your Hyprland session."),
+                                    .child(format!("{} · up {}", session_label, self.system_snapshot.uptime)),
                             ),
                     )
-                    .child(
-                        Button::new("refresh-home")
-                            .ghost()
-                            .label("Refresh")
-                            .on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx))),
-                    ),
-            )
-            .child(
-                h_flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_4()
-                    .p_5()
-                    .rounded(px(22.))
-                    .bg(cx.theme().popover)
-                    .border_1()
-                    .border_color(cx.theme().border)
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .min_w_0()
-                            .gap_3()
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(cx.theme().primary)
-                                    .child("HYPRDESK CONTROL CENTER"),
-                            )
-                            .child(
-                                div()
-                                    .text_2xl()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(cx.theme().foreground)
-                                    .child("Your workspace. One place."),
-                            )
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child("Inspect the live compositor state and jump straight into the tools you use most."),
-                            )
-                            .child(
-                                h_flex()
-                                    .items_center()
-                                    .gap_2()
-                                    .child(
-                                        Button::new("home-open-windows")
-                                            .primary()
-                                            .label("Window Studio")
-                                            .on_click(cx.listener(|view, _, _, cx| {
-                                                view.page = Page::Windows;
-                                                cx.notify();
-                                            })),
-                                    )
-                                    .child(
-                                        Button::new("home-open-appearance")
-                                            .ghost()
-                                            .label("Appearance")
-                                            .on_click(cx.listener(|view, _, _, cx| {
-                                                view.page = Page::Appearance;
-                                                cx.notify();
-                                            })),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        v_flex()
-                            .w(px(220.))
-                            .gap_2()
-                            .p_4()
-                            .rounded(px(16.))
-                            .bg(cx.theme().background)
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child("SESSION STATUS"),
-                            )
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(if self.snapshot.connected {
-                                        cx.theme().primary
-                                    } else {
-                                        cx.theme().muted_foreground
-                                    })
-                                    .child(connection_label),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child(self.snapshot.version.clone()),
-                            ),
-                    ),
-            )
-            .child(
-                h_flex()
-                    .gap_3()
-                    .child(metric_card(
-                        "MONITORS",
-                        monitor_count,
-                        "Display outputs detected",
-                        cx,
-                    ))
-                    .child(metric_card(
-                        "WORKSPACES",
-                        workspace_count,
-                        "Compositor workspaces",
-                        cx,
-                    ))
-                    .child(metric_card(
-                        "OPEN WINDOWS",
-                        window_count,
-                        "Live Hyprland clients",
-                        cx,
-                    )),
-            )
-            .child(
-                h_flex()
-                    .items_center()
-                    .justify_between()
-                    .child(
-                        v_flex()
-                            .gap_1()
-                            .child(
-                                div()
-                                    .text_lg()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(cx.theme().foreground)
-                                    .child("Jump back in"),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child("Open a workspace tool"),
-                            ),
-                    ),
-            )
-            .child(
-                h_flex()
-                    .gap_3()
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .gap_3()
-                            .p_4()
-                            .rounded(px(16.))
-                            .bg(cx.theme().popover)
-                            .border_1()
-                            .border_color(cx.theme().border)
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(cx.theme().foreground)
-                                    .child("Windows"),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child("Inspect the current window session."),
-                            )
-                            .child(
-                                Button::new("home-windows-link")
-                                    .ghost()
-                                    .label("Open Window Studio")
-                                    .on_click(cx.listener(|view, _, _, cx| {
-                                        view.page = Page::Windows;
-                                        cx.notify();
-                                    })),
-                            ),
-                    )
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .gap_3()
-                            .p_4()
-                            .rounded(px(16.))
-                            .bg(cx.theme().popover)
-                            .border_1()
-                            .border_color(cx.theme().border)
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(cx.theme().foreground)
-                                    .child("Keybinds"),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child("Review the keyboard configuration workspace."),
-                            )
-                            .child(
-                                Button::new("home-keybinds-link")
-                                    .ghost()
-                                    .label("Open Keybinds")
-                                    .on_click(cx.listener(|view, _, _, cx| {
-                                        view.page = Page::Keybinds;
-                                        cx.notify();
-                                    })),
-                            ),
-                    )
-                    .child(
-                        v_flex()
-                            .flex_1()
-                            .gap_3()
-                            .p_4()
-                            .rounded(px(16.))
-                            .bg(cx.theme().popover)
-                            .border_1()
-                            .border_color(cx.theme().border)
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(cx.theme().foreground)
-                                    .child("Workspaces"),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child("See detected workspaces and displays."),
-                            )
-                            .child(
-                                Button::new("home-workspaces-link")
-                                    .ghost()
-                                    .label("Open Workspaces")
-                                    .on_click(cx.listener(|view, _, _, cx| {
-                                        view.page = Page::Workspaces;
-                                        cx.notify();
-                                    })),
-                            ),
-                    ),
-            )
-            .child(
-                v_flex()
-                    .gap_2()
-                    .p_5()
-                    .rounded(px(16.))
-                    .bg(cx.theme().popover)
-                    .border_1()
-                    .border_color(cx.theme().border)
                     .child(
                         h_flex()
                             .items_center()
-                            .justify_between()
+                            .gap_2()
                             .child(
-                                div()
-                                    .text_sm()
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(cx.theme().foreground)
-                                    .child("Live compositor feed"),
+                                Button::new("home-theme-toggle")
+                                    .ghost()
+                                    .label(if self.light_theme { "Dark mode" } else { "Light mode" })
+                                    .on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))),
                             )
                             .child(
-                                div()
-                                    .text_xs()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(if self.snapshot.connected {
-                                        cx.theme().primary
-                                    } else {
-                                        cx.theme().muted_foreground
-                                    })
-                                    .child(if self.snapshot.connected {
-                                        "LIVE"
-                                    } else {
-                                        "OFFLINE"
-                                    }),
+                                Button::new("refresh-home")
+                                    .ghost()
+                                    .label("Refresh")
+                                    .on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx))),
                             ),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_4()
+                    .child(
+                        card(
+                            "System pulse",
+                            v_flex()
+                                .gap_4()
+                                .child(
+                                    h_flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .child(
+                                            v_flex()
+                                                .gap_1()
+                                                .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Processor"))
+                                                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(cpu.clone()))
+                                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Live procfs CPU utilization")),
+                                        )
+                                        .child(
+                                            v_flex()
+                                                .gap_1()
+                                                .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Memory"))
+                                                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(memory.clone()))
+                                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(memory_detail.clone())),
+                                        ),
+                                )
+                                .child(
+                                    h_flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .child(v_flex().gap_1().child(div().text_sm().text_color(cx.theme().muted_foreground).child("Workspaces")).child(div().text_xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(workspace_count.to_string())))
+                                        .child(v_flex().gap_1().child(div().text_sm().text_color(cx.theme().muted_foreground).child("Open windows")).child(div().text_xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(window_count.to_string()))),
+                                )
+                                .child(
+                                    v_flex()
+                                        .gap_1()
+                                        .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Graphics telemetry"))
+                                        .child(div().text_xs().text_color(cx.theme().foreground).child(self.system_snapshot.gpu.clone())),
+                                )
+                                .child(
+                                    h_flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Open Activity"))
+                                        .child(Button::new("home-open-activity").ghost().label("View details").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Activity; cx.notify(); }))),
+                                )
+                                .into_any(),
+                        ),
                     )
                     .child(
-                        div()
-                            .text_sm()
-                            .text_color(cx.theme().muted_foreground)
-                            .child(self.snapshot.status.clone()),
+                        card(
+                            "Quick controls",
+                            v_flex()
+                                .gap_3()
+                                .child(
+                                    h_flex()
+                                        .gap_2()
+                                        .child(
+                                            Button::new("home-wifi")
+                                                .primary()
+                                                .label(format!("Wi-Fi · {}", self.wifi_radio))
+                                                .on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(view.wifi_radio != "Enabled", cx))),
+                                        )
+                                        .child(
+                                            Button::new("home-bluetooth")
+                                                .ghost()
+                                                .label(format!("Bluetooth · {}", self.bluetooth_powered))
+                                                .on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(view.bluetooth_powered != "Powered on", cx))),
+                                        ),
+                                )
+                                .child(
+                                    v_flex()
+                                        .gap_1()
+                                        .p_3()
+                                        .rounded(px(14.))
+                                        .bg(cx.theme().background)
+                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Volume"))
+                                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.audio_volume, self.audio_muted)))
+                                        .child(h_flex().gap_2().child(Button::new("home-volume-down").ghost().label("−").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx)))).child(Button::new("home-volume-up").ghost().label("+").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx)))).child(Button::new("home-volume-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(view.audio_muted != "Muted", cx))))),
+                                )
+                                .child(
+                                    v_flex()
+                                        .gap_1()
+                                        .p_3()
+                                        .rounded(px(14.))
+                                        .bg(cx.theme().background)
+                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Brightness"))
+                                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("Built-in backlight · {}", self.brightness_percent)))
+                                        .child(h_flex().gap_2().child(Button::new("home-brightness-50").ghost().label("50%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(50, cx)))).child(Button::new("home-brightness-75").ghost().label("75%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(75, cx))))),
+                                )
+                                .child(
+                                    h_flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.media_metadata.clone()))
+                                        .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx)))),
+                                )
+                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Controls use detected Linux providers; unavailable actions report their provider reason."))
+                                .into_any(),
+                        ),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_4()
+                    .child(
+                        card(
+                            "Workspaces",
+                            v_flex()
+                                .gap_2()
+                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} windows open · live Hyprland inventory", window_count)))
+                                .children(self.snapshot.workspaces_inventory.iter().map(|workspace| {
+                                    let id = workspace.id;
+                                    h_flex()
+                                        .items_center()
+                                        .justify_between()
+                                        .gap_2()
+                                        .p_3()
+                                        .rounded(px(12.))
+                                        .bg(cx.theme().background)
+                                        .child(v_flex().flex_1().gap_1().child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(format!("{} · {}", workspace.id, workspace.name))).child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} window(s) · {}", workspace.windows, workspace.monitor))))
+                                        .child(Button::new(format!("home-workspace-{}", id)).ghost().label("Focus").on_click(cx.listener(move |view, _, _, cx| view.switch_to_workspace(id, cx))))
+                                }))
+                                .child(Button::new("home-open-workspaces").ghost().label("Manage workspaces").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Workspaces; cx.notify(); })))
+                                .into_any(),
+                        ),
                     )
                     .child(
-                        div()
-                            .text_xs()
-                            .text_color(cx.theme().muted_foreground)
-                            .child("Values are read from Hyprland IPC. No session data is simulated."),
+                        card(
+                            "Needs attention",
+                            v_flex()
+                                .gap_3()
+                                .child(div().text_sm().text_color(cx.theme().foreground).child(self.snapshot.status.clone()))
+                                .child(div().text_sm().text_color(cx.theme().foreground).child(format!("Battery · {}", self.system_snapshot.battery)))
+                                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("GPU · {}", self.system_snapshot.gpu)))
+                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Package updates and firewall state are not queried by the current provider set, so no sample alerts are displayed."))
+                                .child(Button::new("home-open-settings").ghost().label("System settings").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Settings; cx.notify(); })))
+                                .into_any(),
+                        ),
                     ),
             )
     }

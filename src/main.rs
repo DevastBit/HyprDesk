@@ -5233,12 +5233,7 @@ impl HyprDesk {
                 let config = ConfigFile::discover();
                 let (path, lines) = match config {
                     Ok(config) => {
-                        let rules = config.content.lines().enumerate().filter(|(_, line)| {
-                            let trimmed = line.trim();
-                            trimmed.starts_with("windowrule") || trimmed.starts_with("windowrulev2")
-                                || trimmed.contains("windowrule =") || trimmed.contains("windowrulev2 =")
-                        }).map(|(number, line)| format!("{:>5}  {}", number + 1, line)).collect::<Vec<_>>();
-                        (config.path.display().to_string(), if rules.is_empty() { "No literal window-rule directives found. Lua-generated/dynamic rules require parser-aware inspection.".to_owned() } else { rules.join("\n") })
+                        (config.path.display().to_string(), window_rule_inventory(&config.content))
                     }
                     Err(error) => ("Unavailable".to_owned(), error.to_string()),
                 };
@@ -5508,6 +5503,23 @@ fn desktop_entry_info(content: &str) -> Option<(String, Vec<String>)> {
         .map(|name| (name, categories))
 }
 
+fn window_rule_inventory(content: &str) -> String {
+    let rules = content.lines().enumerate().filter(|(_, line)| {
+        let trimmed = line.trim();
+        !trimmed.starts_with('#') && (
+            trimmed.starts_with("windowrule")
+            || trimmed.starts_with("windowrulev2")
+            || trimmed.contains("windowrule =")
+            || trimmed.contains("windowrulev2 =")
+        )
+    }).map(|(number, line)| format!("{:>5}  {}", number + 1, line)).collect::<Vec<_>>();
+    if rules.is_empty() {
+        "No literal window-rule directives found. Lua-generated/dynamic rules require parser-aware inspection.".to_owned()
+    } else {
+        rules.join("\n")
+    }
+}
+
 fn read_desktop_entries() -> Vec<(String, PathBuf, Vec<String>)> {
     let mut entries = std::collections::BTreeMap::<String, (PathBuf, Vec<String>)>::new();
     let mut directories = vec![PathBuf::from("/usr/share/applications")];
@@ -5540,6 +5552,21 @@ fn read_desktop_entries() -> Vec<(String, PathBuf, Vec<String>)> {
 
 #[cfg(test)]
 mod desktop_entry_tests {
+    use super::window_rule_inventory;
+
+    #[test]
+    fn window_rule_inventory_reports_source_lines_and_ignores_comments() {
+        let config = "# windowrule = ignore\nwindowrule = float, class:dialog\nwindowrulev2 = opacity 0.9, title:terminal";
+        let result = window_rule_inventory(config);
+        assert!(result.contains("2  windowrule = float, class:dialog"));
+        assert!(result.contains("3  windowrulev2 = opacity"));
+        assert!(!result.contains("ignore"));
+    }
+
+    #[test]
+    fn window_rule_inventory_reports_empty_or_dynamic_configs_honestly() {
+        assert!(window_rule_inventory("exec = lua-generated-rules").contains("Lua-generated/dynamic"));
+    }
     use super::desktop_entry_info;
 
     #[test]

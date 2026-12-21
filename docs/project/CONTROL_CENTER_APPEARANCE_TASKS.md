@@ -597,7 +597,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-005b Derive the attention pill from the real pacman update count, with explicit no-update/unavailable states.
 - [ ] HOME-005c Add safe power menu, other alert providers and exact pill/button visuals.
 - [x] HOME-006 Use the reference's four-card dashboard grouping: System Pulse, Control Center, Workspaces, Needs Attention.
-- [x] HOME-007 Show live battery state only from host telemetry; no hard-coded charge or health.
+- [x] HOME-007 Show live battery state only from host telemetry; no hard-coded charge or health.\n- [x] HOME-007a Render a capacity progress bar from the real battery percentage when reported by sysfs/UPower host telemetry.\n- [ ] HOME-007b Derive remaining time and battery health only from a supported provider; hide unsupported fields.
 - [x] HOME-008 Commit an embedded, compressed preview of the owner-supplied Home reference image at `docs/design/reference/home-reference.webp`.
 - [ ] HOME-008b Replace the 640×400 preview with the original full-resolution image asset while preserving the same repository path.
 - [x] HOME-008a Bundle and load GPUI Kit dark/light themes using the reference navy, teal, indigo, amber, sidebar and surface colors.

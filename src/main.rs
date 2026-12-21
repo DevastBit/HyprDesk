@@ -3736,6 +3736,39 @@ impl HyprDesk {
                             .into_any(),
                     ))
                     .child(quick_tile(
+                        "Microphone",
+                        self.microphone_muted.clone(),
+                        v_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().foreground)
+                                    .child(format!(
+                                        "Default capture source · {}",
+                                        self.microphone_muted
+                                    )),
+                            )
+                            .child(
+                                Button::new("cc-microphone-mute")
+                                    .ghost()
+                                    .label(if self.microphone_muted == "Muted" {
+                                        "Unmute"
+                                    } else {
+                                        "Mute"
+                                    })
+                                    .disabled(
+                                        self.microphone_muted == "—"
+                                            || self.microphone_muted.starts_with("Unavailable"),
+                                    )
+                                    .on_click(cx.listener(|view, _, _, cx| {
+                                        let muted = view.microphone_muted != "Muted";
+                                        view.change_microphone_mute(muted, cx);
+                                    })),
+                            )
+                            .into_any(),
+                    ))
+                    .child(quick_tile(
                         "Focus",
                         self.dnd_enabled.clone(),
                         v_flex()

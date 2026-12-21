@@ -603,7 +603,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-008a Bundle and load GPUI Kit dark/light themes using the reference navy, teal, indigo, amber, sidebar and surface colors.
 - [ ] HOME-009 Implement true concentric nested CPU/memory/GPU rings matching the reference geometry and visual comparison.
 - [x] HOME-009a Implement individual provider-driven CPU/memory/GPU circular percentage gauges with tracks and progress arcs using native GPUI SVG rendering.
-- [x] HOME-009b Read CPU package temperature only from recognized coretemp/k10temp/zenpower hwmon labels; show honest unavailable state otherwise.
+- [x] HOME-009b Read CPU package temperature only from recognized coretemp/k10temp/zenpower hwmon labels; show honest unavailable state otherwise.\n- [x] HOME-009c Read root filesystem usage through validated `df -P /` output and use live used percentage/capacity in the Storage gauge.
 - [x] HOME-010 Collect bounded real network/GPU history samples and render the reference sparklines; CPU remains a live percentage gauge.
 - [x] HOME-010a Collect bounded real GPU utilization samples and render the Graphics history sparkline.
 - [x] HOME-010b Read /proc/net/dev counters, calculate RX/TX bytes-per-second from consecutive real samples, retain a bounded 60-sample history and render the live network sparkline.

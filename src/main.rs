@@ -719,6 +719,8 @@ struct HyprDesk {
     preference_notice: String,
     snapshot: LiveSnapshot,
     system_snapshot: SystemSnapshot,
+    cpu_history: Vec<u8>,
+    gpu_history: Vec<u8>,
     wifi_status: String,
     wifi_radio: String,
     wifi_networks: String,
@@ -897,6 +899,14 @@ impl HyprDesk {
                         Ok(snapshot) => {
                             if this
                                 .update(cx, |view, cx| {
+                                    if let Some(value) = percent_value(&snapshot.cpu_percent) {
+                                        view.cpu_history.push(value);
+                                        if view.cpu_history.len() > 60 { view.cpu_history.remove(0); }
+                                    }
+                                    if let Some(value) = snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|text| text.parse::<u8>().ok())) {
+                                        view.gpu_history.push(value.min(100));
+                                        if view.gpu_history.len() > 60 { view.gpu_history.remove(0); }
+                                    }
                                     view.system_snapshot = snapshot;
                                     cx.notify();
                                 })
@@ -946,6 +956,8 @@ impl HyprDesk {
                 ..LiveSnapshot::default()
             },
             system_snapshot: SystemSnapshot::default(),
+            cpu_history: Vec::new(),
+            gpu_history: Vec::new(),
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
             wifi_radio: "—".to_owned(),
             wifi_networks: "—".to_owned(),

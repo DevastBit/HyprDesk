@@ -230,7 +230,7 @@ mod output_parser_tests {
 
     #[test]
     fn parses_normal_volume_output() {
-        let state = parse_default_audio_output("Volume: 0.72\\n").unwrap();
+        let state = parse_default_audio_output("Volume: 0.72\n").unwrap();
         assert!((state.volume - 0.72).abs() < f32::EPSILON);
         assert!(!state.muted);
     }
@@ -284,7 +284,7 @@ mod inventory_validation_tests {
     #[test]
     fn output_inventory_parser_keeps_sources_separate() {
         let devices = parse_audio_devices(
-            "Audio\\n ├─ Sinks:\\n │  * 20. Speakers\\n ├─ Sources:\\n │  * 21. Microphone\\n",
+            "Audio\n ├─ Sinks:\n │  * 20. Speakers\n ├─ Sources:\n │  * 21. Microphone\n",
         );
         assert!(devices.iter().any(|d| d.id == 20 && !d.is_input));
         assert!(devices.iter().any(|d| d.id == 21 && d.is_input));
@@ -293,7 +293,7 @@ mod inventory_validation_tests {
     #[test]
     fn ignores_malformed_and_empty_device_rows() {
         let devices = parse_audio_devices(
-            "Audio\\n ├─ Sinks:\\n │  * x. Broken\\n │  23. \\n │  24. Valid device\\n",
+            "Audio\n ├─ Sinks:\n │  * x. Broken\n │  23. \n │  24. Valid device\n",
         );
         assert_eq!(devices.len(), 1);
         assert_eq!(devices[0].id, 24);
@@ -302,20 +302,20 @@ mod inventory_validation_tests {
     #[test]
     fn marks_default_only_when_provider_row_has_star() {
         let devices =
-            parse_audio_devices("Audio\\n ├─ Sinks:\\n │  * 1. Default\\n │    2. Other\\n");
+            parse_audio_devices("Audio\n ├─ Sinks:\n │  * 1. Default\n │    2. Other\n");
         assert!(devices[0].is_default);
         assert!(!devices[1].is_default);
     }
 
     #[test]
     fn parser_does_not_duplicate_same_row() {
-        let devices = parse_audio_devices("Audio\\n ├─ Sinks:\\n │  * 9. Speaker\\n");
+        let devices = parse_audio_devices("Audio\n ├─ Sinks:\n │  * 9. Speaker\n");
         assert_eq!(devices.iter().filter(|d| d.id == 9).count(), 1);
     }
 
     #[test]
     fn numeric_ids_are_parsed_without_name_prefix_assumptions() {
-        let devices = parse_audio_devices("Audio\\n ├─ Sinks:\\n │  1002. USB DAC (Pro)\\n");
+        let devices = parse_audio_devices("Audio\n ├─ Sinks:\n │  1002. USB DAC (Pro)\n");
         assert_eq!(devices[0].name, "USB DAC (Pro)");
     }
 }

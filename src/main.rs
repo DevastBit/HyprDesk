@@ -1564,10 +1564,16 @@ impl HyprDesk {
                 .gap_3()
                 .child(
                     h_flex()
-                        .gap_3()
-                        .child(metric("CPU", cpu.clone(), "procfs utilization".to_owned(), cx.theme().primary))
-                        .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
-                        .child(metric("STORAGE", disk, disk_detail, cx.theme().warning))
+                        .items_center()
+                        .gap_4()
+                        .child(rings)
+                        .child(v_flex()
+                            .flex_1()
+                            .gap_4()
+                            .child(legend("CPU", format!("{} · {}", cpu, self.system_snapshot.cpu_temperature), cpu.clone(), cx.theme().primary))
+                            .child(legend("Memory", memory_detail.clone(), memory.clone(), cx.theme().secondary))
+                            .child(legend("Disk", disk_detail.clone(), disk.clone(), cx.theme().warning))
+                            .into_any_element())
                         .into_any_element(),
                 )
                 .child(

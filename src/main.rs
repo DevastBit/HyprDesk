@@ -43,6 +43,7 @@ const SYSTEM_SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
     Home,
+    Launcher,
     ControlCenter,
     Network,
     Bluetooth,
@@ -60,6 +61,7 @@ impl Page {
     fn title(self) -> &'static str {
         match self {
             Self::Home => "Desktop Overview",
+            Self::Launcher => "App Launcher",
             Self::ControlCenter => "Control Center",
             Self::Network => "Network",
             Self::Bluetooth => "Bluetooth",
@@ -1216,6 +1218,25 @@ impl HyprDesk {
         }
     }
 
+    fn launch_desktop_entry(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.preference_notice = format!("Launching {}…", path.file_name().and_then(|value| value.to_str()).unwrap_or("application"));
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move {
+                std::process::Command::new("gio").arg("launch").arg(&path).output()
+                    .map_err(|error| error.to_string())
+                    .and_then(|output| if output.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&output.stderr).trim().to_owned()) })
+            }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.preference_notice = match result {
+                    Ok(()) => "Desktop entry launched via GIO".to_owned(),
+                    Err(error) => format!("Application launch failed: {error}"),
+                };
+                cx.notify();
+            });
+        }).detach();
+    }
+
     fn refresh_keybind_inventory(&mut self, cx: &mut Context<Self>) {
         self.keybind_status = "Reading current Hyprland config and diagnostics…".to_owned();
         cx.notify();
@@ -1365,6 +1386,7 @@ impl HyprDesk {
                         cx,
                     ),
                     self.nav_item(Page::Activity, "Activity Center", IconName::Settings, cx),
+                    self.nav_item(Page::Launcher, "App Launcher", IconName::Folder, cx),
                 ])),
             )
             .child(
@@ -1852,6 +1874,27 @@ impl HyprDesk {
             .child(h_flex().gap_4().items_stretch().flex_wrap().child(workspaces).child(attention))
             .child(h_flex().gap_4().items_stretch().flex_wrap().child(session_activity).child(theme_preview))
     }
+    fn render_launcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let entries = read_desktop_entries();
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_6()
+            .child(v_flex().gap_1()
+                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("App Launcher"))
+                .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Launch installed desktop applications from their native desktop-entry files."))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} launchable entries discovered · {}", entries.len(), self.preference_notice))))
+            .child(v_flex().gap_2().children(entries.into_iter().map(|(name, path)| {
+                let launch_path = path.clone();
+                h_flex().items_center().justify_between().gap_3().p_3().rounded(px(12.))
+                    .bg(cx.theme().popover).border_1().border_color(cx.theme().border)
+                    .child(div().flex_1().min_w_0().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(name))
+                    .child(Button::new(format!("launch-{}", path.file_name().and_then(|value| value.to_str()).unwrap_or("entry")))
+                        .primary().label("Launch").on_click(cx.listener(move |view, _, _, cx| view.launch_desktop_entry(launch_path.clone(), cx))))
+            })))
+            .into_any_element()
+    }
+
     fn render_appearance(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .size_full()
@@ -3464,6 +3507,7 @@ impl HyprDesk {
     fn render_content(&self, cx: &mut Context<Self>) -> impl IntoElement {
         match self.page {
             Page::Home => self.render_home(cx).into_any_element(),
+            Page::Launcher => self.render_launcher(cx).into_any_element(),
             Page::ControlCenter => self.render_control_center(cx).into_any_element(),
             Page::Activity => self.render_activity(cx).into_any_element(),
 
@@ -3679,6 +3723,27 @@ impl Render for HyprDesk {
                 ),
             )
     }
+}
+
+fn read_desktop_entries() -> Vec<(String, PathBuf)> {
+    let mut entries = std::collections::BTreeMap::<String, PathBuf>::new();
+    let mut directories = vec![PathBuf::from("/usr/share/applications")];
+    if let Some(home) = std::env::var_os("HOME") {
+        directories.push(PathBuf::from(home).join(".local/share/applications"));
+    }
+    for directory in directories {
+        let Ok(files) = fs::read_dir(directory) else { continue };
+        for file in files.flatten() {
+            let path = file.path();
+            if path.extension().and_then(|value| value.to_str()) != Some("desktop") { continue; }
+            let Ok(content) = fs::read_to_string(&path) else { continue };
+            if content.lines().any(|line| line.trim() == "NoDisplay=true" || line.trim() == "Hidden=true") { continue; }
+            let name = content.lines().find_map(|line| line.strip_prefix("Name=")).map(str::trim).filter(|name| !name.is_empty());
+            let Some(name) = name else { continue };
+            entries.entry(name.to_owned()).or_insert(path);
+        }
+    }
+    entries.into_iter().collect()
 }
 
 fn provider_diagnostics() -> String {

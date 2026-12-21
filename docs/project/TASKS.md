@@ -28,6 +28,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Read-only hyprlang bind inventory and Hyprland config diagnostics; Lua parsing/editor remains open.
 - [x] NetworkManager scan/radio state and saved profile inventory with per-profile activate/disconnect actions using argv-safe calls.
 - [x] BlueZ adapter power/discovery controls and per-device paired-device connect/disconnect actions.
+- [x] Control Center lists discovered Bluetooth devices with validated pair actions via the BlueZ system agent and verifies pairing by reading back the paired-device inventory.
 - [x] PipeWire sink/source inventory, live default volume/mute and per-output routing by validated numeric device ID.
 - [x] Dedicated Network, Bluetooth, Sound and Display pages in addition to Control Center overview.
 - [x] Activity Center process table (PID/name/RSS/state) with live procfs refresh and name/RSS sorting.

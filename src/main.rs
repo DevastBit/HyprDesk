@@ -30,7 +30,7 @@ use hyprdesk_core::{
     read_gpu_snapshots, read_host_snapshot, read_media_snapshot, read_noctalia_dnd,
     read_noctalia_theme, read_processes, read_saved_connections, read_time_snapshot,
     read_wifi_snapshot, read_network_snapshot, read_disk_snapshot, read_cpu_temperature_celsius, requires_state_refresh, set_backlight_brightness,
-    set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
+    pair_bluetooth_device, set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
     set_default_audio_device, set_default_audio_mute, set_default_audio_source,
     set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
     set_runtime_bool_option, set_wifi_radio, switch_workspace, validate_config,
@@ -2549,6 +2549,47 @@ impl HyprDesk {
         }).detach();
     }
 
+    fn pair_bluetooth_device(&mut self, address: String, cx: &mut Context<Self>) {
+        if address.is_empty() {
+            self.bluetooth_status = "Select a discovered device after refreshing BlueZ".to_owned();
+            cx.notify();
+            return;
+        }
+        self.bluetooth_status = format!("Pairing {address} through the BlueZ system agent…");
+        cx.notify();
+        let worker_address = address.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { pair_bluetooth_device(&worker_address) })
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.bluetooth_powered = snapshot
+                            .powered
+                            .map(|value| if value { "Powered on" } else { "Powered off" })
+                            .unwrap_or("No adapter / state unknown")
+                            .to_owned();
+                        view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
+                            "No paired devices".to_owned()
+                        } else {
+                            snapshot.paired_devices.join("\n")
+                        };
+                        view.bluetooth_known_devices = if snapshot.known_devices.is_empty() {
+                            "No known/discovered devices".to_owned()
+                        } else {
+                            snapshot.known_devices.join("\n")
+                        };
+                        view.bluetooth_status = format!("Paired {address} · BlueZ inventory read back");
+                    }
+                    Err(error) => view.bluetooth_status = format!("Pairing failed: {error}"),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn forget_bluetooth_device(&mut self, address: String, cx: &mut Context<Self>) {
         if address.is_empty() {
             self.bluetooth_status = "Choose a paired device to forget".to_owned();
@@ -3412,6 +3453,14 @@ impl HyprDesk {
                                         .child(Button::new(format!("cc-bt-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
                                 })),
                             )
+                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("Discovered devices · pair via system agent"))
+                            .child(v_flex().gap_1().children(self.bluetooth_known_devices.lines().enumerate().map(|(index, entry)| {
+                                let address = entry.split_whitespace().next().unwrap_or("").to_owned();
+                                let is_paired = self.bluetooth_devices.contains(&address);
+                                h_flex().items_center().justify_between().gap_2()
+                                    .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(entry.to_owned()))
+                                    .child(Button::new(format!("cc-bt-pair-{index}")).ghost().label("Pair").disabled(address.is_empty() || is_paired).on_click(cx.listener(move |view, _, _, cx| view.pair_bluetooth_device(address.clone(), cx))))
+                            })),
                             .child(
                                 h_flex()
                                     .gap_2()

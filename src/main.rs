@@ -1330,6 +1330,8 @@ impl HyprDesk {
         let gpu_busy = self.system_snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|value| value.parse::<u8>().ok()).map(|value| format!("{value}%"))).unwrap_or_else(|| "Unavailable".to_owned());
         let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
+        let network_peak = self.network_history.iter().copied().max().unwrap_or(1).max(1);
+        let network_history_percent = self.network_history.iter().map(|value| ((*value as f64 / network_peak as f64) * 100.0).round() as u8).collect::<Vec<_>>();
         let card = |title: &'static str, subtitle: &'static str, basis: f32, content: gpui::AnyElement| {
             v_flex().flex_1().min_w_0().flex_basis(px(basis)).gap_3().p_4().rounded(px(24.))
                 .bg(cx.theme().popover).border_1().border_color(cx.theme().border)
@@ -1379,12 +1381,14 @@ impl HyprDesk {
                             .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
                             .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs", cx.theme().warning)))
                         .child(h_flex().gap_3()
-                            .child(sparkline("CPU history", &self.cpu_history, cx.theme().primary))
+                            .child(sparkline("Network", &network_history_percent, cx.theme().primary))
                             .child(sparkline("Graphics history", &self.gpu_history, cx.theme().secondary)))
                         .child(v_flex().gap_2().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("CPU temperature"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child("Unavailable · no supported CPU thermal sensor detected".to_owned()))
-                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network / graphics activity"))
+                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network throughput"))
+                            .child(div().text_sm().text_color(cx.theme().foreground).child(format!("↓ {} · ↑ {}", self.system_snapshot.network_rx_rate, self.system_snapshot.network_tx_rate)))
+                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Graphics telemetry"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child(self.system_snapshot.gpu.clone()))
                             .child(Button::new("home-open-activity").ghost().label("Open Activity Center →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Activity; cx.notify(); })))
                         ).into_any_element())

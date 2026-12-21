@@ -927,6 +927,7 @@ struct HyprDesk {
     profile_name_input: Entity<InputState>,
     config_editor: Entity<EditorState>,
     config_editor_status: String,
+    config_editor_loaded: bool,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -947,6 +948,7 @@ impl HyprDesk {
             Ok(config) => (config.content, format!("Loaded · {}", config.path.display())),
             Err(error) => (String::new(), format!("Config editor unavailable · {error}")),
         };
+        let config_editor_loaded = config_editor_status.starts_with("Loaded ·");
         let config_editor = cx.new(|cx| {
             EditorState::new(window, cx)
                 .line_number(true)
@@ -1304,6 +1306,7 @@ impl HyprDesk {
             profile_name_input,
             config_editor,
             config_editor_status,
+            config_editor_loaded,
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -2072,6 +2075,7 @@ impl HyprDesk {
                         Button::new("config-editor-apply")
                             .primary()
                             .label("Apply & Reload")
+                            .disabled(!self.config_editor_loaded)
                             .on_click(cx.listener(|view, _, _, cx| view.apply_config_editor(cx))),
                     ),
             )

@@ -648,6 +648,7 @@ impl Default for SystemSnapshot {
             network_rx_rate: "Unavailable".to_owned(),
             network_tx_rate: "Unavailable".to_owned(),
             network_total_bytes_per_sec: None,
+            cpu_temperature: "Unavailable".to_owned(),
             status: "Collecting Linux telemetry…".to_owned(),
         }
     }

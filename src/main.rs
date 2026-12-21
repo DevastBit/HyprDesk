@@ -3513,7 +3513,11 @@ impl HyprDesk {
                                             .on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx))),
                                     ),
                             )
-                            .child(Slider::new(&self.audio_slider).flex_1().text_color(cx.theme().primary))
+                            .child(
+                                Slider::new(&self.audio_slider)
+                                    .flex_1()
+                                    .text_color(cx.theme().primary),
+                            )
                             .child(
                                 div()
                                     .text_xs()
@@ -3566,28 +3570,40 @@ impl HyprDesk {
                         format!("Brightness · {}", self.brightness_percent),
                         v_flex()
                             .gap_2()
-                            .child(Slider::new(&self.brightness_slider).flex_1().text_color(cx.theme().primary))
-                            .child(h_flex()
-                            .gap_2()
                             .child(
-                                Button::new("cc-brightness-50")
-                                    .ghost()
-                                    .label("50%")
-                                    .on_click(cx.listener(|view, _, _, cx| view.set_brightness(50, cx))),
+                                Slider::new(&self.brightness_slider)
+                                    .flex_1()
+                                    .text_color(cx.theme().primary),
                             )
                             .child(
-                                Button::new("cc-brightness-75")
-                                    .ghost()
-                                    .label("75%")
-                                    .on_click(cx.listener(|view, _, _, cx| view.set_brightness(75, cx))),
+                                h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new("cc-brightness-50")
+                                            .ghost()
+                                            .label("50%")
+                                            .on_click(cx.listener(|view, _, _, cx| {
+                                                view.set_brightness(50, cx)
+                                            })),
+                                    )
+                                    .child(
+                                        Button::new("cc-brightness-75")
+                                            .ghost()
+                                            .label("75%")
+                                            .on_click(cx.listener(|view, _, _, cx| {
+                                                view.set_brightness(75, cx)
+                                            })),
+                                    )
+                                    .child(
+                                        Button::new("cc-display-refresh")
+                                            .ghost()
+                                            .label("Refresh")
+                                            .on_click(cx.listener(|view, _, _, cx| {
+                                                view.refresh_brightness(cx)
+                                            })),
+                                    )
+                                    .into_any(),
                             )
-                            .child(
-                                Button::new("cc-display-refresh")
-                                    .ghost()
-                                    .label("Refresh")
-                                    .on_click(cx.listener(|view, _, _, cx| view.refresh_brightness(cx))),
-                            )
-                            .into_any(),
                     ))
                     .child(quick_tile(
                         "Now Playing",

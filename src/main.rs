@@ -2664,6 +2664,16 @@ impl HyprDesk {
                                     .child(self.wifi_networks.clone()),
                             )
                             .child(
+                                v_flex().gap_1().children(self.wifi_profiles.iter().enumerate().map(|(index, profile)| {
+                                    let activate_name = profile.name.clone();
+                                    let disconnect_name = profile.name.clone();
+                                    h_flex().items_center().justify_between().gap_2()
+                                        .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(profile.name.clone()))
+                                        .child(Button::new(format!("cc-wifi-profile-up-{index}")).ghost().label("Connect").on_click(cx.listener(move |view, _, _, cx| view.activate_saved_network_profile(activate_name.clone(), cx))))
+                                        .child(Button::new(format!("cc-wifi-profile-down-{index}")).ghost().label("Disconnect").on_click(cx.listener(move |view, _, _, cx| view.deactivate_saved_network_profile(disconnect_name.clone(), cx))))
+                                })),
+                            )
+                            .child(
                                 h_flex()
                                     .gap_2()
                                     .child(
@@ -2703,6 +2713,17 @@ impl HyprDesk {
                                     .text_sm()
                                     .text_color(cx.theme().foreground)
                                     .child(self.bluetooth_devices.clone()),
+                            )
+                            .child(
+                                v_flex().gap_1().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
+                                    let address = entry.split_whitespace().nth(1).unwrap_or("").to_owned();
+                                    let connect_address = address.clone();
+                                    let disconnect_address = address.clone();
+                                    h_flex().items_center().justify_between().gap_2()
+                                        .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(entry.strip_prefix("Device ").unwrap_or(entry).to_owned()))
+                                        .child(Button::new(format!("cc-bt-connect-{index}")).ghost().label("Connect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
+                                        .child(Button::new(format!("cc-bt-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
+                                })),
                             )
                             .child(
                                 h_flex()

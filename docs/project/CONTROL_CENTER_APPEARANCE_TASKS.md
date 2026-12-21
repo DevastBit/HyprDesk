@@ -589,7 +589,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-007 Show live battery state only from host telemetry; no hard-coded charge or health.
 - [ ] HOME-008 Commit the owner-supplied exact Home screenshot as `docs/design/reference/home-reference.webp` and embed it in the design document.
 - [ ] HOME-009 Implement true concentric CPU/memory/GPU rings with provider percentages, tracks and arc progress matching the reference.
-- [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.
+- [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.\n- [x] HOME-010a Collect bounded real CPU/GPU utilization samples and render live sparklines.\n- [ ] HOME-010b Collect real network throughput samples and render a live network graph.
 - [ ] HOME-011 Implement the exact compact Control Center tile visual states, iconography, 2×2 geometry and tile detail expansion.
 - [ ] HOME-012 Add a continuous volume slider with debounce and authoritative PipeWire read-back.
 - [ ] HOME-013 Add a continuous brightness slider with provider detection, debounce and read-back; hide when unsupported.

@@ -73,20 +73,23 @@ impl ConfigFile {
                 "NUL byte in proposed config",
             )));
         }
+        // Resolve symlinks before the atomic rename. Replacing the link itself
+        // would silently detach common dotfile-managed Hyprland configurations.
+        let write_path = self.path.canonicalize()?;
         // Compare current on-disk bytes with the snapshot to avoid clobbering edits made elsewhere.
-        let current = fs::read_to_string(&self.path)?;
+        let current = fs::read_to_string(&write_path)?;
         if current != self.content {
             return Err(ConfigError::ConcurrentModification);
         }
-        let parent = self.path.parent().ok_or(ConfigError::NoParent)?;
+        let parent = write_path.parent().ok_or(ConfigError::NoParent)?;
         let stamp = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let backup = self.path.with_extension(format!("backup-{stamp}"));
-        fs::copy(&self.path, &backup)?;
-        let metadata = fs::metadata(&self.path)?;
-        let tmp = self.path.with_extension(format!("hyprdesk-tmp-{stamp}"));
+        let backup = write_path.with_extension(format!("backup-{stamp}"));
+        fs::copy(&write_path, &backup)?;
+        let metadata = fs::metadata(&write_path)?;
+        let tmp = write_path.with_extension(format!("hyprdesk-tmp-{stamp}"));
         let write_result = (|| -> Result<(), io::Error> {
             use std::io::Write;
             let mut file = fs::OpenOptions::new()
@@ -96,7 +99,7 @@ impl ConfigFile {
             file.write_all(new_content.as_bytes())?;
             file.sync_all()?;
             fs::set_permissions(&tmp, metadata.permissions())?;
-            fs::rename(&tmp, &self.path)?;
+            fs::rename(&tmp, &write_path)?;
             if let Ok(dir) = fs::File::open(parent) {
                 let _ = dir.sync_all();
             }
@@ -160,6 +163,21 @@ mod tests {
         let config = ConfigFile::read(&path).expect("read config");
         let backup = config.save_with_backup("after").expect("save config");
         assert_eq!(fs::read_to_string(&path).unwrap(), "after");
+        assert_eq!(fs::read_to_string(backup).unwrap(), "before");
+    }
+
+    #[test]
+    fn atomic_save_preserves_symlink_and_writes_to_target() {
+        use std::os::unix::fs::symlink;
+        let dir = temp_config("symlink", "before").parent().unwrap().to_path_buf();
+        let target = dir.join("real-hyprland.lua");
+        fs::write(&target, "before").expect("create target");
+        let link = dir.join("hyprland.lua");
+        symlink(&target, &link).expect("create config symlink");
+        let config = ConfigFile::read(&link).expect("read symlink config");
+        let backup = config.save_with_backup("after").expect("atomic write target");
+        assert!(fs::symlink_metadata(&link).expect("link metadata").file_type().is_symlink());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "after");
         assert_eq!(fs::read_to_string(backup).unwrap(), "before");
     }
 

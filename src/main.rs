@@ -2839,9 +2839,12 @@ impl HyprDesk {
     fn set_runtime_option(&mut self, option: String, enabled: bool, cx: &mut Context<Self>) {
         self.runtime_option_status = format!("Applying {option} = {enabled}…");
         cx.notify();
+        let option_for_call = option.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move { set_runtime_bool_option(&option, enabled) })
+                .background_spawn(async move {
+                    set_runtime_bool_option(&option_for_call, enabled)
+                })
                 .await;
             let _ = this.update(cx, |view, cx| {
                 view.runtime_option_status = match result {

@@ -1607,6 +1607,7 @@ impl HyprDesk {
             .child(header)
             .child(h_flex().gap_4().items_stretch().flex_wrap().child(system_pulse).child(control_center))
             .child(h_flex().gap_4().items_stretch().flex_wrap().child(workspaces).child(attention))
+    }
     fn render_appearance(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .size_full()

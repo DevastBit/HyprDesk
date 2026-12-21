@@ -1365,13 +1365,13 @@ impl HyprDesk {
                                             Button::new("home-wifi")
                                                 .primary()
                                                 .label(format!("Wi-Fi · {}", self.wifi_radio))
-                                                .on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(view.wifi_radio != "Enabled", cx))),
+                                                .on_click(cx.listener(|view, _, _, cx| { let enabled = view.wifi_radio != "Enabled"; view.change_wifi_radio(enabled, cx); })),
                                         )
                                         .child(
                                             Button::new("home-bluetooth")
                                                 .ghost()
                                                 .label(format!("Bluetooth · {}", self.bluetooth_powered))
-                                                .on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(view.bluetooth_powered != "Powered on", cx))),
+                                                .on_click(cx.listener(|view, _, _, cx| { let enabled = view.bluetooth_powered != "Powered on"; view.change_bluetooth_power(enabled, cx); })),
                                         ),
                                 )
                                 .child(
@@ -1382,7 +1382,7 @@ impl HyprDesk {
                                         .bg(cx.theme().background)
                                         .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Volume"))
                                         .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.audio_volume, self.audio_muted)))
-                                        .child(h_flex().gap_2().child(Button::new("home-volume-down").ghost().label("−").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx)))).child(Button::new("home-volume-up").ghost().label("+").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx)))).child(Button::new("home-volume-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(view.audio_muted != "Muted", cx))))),
+                                        .child(h_flex().gap_2().child(Button::new("home-volume-down").ghost().label("−").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx)))).child(Button::new("home-volume-up").ghost().label("+").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx)))).child(Button::new("home-volume-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| { let muted = view.audio_muted != "Muted"; view.change_audio_mute(muted, cx); })))),
                                 )
                                 .child(
                                     v_flex()

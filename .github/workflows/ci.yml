@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install native GPUI dependencies
-        run: pacman -Syu --noconfirm --needed rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
+        run: pacman -Syu --noconfirm --needed git rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
       - name: Format Rust sources and commit formatter-only changes
         run: |
           cargo fmt --all

@@ -2009,6 +2009,54 @@ impl HyprDesk {
             "Utilities",
             "Others",
         ];
+        let category_buttons = categories.into_iter().map(|category| {
+            let category = category.to_owned();
+            let button = if self.launcher_category == category {
+                Button::new(format!("launcher-category-{category}")).primary()
+            } else {
+                Button::new(format!("launcher-category-{category}")).ghost()
+            };
+            button
+                .label(category.clone())
+                .on_click(cx.listener(move |view, _, _, cx| {
+                    view.launcher_category = category.clone();
+                    cx.notify();
+                }))
+        });
+        let app_rows = entries.into_iter().map(|(name, path, _categories)| {
+            let launch_path = path.clone();
+            h_flex()
+                .items_center()
+                .justify_between()
+                .gap_3()
+                .p_3()
+                .rounded(px(12.))
+                .bg(cx.theme().popover)
+                .border_1()
+                .border_color(cx.theme().border)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .text_sm()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(cx.theme().foreground)
+                        .child(name),
+                )
+                .child(
+                    Button::new(format!(
+                        "launch-{}",
+                        path.file_name()
+                            .and_then(|value| value.to_str())
+                            .unwrap_or("entry")
+                    ))
+                    .primary()
+                    .label("Launch")
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        view.launch_desktop_entry(launch_path.clone(), cx)
+                    })),
+                )
+        });
         v_flex()
             .size_full()
             .gap_4()
@@ -2058,58 +2106,14 @@ impl HyprDesk {
                         v_flex()
                             .w(px(170.))
                             .gap_1()
-                            .children(categories.into_iter().map(|category| {
-                                let category = category.to_owned();
-                                let button = if self.launcher_category == category {
-                                    Button::new(format!("launcher-category-{category}")).primary()
-                                } else {
-                                    Button::new(format!("launcher-category-{category}")).ghost()
-                                };
-                                button.label(category.clone()).on_click(cx.listener(move |view, _, _, cx| {
-                                    view.launcher_category = category.clone();
-                                    cx.notify();
-                                }))
-                            })),
+                            .children(category_buttons),
                     )
                     .child(
                         v_flex()
                             .flex_1()
                             .gap_2()
                             .overflow_y_scrollbar()
-                            .children(entries.into_iter().map(|(name, path, _categories)| {
-                                let launch_path = path.clone();
-                                h_flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .gap_3()
-                                    .p_3()
-                                    .rounded(px(12.))
-                                    .bg(cx.theme().popover)
-                                    .border_1()
-                                    .border_color(cx.theme().border)
-                                    .child(
-                                        div()
-                                            .flex_1()
-                                            .min_w_0()
-                                            .text_sm()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(cx.theme().foreground)
-                                            .child(name),
-                                    )
-                                    .child(
-                                        Button::new(format!(
-                                            "launch-{}",
-                                            path.file_name()
-                                                .and_then(|value| value.to_str())
-                                                .unwrap_or("entry")
-                                        ))
-                                        .primary()
-                                        .label("Launch")
-                                        .on_click(cx.listener(move |view, _, _, cx| {
-                                            view.launch_desktop_entry(launch_path.clone(), cx)
-                                        })),
-                                    )
-                            })),
+                            .children(app_rows),
                     ),
             )
             .into_any_element()

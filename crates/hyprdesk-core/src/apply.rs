@@ -1,5 +1,5 @@
 use crate::{ConfigError, ConfigFile, HyprlandIpc, IpcError};
-use std::{process::Command, time::Duration};
+use std::time::Duration;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -23,9 +23,7 @@ pub struct ApplyReport {
 
 fn rollback(config: &ConfigFile, backup: &std::path::Path) -> Result<(), String> {
     std::fs::copy(backup, &config.path).map_err(|e| format!("backup restore failed: {e}"))?;
-    let reload = Command::new("hyprctl")
-        .arg("reload")
-        .output()
+    let reload = crate::providers::command_output_timeout("hyprctl", &["reload"], Duration::from_secs(5))
         .map_err(|e| format!("rollback reload could not start: {e}"))?;
     if !reload.status.success() {
         return Err(format!(
@@ -40,7 +38,7 @@ pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyE
     let config = ConfigFile::read(path)?;
     config.validate_syntax()?;
     let backup = config.save_with_backup(new_content)?;
-    let reload = Command::new("hyprctl").arg("reload").output();
+    let reload = crate::providers::command_output_timeout("hyprctl", &["reload"], Duration::from_secs(5));
     let reload = match reload {
         Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim().to_owned(),
         Ok(out) => {

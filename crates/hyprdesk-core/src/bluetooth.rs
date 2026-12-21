@@ -3,6 +3,15 @@
 use std::{process::{Command, Stdio}, thread, time::{Duration, Instant}};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BluetoothDevice {
+    pub address: String,
+    pub name: String,
+    pub paired: bool,
+    pub connected: bool,
+    pub trusted: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BluetoothSnapshot {
     pub adapter_name: Option<String>,
     pub address: Option<String>,
@@ -10,6 +19,7 @@ pub struct BluetoothSnapshot {
     pub discovering: Option<bool>,
     pub paired_devices: Vec<String>,
     pub known_devices: Vec<String>,
+    pub device_inventory: Vec<BluetoothDevice>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,32 +91,48 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         });
     let devices = bluetoothctl(&["devices", "Paired"])?;
     let all_devices = bluetoothctl(&["devices"])?;
-    let known_devices: Vec<String> = all_devices
+    let paired_addresses: std::collections::HashSet<String> = devices
         .lines()
-        .filter_map(|line| {
-            let text = line.trim();
-            text.strip_prefix("Device ").map(|value| value.to_owned())
+        .filter_map(|line| line.trim().strip_prefix("Device "))
+        .filter_map(|device| device.split_whitespace().next().map(str::to_owned))
+        .collect();
+    let device_inventory: Vec<BluetoothDevice> = all_devices
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("Device "))
+        .filter_map(|device| {
+            let mut fields = device.split_whitespace();
+            let address = fields.next()?.to_owned();
+            validate_device_address(&address).ok()?;
+            let name = fields.collect::<Vec<_>>().join(" ");
+            let info = bluetoothctl(&["info", &address]).ok()?;
+            let connected = parse_connected_state(&info);
+            let trusted = info.lines().any(|line| {
+                line.trim().split_once(':').is_some_and(|(key, value)| {
+                    key.trim() == "Trusted" && value.trim() == "yes"
+                })
+            });
+            Some(BluetoothDevice {
+                address,
+                name,
+                paired: paired_addresses.contains(device.split_whitespace().next().unwrap_or_default()),
+                connected,
+                trusted,
+            })
         })
         .collect();
-    let paired_devices: Vec<String> = devices
-        .lines()
-        .filter_map(|line| {
-            let text = line.trim();
-            text.strip_prefix("Device ").map(str::to_owned)
-        })
-        .map(|device| {
-            let address = device.split_whitespace().next().unwrap_or_default();
-            let connected = bluetoothctl(&["info", address])
-                .ok()
-                .as_deref()
-                .map(parse_connected_state)
-                .unwrap_or(false);
-            if connected {
-                format!("{device} · Connected")
-            } else {
-                format!("{device} · Paired, not connected")
-            }
-        })
+    let known_devices: Vec<String> = device_inventory
+        .iter()
+        .map(|device| format!("{} {}", device.address, device.name))
+        .collect();
+    let paired_devices: Vec<String> = device_inventory
+        .iter()
+        .filter(|device| device.paired)
+        .map(|device| format!(
+            "{} {} · {}",
+            device.address,
+            device.name,
+            if device.connected { "Connected" } else { "Paired, not connected" }
+        ))
         .collect();
     Ok(BluetoothSnapshot {
         adapter_name: field("Alias"),
@@ -115,6 +141,7 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         discovering,
         paired_devices,
         known_devices,
+        device_inventory,
     })
 }
 

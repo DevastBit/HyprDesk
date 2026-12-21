@@ -623,6 +623,9 @@ struct SystemSnapshot {
     processes: String,
     process_inventory: Vec<hyprdesk_core::ProcessSnapshot>,
     gpu: String,
+    network_rx_rate: String,
+    network_tx_rate: String,
+    network_total_bytes_per_sec: Option<u64>,
     status: String,
 }
 
@@ -640,6 +643,9 @@ impl Default for SystemSnapshot {
             processes: "Waiting for process sample…".to_owned(),
             process_inventory: Vec::new(),
             gpu: "GPU telemetry not sampled".to_owned(),
+            network_rx_rate: "Unavailable".to_owned(),
+            network_tx_rate: "Unavailable".to_owned(),
+            network_total_bytes_per_sec: None,
             status: "Collecting Linux telemetry…".to_owned(),
         }
     }
@@ -818,7 +824,8 @@ impl HyprDesk {
 
         let system_worker_task = cx.spawn(async move |_this, cx| {
             cx.background_spawn(async move {
-                let mut previous_cpu = None;\n                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
+                let mut previous_cpu = None;
+                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
                 let mut process_summary = "Sampling processes…".to_owned();
                 let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;

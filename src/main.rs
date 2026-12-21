@@ -651,6 +651,16 @@ impl Default for SystemSnapshot {
     }
 }
 
+fn format_bytes_per_second(bytes: u64) -> String {
+    if bytes >= 1_048_576 {
+        format!("{:.1} MiB/s", bytes as f64 / 1_048_576.0)
+    } else if bytes >= 1_024 {
+        format!("{:.1} KiB/s", bytes as f64 / 1_024.0)
+    } else {
+        format!("{bytes} B/s")
+    }
+}
+
 fn percent_value(value: &str) -> Option<u8> {
     value.trim().strip_suffix('%')?.parse::<f32>().ok()
         .filter(|number| number.is_finite() && (0.0..=100.0).contains(number))

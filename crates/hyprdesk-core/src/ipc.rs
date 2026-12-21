@@ -155,13 +155,18 @@ pub fn set_runtime_layout(layout: &str) -> Result<String, IpcError> {
         return Err(IpcError::Command(format!("unsupported layout: {layout}")));
     }
     let ipc = HyprlandIpc::discover()?;
-    let output = Command::new(&ipc.session.hyprctl)
-        .args(["keyword", "general:layout", layout])
-        .output()?;
-    if !output.status.success() {
-        return Err(IpcError::Command(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
+    let output = if config_uses_lua()? {
+        let expression = format!("hl.config({{ general = {{ layout = \"{layout}\" }} }})");
+        Command::new(&ipc.session.hyprctl).args(["eval", &expression]).output()?
+    } else {
+        Command::new(&ipc.session.hyprctl)
+            .args(["keyword", "general:layout", layout])
+            .output()?
+    };
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    if !output.status.success() || (!stdout.is_empty() && stdout != "ok") || !stderr.is_empty() {
+        return Err(IpcError::Command(if stderr.is_empty() { stdout } else { stderr }));
     }
     let current = read_runtime_layout()?;
     if current != layout {
@@ -186,13 +191,22 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
     }
     let ipc = HyprlandIpc::discover()?;
     let value = if enabled { "true" } else { "false" };
-    let output = Command::new(&ipc.session.hyprctl)
-        .args(["keyword", option, value])
-        .output()?;
-    if !output.status.success() {
-        return Err(IpcError::Command(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
+    let output = if config_uses_lua()? {
+        let expression = match option {
+            "animations:enabled" => format!("hl.config({{ animations = {{ enabled = {value} }} }})"),
+            "decoration:blur:enabled" => format!("hl.config({{ decoration = {{ blur = {{ enabled = {value} }} }} }})"),
+            "decoration:shadow:enabled" => format!("hl.config({{ decoration = {{ shadow = {{ enabled = {value} }} }} }})"),
+            "misc:vfr" => format!("hl.config({{ misc = {{ vfr = {value} }} }})"),
+            _ => return Err(IpcError::Command(format!("unsupported runtime option: {option}"))),
+        };
+        Command::new(&ipc.session.hyprctl).args(["eval", &expression]).output()?
+    } else {
+        Command::new(&ipc.session.hyprctl).args(["keyword", option, value]).output()?
+    };
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    if !output.status.success() || (!stdout.is_empty() && stdout != "ok") || !stderr.is_empty() {
+        return Err(IpcError::Command(if stderr.is_empty() { stdout } else { stderr }));
     }
     ipc.hyprctl_json(&format!("getoption {option}"))
 }

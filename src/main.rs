@@ -927,6 +927,9 @@ struct HyprDesk {
     keybind_inventory: String,
     keybind_status: String,
     keybind_validation: String,
+    window_rules_path: String,
+    window_rules_inventory: String,
+    window_rules_status: String,
     process_sort_name: bool,
     activity_log: Vec<String>,
     launcher_search: Entity<InputState>,
@@ -962,6 +965,10 @@ impl HyprDesk {
             Err(error) => (String::new(), format!("Config editor unavailable · {error}")),
         };
         let config_editor_loaded = config_editor_status.starts_with("Loaded ·");
+        let (window_rules_path, window_rules_inventory) = match ConfigFile::discover() {
+            Ok(config) => (config.path.display().to_string(), window_rule_inventory(&config.content)),
+            Err(error) => ("Unavailable".to_owned(), error.to_string()),
+        };
         let config_editor = cx.new(|cx| {
             EditorState::new(window, cx)
                 .line_number(true)
@@ -1301,6 +1308,9 @@ impl HyprDesk {
             keybind_inventory: "Press refresh to read current Hyprland config".to_owned(),
             keybind_status: "Read-only inventory; no config changes made".to_owned(),
             keybind_validation: "Not validated yet".to_owned(),
+            window_rules_path,
+            window_rules_inventory,
+            window_rules_status: "Loaded from active config · rule inventory is read-only".to_owned(),
             process_sort_name: false,
             activity_log: vec!["HyprDesk started · waiting for live compositor events".to_owned()],
             launcher_search,
@@ -1382,6 +1392,30 @@ impl HyprDesk {
             });
         })
         .detach();
+    }
+
+    fn refresh_window_rules(&mut self, cx: &mut Context<Self>) {
+        self.window_rules_status = "Reading active Hyprland config…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move {
+                ConfigFile::discover().map(|config| (
+                    config.path.display().to_string(),
+                    window_rule_inventory(&config.content),
+                )).map_err(|error| error.to_string())
+            }).await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok((path, inventory)) => {
+                        view.window_rules_path = path;
+                        view.window_rules_inventory = inventory;
+                        view.window_rules_status = "Refreshed · read-only inventory; apply edits through guarded Config Studio".to_owned();
+                    }
+                    Err(error) => view.window_rules_status = format!("Config read failed: {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
     }
 
     fn refresh_keybind_inventory(&mut self, cx: &mut Context<Self>) {
@@ -5220,21 +5254,14 @@ impl HyprDesk {
                 })))
                 .into_any_element(),
             Page::ConfigEditor => self.render_config_editor(cx).into_any_element(),
-            Page::WindowRules => {
-                let config = ConfigFile::discover();
-                let (path, lines) = match config {
-                    Ok(config) => {
-                        (config.path.display().to_string(), window_rule_inventory(&config.content))
-                    }
-                    Err(error) => ("Unavailable".to_owned(), error.to_string()),
-                };
-                v_flex().size_full().gap_5().p_6()
+            Page::WindowRules => v_flex().size_full().gap_5().p_6()
                     .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Window Rules Studio"))
-                    .child(info_panel("Active config source", &path, cx))
-                    .child(info_panel("Detected rule directives", &lines, cx))
+                    .child(info_panel("Active config source", &self.window_rules_path, cx))
+                    .child(info_panel("Detected rule directives", &self.window_rules_inventory, cx))
+                    .child(info_panel("Inventory status", &self.window_rules_status, cx))
                     .child(info_panel("Safe editing", "Rule editing is intentionally routed through Config Studio's backup-first apply, reload, IPC verification and rollback pipeline. No unvalidated rule is applied directly.", cx))
                     .child(h_flex().gap_2()
-                        .child(Button::new("rules-refresh").ghost().label("Refresh rules").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); cx.notify(); })))
+                        .child(Button::new("rules-refresh").ghost().label("Refresh rules").on_click(cx.listener(|view, _, _, cx| view.refresh_window_rules(cx))))
                         .child(Button::new("rules-open-config").primary().label("Edit source in Config Studio").on_click(cx.listener(|view, _, _, cx| { view.page = Page::ConfigEditor; cx.notify(); }))))
                     .into_any_element()
             },

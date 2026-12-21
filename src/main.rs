@@ -1274,7 +1274,7 @@ impl HyprDesk {
                             .child(Button::new("home-wifi").ghost().label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| { view.page = Page::Network; cx.notify(); })))
                             .child(Button::new("home-bluetooth").ghost().label(format!("Bluetooth · {}", self.bluetooth_powered)).on_click(cx.listener(|view, _, _, cx| { view.page = Page::Bluetooth; cx.notify(); }))))
                         .child(h_flex().gap_2()
-                            .child(Button::new("home-focus").ghost().label(format!("Focus · {}", self.dnd_enabled)).on_click(cx.listener(|view, _, _, cx| { view.page = Page::Display; cx.notify(); })))
+                            .child(Button::new("home-focus-on").ghost().label("Focus on").on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))))\n                            .child(Button::new("home-focus-off").ghost().label("Focus off").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
                             .child(Button::new("home-nightlight").ghost().label("Night light · Provider unavailable").disabled(true)))
                         .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Volume & brightness"))

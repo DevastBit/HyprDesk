@@ -1477,6 +1477,11 @@ impl HyprDesk {
         )
         .into_any_element();
 
+        let wifi_button = if self.wifi_radio == "Enabled" { Button::new("home-wifi").primary() } else { Button::new("home-wifi").ghost() };
+        let bluetooth_button = if self.bluetooth_powered == "Powered on" { Button::new("home-bluetooth").primary() } else { Button::new("home-bluetooth").ghost() };
+        let focus_is_on = self.dnd_enabled.to_lowercase().contains("enabled");
+        let focus_button = if focus_is_on { Button::new("home-focus-toggle").primary() } else { Button::new("home-focus-toggle").ghost() };
+
         let control_center = card(
             "Control Center",
             "Quick system controls",
@@ -1486,11 +1491,11 @@ impl HyprDesk {
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(Button::new("home-wifi").ghost().label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| {
+                        .child(wifi_button.label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| {
                             let enabled = view.wifi_radio != "Enabled";
                             view.change_wifi_radio(enabled, cx);
                         })))
-                        .child(Button::new("home-bluetooth").ghost().label(format!("Bluetooth · {}", self.bluetooth_powered)).on_click(cx.listener(|view, _, _, cx| {
+                        .child(bluetooth_button.label(format!("Bluetooth · {}", self.bluetooth_powered)).on_click(cx.listener(|view, _, _, cx| {
                             let enabled = view.bluetooth_powered != "Powered on";
                             view.change_bluetooth_power(enabled, cx);
                         })))
@@ -1499,9 +1504,11 @@ impl HyprDesk {
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(Button::new("home-focus-on").ghost().label("Focus on").on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))))
-                        .child(Button::new("home-focus-off").ghost().label("Focus off").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
-                        .child(Button::new("home-nightlight").ghost().label("Night light · Provider unavailable").disabled(true))
+                        .child(focus_button.label(format!("Focus · {}", self.dnd_enabled)).on_click(cx.listener(|view, _, _, cx| {
+                            let enabled = !view.dnd_enabled.to_lowercase().contains("enabled");
+                            view.set_dnd(enabled, cx);
+                        })))
+                        .child(Button::new("home-nightlight").ghost().label("Night light · Unavailable").disabled(true))
                         .into_any_element(),
                 )
                 .child(

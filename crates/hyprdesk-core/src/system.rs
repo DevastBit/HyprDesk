@@ -416,6 +416,58 @@ pub fn read_gpu_snapshots() -> Vec<GpuSnapshot> {
         .collect()
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NetworkSnapshot {
+    pub received_bytes: u64,
+    pub transmitted_bytes: u64,
+}
+
+/// Read byte counters from /proc/net/dev, excluding loopback. The caller must
+/// compare consecutive snapshots to derive throughput; this function reports
+/// counters only and never fabricates a rate.
+pub fn read_network_snapshot() -> Result<NetworkSnapshot, HostReadError> {
+    let text = read(Path::new("/proc/net/dev"))?;
+    parse_network_dev(&text)
+}
+
+fn parse_network_dev(text: &str) -> Result<NetworkSnapshot, HostReadError> {
+    let mut received_bytes = 0_u64;
+    let mut transmitted_bytes = 0_u64;
+    let mut interfaces = 0_usize;
+    for line in text.lines().skip(2) {
+        let Some((name, counters)) = line.split_once(':') else { continue };
+        let name = name.trim();
+        if name.is_empty() || name == "lo" { continue; }
+        let fields = counters.split_whitespace().collect::<Vec<_>>();
+        if fields.len() < 9 { continue; }
+        let received = fields[0].parse::<u64>().map_err(|_| HostReadError::InvalidField("network receive bytes"))?;
+        let transmitted = fields[8].parse::<u64>().map_err(|_| HostReadError::InvalidField("network transmit bytes"))?;
+        received_bytes = received_bytes.saturating_add(received);
+        transmitted_bytes = transmitted_bytes.saturating_add(transmitted);
+        interfaces += 1;
+    }
+    if interfaces == 0 { return Err(HostReadError::MissingField("network interface counters")); }
+    Ok(NetworkSnapshot { received_bytes, transmitted_bytes })
+}
+
+#[cfg(test)]
+mod network_snapshot_tests {
+    use super::*;
+
+    #[test]
+    fn network_snapshot_sums_physical_interfaces_and_skips_loopback() {
+        let sample = "Inter-| Receive | Transmit\\n face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\\n lo: 100 1 0 0 0 0 0 0 200 2 0 0 0 0 0 0\\n enp2s0: 300 3 0 0 0 0 0 0 400 4 0 0 0 0 0 0\\n wlan0: 50 1 0 0 0 0 0 0 70 1 0 0 0 0 0 0";
+        let snapshot = parse_network_dev(sample).expect("network counters should parse");
+        assert_eq!(snapshot.received_bytes, 350);
+        assert_eq!(snapshot.transmitted_bytes, 470);
+    }
+
+    #[test]
+    fn network_snapshot_rejects_missing_interface_counters() {
+        assert!(parse_network_dev("header\\nheader\\n lo: 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0").is_err());
+    }
+}
+
 #[cfg(test)]
 mod gpu_snapshot_tests {
     use super::*;

@@ -25,7 +25,7 @@ use gpui_kit::*;
 use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
     AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
-    NetworkSnapshot, WifiNetwork, apply_config,
+    NetworkSnapshot, WifiNetwork, apply_config, read_runtime_layout, set_runtime_layout,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
     read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
@@ -55,6 +55,7 @@ enum Page {
     Display,
     Appearance,
     ThemeStudio,
+    LayoutStudio,
     AnimationStudio,
     Windows,
     Keybinds,
@@ -920,6 +921,7 @@ struct HyprDesk {
     backup_status: String,
     profile_status: String,
     runtime_option_status: String,
+    layout_status: String,
     profile_name_input: Entity<InputState>,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
@@ -1277,6 +1279,7 @@ impl HyprDesk {
             backup_status: "Hyprland config backups are available here".to_owned(),
             profile_status: "Save a named snapshot of the current Hyprland config".to_owned(),
             runtime_option_status: "Runtime options are applied through the allowlisted Hyprland IPC keyword interface".to_owned(),
+            layout_status: "Layout not queried".to_owned(),
             profile_name_input,
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
@@ -1497,7 +1500,7 @@ impl HyprDesk {
                     self.nav_item(Page::Windows, "Window Manager", IconName::Folder, cx),
                     self.nav_item(Page::Keybinds, "Keybind Manager", IconName::Inbox, cx),
                     self.nav_item(Page::Workspaces, "Workspace Manager", IconName::Calendar, cx),
-                    self.nav_item(Page::Workspaces, "Layout Studio", IconName::LayoutDashboard, cx),
+                    self.nav_item(Page::LayoutStudio, "Layout Studio", IconName::LayoutDashboard, cx),
                     self.nav_item(Page::AnimationStudio, "Animation Studio", IconName::Settings, cx),
                     self.nav_item(Page::Appearance, "Appearance", IconName::Settings, cx),
                 ])),
@@ -2753,6 +2756,123 @@ impl HyprDesk {
                 cx,
             ))
             .into_any_element()
+    }
+
+    fn render_layout_studio(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_6()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_2xl()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(cx.theme().foreground)
+                            .child("Layout Studio"),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Switch Hyprland's built-in Master or Dwindle layout at runtime and verify the compositor read-back."),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_3()
+                    .p_4()
+                    .rounded(px(16.))
+                    .bg(cx.theme().popover)
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_sm()
+                            .text_color(cx.theme().foreground)
+                            .child(self.layout_status.clone()),
+                    )
+                    .child(
+                        Button::new("layout-refresh")
+                            .ghost()
+                            .label("Read Current")
+                            .on_click(cx.listener(|view, _, _, cx| view.refresh_runtime_layout(cx))),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(
+                        Button::new("layout-dwindle")
+                            .primary()
+                            .label("Dwindle")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.set_runtime_layout("dwindle".to_owned(), cx)
+                            })),
+                    )
+                    .child(
+                        Button::new("layout-master")
+                            .primary()
+                            .label("Master")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.set_runtime_layout("master".to_owned(), cx)
+                            })),
+                    ),
+            )
+            .child(info_panel(
+                "Live desktop inventory",
+                &format!(
+                    "{} workspaces · {} windows · {}",
+                    self.snapshot.workspaces.unwrap_or(0),
+                    self.snapshot.windows.unwrap_or(0),
+                    self.snapshot.status
+                ),
+                cx,
+            ))
+            .child(info_panel(
+                "Persistence",
+                "This switch is runtime-only. Save the general:layout setting in your Hyprland config or a profile to persist it across sessions.",
+                cx,
+            ))
+            .into_any_element()
+    }
+
+    fn refresh_runtime_layout(&mut self, cx: &mut Context<Self>) {
+        self.layout_status = "Reading general:layout from Hyprland IPC…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move { read_runtime_layout() }).await;
+            let _ = this.update(cx, |view, cx| {
+                view.layout_status = result
+                    .map(|layout| format!("Current layout · {layout}"))
+                    .unwrap_or_else(|error| format!("Layout query failed · {error}"));
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn set_runtime_layout(&mut self, layout: String, cx: &mut Context<Self>) {
+        self.layout_status = format!("Switching to {layout}…");
+        cx.notify();
+        let layout_for_call = layout.clone();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { set_runtime_layout(&layout_for_call) })
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                view.layout_status = result
+                    .map(|current| format!("Layout changed and verified · {current}"))
+                    .unwrap_or_else(|error| format!("Layout switch failed · {error}"));
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn render_animation_studio(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -4871,6 +4991,7 @@ impl HyprDesk {
             Page::Appearance => self.render_appearance_settings(cx).into_any_element(),
             Page::ThemeStudio => self.render_appearance(cx).into_any_element(),
             Page::AnimationStudio => self.render_animation_studio(cx).into_any_element(),
+            Page::LayoutStudio => self.render_layout_studio(cx).into_any_element(),
             Page::Windows => v_flex()
                 .size_full()
                 .gap_5()

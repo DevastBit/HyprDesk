@@ -24,11 +24,11 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 use hyprdesk_core::{
-    AudioDevice, BluetoothDevice, ConfigFile, EventStream, HostSnapshot,
-    HyprlandEvent, HyprlandIpc, NetworkSnapshot, SavedConnection, WifiNetwork,
-    activate_saved_connection, apply_config, close_window, deactivate_saved_connection,
-    discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
-    pair_bluetooth_device, read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot,
+    AudioDevice, BluetoothDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent,
+    HyprlandIpc, NetworkSnapshot, SavedConnection, WifiNetwork, activate_saved_connection,
+    apply_config, close_window, deactivate_saved_connection, discover_provider_capabilities,
+    focus_window, forget_bluetooth_device, media_transport, pair_bluetooth_device,
+    read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot,
     read_cpu_temperature_celsius, read_default_audio, read_default_audio_source,
     read_disk_snapshot, read_gpu_snapshots, read_host_snapshot, read_media_snapshot,
     read_network_snapshot, read_noctalia_dnd, read_noctalia_theme, read_processes,

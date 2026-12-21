@@ -5,7 +5,7 @@
 - GPUI native rendering, window lifecycle, input and event loop.
 - GPUI Kit components, semantic theme system and overlay root.
 - Hyprland IPC/CLI and socket2 event-stream adapter isolated behind `hyprdesk-core`.
-- A GPUI background worker consumes compositor events and publishes snapshots over a channel; only foreground GPUI tasks update view entities.
+- Dedicated OS threads consume the long-lived Hyprland socket2 stream and sample system telemetry; bounded channel receiver tasks on GPUI update view entities. Blocking/infinite workers never occupy the shared GPUI background executor.
 - Optional D-Bus/system adapters for PipeWire, NetworkManager, BlueZ and other services.
 - Configuration parsing, validation, backups and safe apply/rollback in the core layer.
 

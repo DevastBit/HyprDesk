@@ -1504,7 +1504,7 @@ impl HyprDesk {
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(focus_button.label(format!("Focus · {}", self.dnd_enabled)).on_click(cx.listener(|view, _, _, cx| {
+                        .child(focus_button.label(format!("Focus · {}", if focus_is_on { "On" } else { "Off" })).on_click(cx.listener(|view, _, _, cx| {
                             let enabled = !view.dnd_enabled.to_lowercase().contains("enabled");
                             view.set_dnd(enabled, cx);
                         })))

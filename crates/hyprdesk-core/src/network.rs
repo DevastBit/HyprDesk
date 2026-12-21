@@ -2,7 +2,7 @@
 //! intentionally not exposed here until secret handling and authorization are
 //! implemented through a dedicated safe backend.
 
-use std::process::Command;
+use std::time::Duration;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WifiNetwork {
@@ -43,9 +43,7 @@ fn nmcli(args: &[&str]) -> Result<String, NetworkProviderError> {
     if !super::providers::discover_provider_capabilities().network_manager_cli {
         return Err(NetworkProviderError::ProviderMissing);
     }
-    let output = Command::new("nmcli")
-        .args(args)
-        .output()
+    let output = super::providers::command_output_timeout("nmcli", args, Duration::from_secs(6))
         .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(NetworkProviderError::CommandFailed(
@@ -231,9 +229,7 @@ pub fn activate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, Netwo
             "invalid saved profile name".to_owned(),
         ));
     }
-    let output = Command::new("nmcli")
-        .args(["--wait", "15", "connection", "up", "id", name])
-        .output()
+    let output = super::providers::command_output_timeout("nmcli", &["--wait", "15", "connection", "up", "id", name], Duration::from_secs(20))
         .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(NetworkProviderError::CommandFailed(
@@ -261,9 +257,7 @@ pub fn deactivate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, Net
             "invalid saved profile name".to_owned(),
         ));
     }
-    let output = Command::new("nmcli")
-        .args(["--wait", "15", "connection", "down", "id", name])
-        .output()
+    let output = super::providers::command_output_timeout("nmcli", &["--wait", "15", "connection", "down", "id", name], Duration::from_secs(20))
         .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(NetworkProviderError::CommandFailed(

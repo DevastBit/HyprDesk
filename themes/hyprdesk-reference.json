@@ -36,7 +36,7 @@
         "sidebar.accent.foreground": "#5EEAD4",
         "ring": "#5EEAD4",
         "input": "rgba(255,255,255,0.09)",
-        "slider.bar": "#5EEAD4",
+        "slider.background": "#5EEAD4",
         "slider.thumb": "#5EEAD4",
         "success.background": "#5EEAD4",
         "success.foreground": "#07201D",

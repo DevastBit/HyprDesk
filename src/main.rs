@@ -3612,12 +3612,12 @@ impl HyprDesk {
                         view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
                             "No paired devices".to_owned()
                         } else {
-                            snapshot.paired_devices.join("\\n")
+                            snapshot.paired_devices.join("\n")
                         };
                         view.bluetooth_known_devices = if snapshot.known_devices.is_empty() {
                             "No known/discovered devices".to_owned()
                         } else {
-                            snapshot.known_devices.join("\\n")
+                            snapshot.known_devices.join("\n")
                         };
                         view.bluetooth_status =
                             format!("BlueZ removed {address}; paired inventory read back");
@@ -3800,7 +3800,7 @@ impl HyprDesk {
                                 )
                             })
                             .collect::<Vec<_>>()
-                            .join("\\n");
+                            .join("\n");
                         view.audio_status =
                             "Input selected · PipeWire device inventory verified".to_owned();
                     }

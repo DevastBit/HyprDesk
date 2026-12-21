@@ -757,6 +757,7 @@ struct HyprDesk {
     brightness_slider: Entity<SliderState>,
     cpu_history: Vec<u8>,
     gpu_history: Vec<u8>,
+    network_history: Vec<u64>,
     wifi_status: String,
     wifi_radio: String,
     wifi_networks: String,
@@ -975,6 +976,10 @@ impl HyprDesk {
                                         view.gpu_history.push(value.min(100));
                                         if view.gpu_history.len() > 60 { view.gpu_history.remove(0); }
                                     }
+                                    if let Some(value) = snapshot.network_total_bytes_per_sec {
+                                        view.network_history.push(value);
+                                        if view.network_history.len() > 60 { view.network_history.remove(0); }
+                                    }
                                     view.system_snapshot = snapshot;
                                     cx.notify();
                                 })
@@ -1028,6 +1033,7 @@ impl HyprDesk {
             brightness_slider,
             cpu_history: Vec::new(),
             gpu_history: Vec::new(),
+            network_history: Vec::new(),
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
             wifi_radio: "—".to_owned(),
             wifi_networks: "—".to_owned(),

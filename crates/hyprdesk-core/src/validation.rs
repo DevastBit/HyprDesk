@@ -1,4 +1,4 @@
-use std::{path::Path, process::Command};
+use std::{path::Path, time::Duration};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -16,7 +16,7 @@ pub fn validate_config(path: impl AsRef<Path>) -> Result<String, ValidationError
     if !path.is_file() {
         return Err(ValidationError::Missing(path.display().to_string()));
     }
-    let output = Command::new("hyprctl").arg("configerrors").output()?;
+    let output = crate::providers::command_output_timeout("hyprctl", &["configerrors"], Duration::from_secs(5))?;
     if !output.status.success() {
         return Err(ValidationError::Failed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),

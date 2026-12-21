@@ -2584,6 +2584,7 @@ impl HyprDesk {
 
         let quick_tile = |title: &'static str, subtitle: String, body: gpui::AnyElement| {
             v_flex()
+                .flex_1()
                 .gap_3()
                 .p_4()
                 .rounded(px(18.))

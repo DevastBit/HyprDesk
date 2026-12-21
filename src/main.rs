@@ -4039,10 +4039,11 @@ impl Render for HyprDesk {
     }
 }
 
-fn desktop_entry_name(content: &str) -> Option<String> {
+fn desktop_entry_info(content: &str) -> Option<(String, Vec<String>)> {
     let mut in_desktop_entry = false;
     let mut name = None;
     let mut entry_type = None;
+    let mut categories = Vec::new();
     let mut hidden = false;
     for line in content.lines().map(str::trim) {
         if line.starts_with('[') && line.ends_with(']') {
@@ -4056,6 +4057,13 @@ fn desktop_entry_name(content: &str) -> Option<String> {
             name = Some(value.trim().to_owned());
         } else if let Some(value) = line.strip_prefix("Type=") {
             entry_type = Some(value.trim());
+        } else if let Some(value) = line.strip_prefix("Categories=") {
+            categories = value
+                .split(';')
+                .map(str::trim)
+                .filter(|category| !category.is_empty())
+                .map(str::to_owned)
+                .collect();
         } else if line == "NoDisplay=true" || line == "Hidden=true" {
             hidden = true;
         }
@@ -4064,10 +4072,11 @@ fn desktop_entry_name(content: &str) -> Option<String> {
         return None;
     }
     name.filter(|value| !value.is_empty())
+        .map(|name| (name, categories))
 }
 
-fn read_desktop_entries() -> Vec<(String, PathBuf)> {
-    let mut entries = std::collections::BTreeMap::<String, PathBuf>::new();
+fn read_desktop_entries() -> Vec<(String, PathBuf, Vec<String>)> {
+    let mut entries = std::collections::BTreeMap::<String, (PathBuf, Vec<String>)>::new();
     let mut directories = vec![PathBuf::from("/usr/share/applications")];
     if let Some(home) = std::env::var_os("HOME") {
         directories.push(PathBuf::from(home).join(".local/share/applications"));
@@ -4084,23 +4093,26 @@ fn read_desktop_entries() -> Vec<(String, PathBuf)> {
             let Ok(content) = fs::read_to_string(&path) else {
                 continue;
             };
-            let Some(name) = desktop_entry_name(&content) else {
+            let Some((name, categories)) = desktop_entry_info(&content) else {
                 continue;
             };
-            entries.entry(name).or_insert(path);
+            entries.entry(name).or_insert((path, categories));
         }
     }
-    entries.into_iter().collect()
+    entries
+        .into_iter()
+        .map(|(name, (path, categories))| (name, path, categories))
+        .collect()
 }
 
 #[cfg(test)]
 mod desktop_entry_tests {
-    use super::desktop_entry_name;
+    use super::desktop_entry_info;
 
     #[test]
     fn launcher_only_includes_visible_application_entries() {
         let desktop = "[Desktop Entry]\nType=Application\nName=Terminal\nExec=kitty\n";
-        assert_eq!(desktop_entry_name(desktop), Some("Terminal".to_owned()));
+        assert_eq!(desktop_entry_info(desktop), Some(("Terminal".to_owned(), Vec::new())));
         assert_eq!(
             desktop_entry_name("[Desktop Entry]\nType=Link\nName=Website\n"),
             None
@@ -4116,7 +4128,7 @@ mod desktop_entry_tests {
     #[test]
     fn launcher_ignores_names_outside_desktop_entry_group() {
         let desktop = "[Desktop Action New]\nName=Action\n[Desktop Entry]\nType=Application\nName=Main App\n";
-        assert_eq!(desktop_entry_name(desktop), Some("Main App".to_owned()));
+        assert_eq!(desktop_entry_info(desktop), Some(("Main App".to_owned(), Vec::new())));
     }
 }
 

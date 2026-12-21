@@ -866,6 +866,7 @@ fn system_snapshot_from_host(
 
 struct HyprDesk {
     page: Page,
+    standalone_page: bool,
     light_theme: bool,
     preference_notice: String,
     snapshot: LiveSnapshot,
@@ -1241,6 +1242,7 @@ impl HyprDesk {
 
         Self {
             page: Page::Home,
+            standalone_page: false,
             light_theme,
             preference_notice: format!("Preference file: {}", theme_file().display()),
             snapshot: LiveSnapshot {
@@ -1626,6 +1628,7 @@ impl HyprDesk {
             cx.new(move |cx| {
                 let mut view = HyprDesk::new(window, cx, light_theme);
                 view.page = page;
+                view.standalone_page = true;
                 view
             })
         })
@@ -5243,39 +5246,69 @@ impl HyprDesk {
 
 impl Render for HyprDesk {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let page_content = self.render_content(cx).into_any_element();
+        let page_header = h_flex()
+            .h(px(if self.page == Page::Home { 0. } else { 64. }))
+            .px_6()
+            .items_center()
+            .justify_between()
+            .border_1()
+            .border_color(cx.theme().border)
+            .child(
+                v_flex()
+                    .gap_0()
+                    .child(
+                        div()
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(cx.theme().foreground)
+                            .child(if self.page == Page::Home {
+                                String::new()
+                            } else {
+                                self.page.title().to_owned()
+                            }),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(if self.page == Page::Home {
+                                String::new()
+                            } else {
+                                "Manage and inspect your desktop session".to_owned()
+                            }),
+                    ),
+            )
+            .child(
+                Button::new("header-refresh")
+                    .ghost()
+                    .label("Refresh")
+                    .on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx))),
+            );
+        let main_panel = v_flex()
+            .size_full()
+            .flex_1()
+            .min_w_0()
+            .child(page_header)
+            .child(
+                div()
+                    .flex_1()
+                    .overflow_y_scrollbar()
+                    .child(page_content),
+            );
+        let layout = if self.standalone_page {
+            main_panel.into_any_element()
+        } else {
+            h_flex()
+                .flex_1()
+                .child(self.render_sidebar(cx))
+                .child(main_panel)
+                .into_any_element()
+        };
         v_flex()
             .size_full()
             .bg(cx.theme().background)
-            .child(
-                h_flex().flex_1().child(self.render_sidebar(cx)).child(
-                    v_flex()
-                        .size_full()
-                        .flex_1()
-                        .min_w_0()
-                        .child(
-                            h_flex()
-                                .h(px(if self.page == Page::Home { 0. } else { 64. }))
-                                .px_6()
-                                .items_center()
-                                .justify_between()
-                                .border_1()
-                                .border_color(cx.theme().border)
-                                .child(
-                                    v_flex()
-                                        .gap_0()
-                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(if self.page == Page::Home { String::new() } else { self.page.title().to_owned() }))
-                                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if self.page == Page::Home { String::new() } else { "Manage and inspect your desktop session".to_owned() })),
-                                )
-                                .child(Button::new("header-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx)))),
-                        )
-.child(
-                            div()
-                                .flex_1()
-                                .overflow_y_scrollbar()
-                                .child(self.render_content(cx)),
-                        ),
-                ),
-            )
+            .child(layout)
     }
 }
 

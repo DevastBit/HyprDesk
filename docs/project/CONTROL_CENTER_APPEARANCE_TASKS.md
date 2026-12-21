@@ -575,3 +575,29 @@ The previous full-width provider cards and developer-facing status copy are not 
 - [ ] UI-CC-016 CI green and visual acceptance screenshot compared against Figure C reference.
 
 Implementation note: dashboard tiles currently reuse existing provider-backed actions and state. Marked UI items describe code presence, not runtime/visual acceptance. Runtime and visual tasks remain open until checked on the user's Arch system.
+
+## Home dashboard reference acceptance ledger
+
+Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×900 dark mockup. Data must be live and missing values must never be replaced by the mockup's sample values.
+
+- [x] HOME-001 Use live procfs CPU and memory metrics in the Home overview.
+- [x] HOME-002 Use detected GPU sysfs utilization when available; render unavailable honestly.
+- [x] HOME-003 Show actual Hyprland workspace/window inventory and focus actions, without demo windows.
+- [x] HOME-004 Provide Home quick navigation to live Wi-Fi, Bluetooth, Focus, Sound, Display and media controls.
+- [x] HOME-005 Show live session status and uptime in the Home header.
+- [x] HOME-006 Use the reference's four-card dashboard grouping: System Pulse, Control Center, Workspaces, Needs Attention.
+- [x] HOME-007 Show live battery state only from host telemetry; no hard-coded charge or health.
+- [ ] HOME-008 Commit the owner-supplied exact Home screenshot as `docs/design/reference/home-reference.webp` and embed it in the design document.
+- [ ] HOME-009 Implement true concentric CPU/memory/GPU rings with provider percentages, tracks and arc progress matching the reference.
+- [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.
+- [ ] HOME-011 Implement the exact compact Control Center tile visual states, iconography, 2×2 geometry and tile detail expansion.
+- [ ] HOME-012 Add a continuous volume slider with debounce and authoritative PipeWire read-back.
+- [ ] HOME-013 Add a continuous brightness slider with provider detection, debounce and read-back; hide when unsupported.
+- [ ] HOME-014 Implement MPRIS Now Playing artwork/title/artist and capability-gated play/pause/next/previous actions.
+- [ ] HOME-015 Render real workspace mini-layout previews from compositor client geometry and focus workspace on click.
+- [ ] HOME-016 Query real update/firewall providers; hide rows when unsupported and derive attention count only from actionable real warnings.
+- [ ] HOME-017 Implement responsive 2:1 main column sizing, wrap behavior, keyboard focus, 2px focus ring, reduced-motion and fractional scaling acceptance.
+- [ ] HOME-018 Remove duplicate app title/header chrome on Home so the visual hierarchy matches the reference.
+- [ ] HOME-019 Verify 1440×900 and narrow-window screenshots on Arch + Hyprland + Noctalia against the reference.
+- [ ] HOME-020 Record visual diff, provider integration results, CI green and target runtime acceptance.
+

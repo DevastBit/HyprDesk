@@ -46,7 +46,8 @@ jobs:
           else
             git checkout --detach FETCH_HEAD
           fi
-      - name: Format Rust sources and commit formatter-only changes
+      - name: Auto-format and commit formatter-only changes on main pushes
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           cargo fmt --all
           if ! git diff --quiet; then

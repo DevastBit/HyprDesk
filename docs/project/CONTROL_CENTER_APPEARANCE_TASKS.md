@@ -593,7 +593,9 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [ ] HOME-011 Implement the exact compact Control Center tile visual states, iconography, 2×2 geometry and tile detail expansion.
 - [ ] HOME-012 Add a continuous volume slider with debounce and authoritative PipeWire read-back.
 - [ ] HOME-013 Add a continuous brightness slider with provider detection, debounce and read-back; hide when unsupported.
-- [ ] HOME-014 Implement MPRIS Now Playing artwork/title/artist and capability-gated play/pause/next/previous actions.\n- [x] HOME-014a Show provider-sourced media metadata/status and expose previous/play-pause/next/refresh actions through the existing MPRIS provider.\n- [ ] HOME-014b Fetch and render actual player artwork, parse title/artist fields separately, and disable unsupported transport actions.
+- [ ] HOME-014 Implement MPRIS Now Playing artwork/title/artist and capability-gated play/pause/next/previous actions.
+- [x] HOME-014a Show provider-sourced media metadata/status and expose previous/play-pause/next/refresh actions through the existing MPRIS provider.
+- [ ] HOME-014b Fetch and render actual player artwork, parse title/artist fields separately, and disable unsupported transport actions.
 - [ ] HOME-015 Render real workspace mini-layout previews from compositor client geometry and focus workspace on click.
 - [ ] HOME-016 Query real update/firewall providers; hide rows when unsupported and derive attention count only from actionable real warnings.
 - [ ] HOME-017 Implement responsive 2:1 main column sizing, wrap behavior, keyboard focus, 2px focus ring, reduced-motion and fractional scaling acceptance.

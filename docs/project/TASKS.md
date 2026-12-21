@@ -38,6 +38,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Backup & Restore page creates timestamped user backups, discovers automatic/manual copies, and restores through the existing backup-before-write + Hyprland reload/IPC verification/rollback pipeline.
 - [x] Profiles page saves named config snapshots, rejects unsafe/duplicate names, lists and deletes owned profiles, and applies with backup-before-write, reload, IPC verification and rollback.
 - [x] Diagnostics page shows live compositor/system provider state, CLI availability, Noctalia/NetworkManager/BlueZ/PipeWire status and read-only config preflight.
+- [x] About page displays the built package version, runtime stack, compositor status and configuration safety model.
 - [x] Control Center has continuous PipeWire volume and backlight sliders plus selectable scan results when a matching saved NetworkManager profile is available; no credential bypass or fake connect action.
 - [x] AMD DRM GPU busy/VRAM and hwmon temperature snapshots; unsupported metrics remain explicitly unavailable.
 - [ ] Full configurable module catalog, safe keybind/window-rule editor, Lua-aware conflict detection and target Arch/Hyprland runtime acceptance.

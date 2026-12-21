@@ -867,7 +867,9 @@ impl HyprDesk {
         let system_worker_task = cx.spawn(async move |_this, cx| {
             cx.background_spawn(async move {
                 let mut previous_cpu = None;
-                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;\n                let mut local_clock = read_local_clock();\n                let mut local_clock_updated = Instant::now();
+                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
+                let mut local_clock = read_local_clock();
+                let mut local_clock_updated = Instant::now();
                 let mut process_summary = "Sampling processes…".to_owned();
                 let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;

@@ -2190,7 +2190,7 @@ impl Render for HyprDesk {
                         .min_w_0()
                         .child(
                             h_flex()
-                                .h(px(64.))
+                                .h(px(if self.page == Page::Home { 0. } else { 64. }))
                                 .px_6()
                                 .items_center()
                                 .justify_between()

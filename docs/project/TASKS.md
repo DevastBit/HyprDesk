@@ -11,6 +11,7 @@
 - [x] Lua runtime layout and allowlisted bool settings use hyprctl eval + hl.config rather than deprecated keyword path.
 - [x] Bound Bluetooth scan command startup and clean up timed-out process.
 - [x] Keep Wi-Fi scan list and NetworkManager interface state in separate UI fields after profile activation/deactivation.
+- [x] Fix literal backslash-n output in Bluetooth/audio inventories and add multiline-render regression test.
 - [x] Move long-running compositor/system telemetry loops off GPUI's shared background executor.
 - [x] Add shared timeout runner for NetworkManager, PipeWire, BlueZ, MPRIS, brightness, Hyprland IPC, config reload/validation and system probes.
 - [x] Consolidate duplicate GitHub Actions workflows; strict fmt check, tests, Clippy, release build and no-GTK gate are now configured in one workflow.

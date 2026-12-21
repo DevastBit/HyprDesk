@@ -42,8 +42,8 @@ pub use bluetooth::{
 pub mod audio;
 pub use audio::{
     AudioDevice, AudioProviderError, AudioSnapshot, parse_audio_devices, read_audio_devices,
-    read_default_audio, set_default_audio_device, set_default_audio_mute, set_default_audio_source,
-    set_default_audio_volume,
+    read_default_audio, read_default_audio_source, set_default_audio_device, set_default_audio_mute,
+    set_default_audio_source, set_default_audio_source_mute, set_default_audio_volume,
 };
 
 pub mod media;

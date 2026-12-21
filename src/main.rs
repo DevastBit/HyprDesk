@@ -1517,7 +1517,8 @@ impl HyprDesk {
                         .into_any_element(),
                 )
                 .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("NOW PLAYING"))
-                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(self.media_metadata.clone()))
+                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(self.media_title.clone()))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.media_artist, self.media_album)))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.media_player, self.media_status)))
                 .child(
                     h_flex()

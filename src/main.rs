@@ -1241,9 +1241,11 @@ impl HyprDesk {
                 .child(content)
         };
         let metric = |label: &'static str, value: String, detail: String, accent: gpui::Hsla| {
-            v_flex().flex_1().min_w_0().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(label))
-                .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(accent).child(value))
+            v_flex().flex_1().min_w_0().items_center().gap_2().p_2()
+                .child(div().size(px(86.)).rounded(px(99.)).border_2().border_color(accent)
+                    .bg(cx.theme().background).items_center().justify_center()
+                    .child(div().text_lg().font_weight(FontWeight::BOLD).text_color(accent).child(value)))
+                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(label))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
         };
         v_flex().size_full().gap_4().p_5()

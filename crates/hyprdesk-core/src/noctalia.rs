@@ -2,7 +2,7 @@
 //! Reads the shell's resolved mode/palette and changes it only on explicit UI
 //! action. It never edits Noctalia settings files directly.
 
-use std::{env, process::Command};
+use std::{env, time::Duration};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NoctaliaThemeSnapshot {

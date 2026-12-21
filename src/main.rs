@@ -5,7 +5,7 @@ use std::{
     path::PathBuf,
     sync::mpsc::{self, Sender, TryRecvError},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use gpui_kit::component::{
@@ -22,13 +22,13 @@ use gpui_kit::component::{
 };
 use gpui_kit::*;
 use hyprdesk_core::{
-    AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
+    AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, NetworkSnapshot,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
     read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
     read_gpu_snapshots, read_host_snapshot, read_media_snapshot, read_noctalia_dnd,
     read_noctalia_theme, read_processes, read_saved_connections, read_time_snapshot,
-    read_wifi_snapshot, requires_state_refresh, set_backlight_brightness,
+    read_wifi_snapshot, read_network_snapshot, requires_state_refresh, set_backlight_brightness,
     set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
     set_default_audio_device, set_default_audio_mute, set_default_audio_source,
     set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
@@ -818,7 +818,7 @@ impl HyprDesk {
 
         let system_worker_task = cx.spawn(async move |_this, cx| {
             cx.background_spawn(async move {
-                let mut previous_cpu = None;
+                let mut previous_cpu = None;\n                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
                 let mut process_summary = "Sampling processes…".to_owned();
                 let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;
@@ -864,6 +864,27 @@ impl HyprDesk {
                                 process_inventory.clone(),
                             );
                             let mut snapshot = snapshot;
+                            match read_network_snapshot() {
+                                Ok(network) => {
+                                    let now = Instant::now();
+                                    if let Some((previous, previous_at)) = previous_network.as_ref() {
+                                        let elapsed = now.duration_since(*previous_at).as_secs_f64().max(0.001);
+                                        let rx = network.received_bytes.saturating_sub(previous.received_bytes);
+                                        let tx = network.transmitted_bytes.saturating_sub(previous.transmitted_bytes);
+                                        let rx_rate = (rx as f64 / elapsed).round() as u64;
+                                        let tx_rate = (tx as f64 / elapsed).round() as u64;
+                                        snapshot.network_rx_rate = format_bytes_per_second(rx_rate);
+                                        snapshot.network_tx_rate = format_bytes_per_second(tx_rate);
+                                        snapshot.network_total_bytes_per_sec = Some(rx_rate.saturating_add(tx_rate));
+                                    }
+                                    previous_network = Some((network, now));
+                                }
+                                Err(error) => {
+                                    snapshot.network_rx_rate = format!("Unavailable · {error}");
+                                    snapshot.network_tx_rate = "Unavailable".to_owned();
+                                    snapshot.network_total_bytes_per_sec = None;
+                                }
+                            }
                             let gpu_data = read_gpu_snapshots();
                             snapshot.gpu = if gpu_data.is_empty() {
                                 "No supported GPU sysfs metrics found".to_owned()

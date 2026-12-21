@@ -35,8 +35,8 @@ pub use network::{
 pub mod bluetooth;
 pub use bluetooth::{
     BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot,
-    forget_bluetooth_device, set_bluetooth_device_connection, set_bluetooth_discovery,
-    set_bluetooth_power,
+    forget_bluetooth_device, pair_bluetooth_device, set_bluetooth_device_connection,
+    set_bluetooth_discovery, set_bluetooth_power,
 };
 
 pub mod audio;

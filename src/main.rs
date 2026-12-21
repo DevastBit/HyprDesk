@@ -1598,6 +1598,19 @@ impl HyprDesk {
                             view.set_dnd(enabled, cx);
                         })))
                         .child(Button::new("home-nightlight").ghost().label("Night light · Unavailable").disabled(true))
+                        .child(
+                            Button::new("home-microphone")
+                                .ghost()
+                                .label(format!("Microphone · {}", self.microphone_muted))
+                                .disabled(
+                                    self.microphone_muted == "—"
+                                        || self.microphone_muted.starts_with("Unavailable"),
+                                )
+                                .on_click(cx.listener(|view, _, _, cx| {
+                                    let muted = view.microphone_muted != "Muted";
+                                    view.change_microphone_mute(muted, cx);
+                                })),
+                        )
                         .into_any_element(),
                 )
                 .child(

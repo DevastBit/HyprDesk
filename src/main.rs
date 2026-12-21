@@ -4576,7 +4576,7 @@ impl HyprDesk {
                                                 )
                                         }),
                             ),
-                            ),
+                            )
                             .child(
                                 h_flex()
                                     .gap_2()

@@ -1369,7 +1369,7 @@ impl HyprDesk {
                                 .child(Button::new(format!("home-workspace-switch-{index}")).ghost().label("Switch").on_click(cx.listener(move |view, _, _, cx| view.switch_to_workspace(id, cx))))
                         })))
                         .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if self.snapshot.workspaces_inventory.is_empty() { "Workspace preview unavailable until Hyprland IPC responds".to_owned() } else { "Tiles represent actual compositor workspaces; no sample windows are drawn.".to_owned() }))
-                ).into_any_element()).flex_basis(px(700.)))
+                ).into_any_element())
                 .child(card("Needs attention", "Detected system actions", 340.,
                     v_flex().gap_3()
                         .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)

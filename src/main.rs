@@ -2792,6 +2792,16 @@ impl HyprDesk {
                                     .text_color(cx.theme().foreground)
                                     .child("Favorites"),
                             )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(if self.launcher_favorites.is_empty() {
+                                        "No favorites yet · use ☆ to pin"
+                                    } else {
+                                        "Pinned applications"
+                                    }),
+                            )
                             .children(favorite_rows),
                     ),
             )

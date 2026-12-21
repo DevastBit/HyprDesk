@@ -173,6 +173,32 @@ pub fn set_bluetooth_device_connection(
     read_bluetooth_snapshot()
 }
 
+/// Pair a discovered device through BlueZ's system agent and verify the paired inventory.
+/// The validated address is passed as a single argument, never through a shell.
+pub fn pair_bluetooth_device(address: &str) -> Result<BluetoothSnapshot, BluetoothProviderError> {
+    validate_device_address(address)?;
+    let output = Command::new("bluetoothctl")
+        .args(["pair", address])
+        .output()
+        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
+    if !output.status.success() {
+        return Err(BluetoothProviderError::CommandFailed(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    let snapshot = read_bluetooth_snapshot()?;
+    if !snapshot
+        .paired_devices
+        .iter()
+        .any(|device| device.split_whitespace().next() == Some(address))
+    {
+        return Err(BluetoothProviderError::CommandFailed(
+            "BlueZ pair command returned but the device is not listed as paired".to_owned(),
+        ));
+    }
+    Ok(snapshot)
+}
+
 /// Enable or disable BlueZ discovery and return the refreshed adapter/device snapshot.
 pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     let action = if enabled { "on" } else { "off" };

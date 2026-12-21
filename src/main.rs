@@ -628,6 +628,8 @@ struct SystemSnapshot {
     network_tx_rate: String,
     network_total_bytes_per_sec: Option<u64>,
     cpu_temperature: String,
+    greeting: String,
+    local_date: String,
     status: String,
 }
 
@@ -649,9 +651,27 @@ impl Default for SystemSnapshot {
             network_tx_rate: "Unavailable".to_owned(),
             network_total_bytes_per_sec: None,
             cpu_temperature: "Unavailable".to_owned(),
+            greeting: "Welcome back".to_owned(),
+            local_date: "Date unavailable".to_owned(),
             status: "Collecting Linux telemetry…".to_owned(),
         }
     }
+}
+
+fn read_local_clock() -> (String, String) {
+    let output = std::process::Command::new("date").arg("+%H|%A, %d %B").output();
+    let Ok(output) = output else { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); };
+    if !output.status.success() { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); }
+    let value = String::from_utf8_lossy(&output.stdout);
+    let Some((hour, date)) = value.trim().split_once('|') else { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); };
+    let greeting = match hour.parse::<u8>().ok() {
+        Some(5..=11) => "Good morning",
+        Some(12..=17) => "Good afternoon",
+        Some(18..=22) => "Good evening",
+        Some(_) => "Good night",
+        None => "Welcome back",
+    };
+    (greeting.to_owned(), date.to_owned())
 }
 
 fn format_bytes_per_second(bytes: u64) -> String {
@@ -760,6 +780,8 @@ fn system_snapshot_from_host(
         network_tx_rate: "Sampling network…".to_owned(),
         network_total_bytes_per_sec: None,
         cpu_temperature: "Sampling CPU thermal sensor…".to_owned(),
+        greeting: "Welcome back".to_owned(),
+        local_date: "Date unavailable".to_owned(),
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
 }
@@ -845,7 +867,7 @@ impl HyprDesk {
         let system_worker_task = cx.spawn(async move |_this, cx| {
             cx.background_spawn(async move {
                 let mut previous_cpu = None;
-                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
+                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;\n                let mut local_clock = read_local_clock();\n                let mut local_clock_updated = Instant::now();
                 let mut process_summary = "Sampling processes…".to_owned();
                 let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;
@@ -891,6 +913,12 @@ impl HyprDesk {
                                 process_inventory.clone(),
                             );
                             let mut snapshot = snapshot;
+                            if local_clock_updated.elapsed() >= Duration::from_secs(60) {
+                                local_clock = read_local_clock();
+                                local_clock_updated = Instant::now();
+                            }
+                            snapshot.greeting = local_clock.0.clone();
+                            snapshot.local_date = local_clock.1.clone();
                             snapshot.cpu_temperature = read_cpu_temperature_celsius().map(|value| format!("{value:.0}°C")).unwrap_or_else(|| "Unavailable · no recognized CPU thermal sensor".to_owned());
                             match read_network_snapshot() {
                                 Ok(network) => {
@@ -1379,8 +1407,8 @@ impl HyprDesk {
             .child(
                 v_flex()
                     .gap_1()
-                    .child(div().text_3xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Good morning"))
-                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("{} · uptime {}", self.snapshot.status, self.system_snapshot.uptime)))
+                    .child(div().text_3xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(self.system_snapshot.greeting.clone()))
+                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("{} · {} · uptime {}", self.system_snapshot.local_date, self.snapshot.status, self.system_snapshot.uptime)))
                     .into_any_element(),
             )
             .child(

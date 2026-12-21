@@ -31,6 +31,11 @@ fn rollback(config: &ConfigFile, backup: &std::path::Path) -> Result<(), String>
             String::from_utf8_lossy(&reload.stderr).trim()
         ));
     }
+    crate::validate_config(&config.path)
+        .map_err(|error| format!("backup restored but rollback configerrors failed: {error}"))?;
+    HyprlandIpc::discover()
+        .and_then(|ipc| ipc.version())
+        .map_err(|error| format!("backup restored but rollback IPC verification failed: {error}"))?;
     Ok(())
 }
 

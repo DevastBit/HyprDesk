@@ -26,6 +26,7 @@
 - NetworkManager, PipeWire, BlueZ, MPRIS, brightnessctl, Hyprland CLI, configerrors/reload, root disk query and Home update/firewall/date probes use explicit timeouts.
 - Bluetooth discovery/connect/pair/forget are bounded; per-device info is queried only for paired devices, while discovered rows remain present when optional info lookup fails.
 - CI workflows were consolidated into one workflow with formatting check, locked workspace check/test, strict Clippy, release build and no-GTK source/linkage gate.
+- Rust 1.100 MSRV is declared in both Cargo manifests, matching the current GPUI Kit dependency documentation; the rolling Arch CI toolchain is expected to meet it but has not yet run this revision.
 
 These are source-level changes; the actual CI result and target-system behavior remain pending verification.
 

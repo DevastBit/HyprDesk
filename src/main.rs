@@ -2733,7 +2733,7 @@ impl HyprDesk {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
                         view.microphone_muted = source
                             .map(|snapshot| {
-                                if snapshot.muted { "Muted" } else { "Not muted" }.to_owned()
+                                (if snapshot.muted { "Muted" } else { "Not muted" }).to_owned()
                             })
                             .unwrap_or_else(|error| format!("Unavailable · {error}"));
                         

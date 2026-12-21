@@ -40,6 +40,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Diagnostics page shows live compositor/system provider state, CLI availability, Noctalia/NetworkManager/BlueZ/PipeWire status and read-only config preflight.
 - [x] About page displays the built package version, runtime stack, compositor status and configuration safety model.
 - [x] Appearance page switches the app's persisted Light/Dark theme; Animation Studio exposes allowlisted runtime toggles for animations, blur, shadows and VFR with explicit temporary-state reporting.
+- [x] Layout Studio reads the active Hyprland layout and switches between validated Master/Dwindle choices with IPC read-back verification; runtime-only persistence is clearly stated.
 - [x] Control Center has continuous PipeWire volume and backlight sliders plus selectable scan results when a matching saved NetworkManager profile is available; no credential bypass or fake connect action.
 - [x] AMD DRM GPU busy/VRAM and hwmon temperature snapshots; unsupported metrics remain explicitly unavailable.
 - [ ] Full configurable module catalog, safe keybind/window-rule editor, Lua-aware conflict detection and target Arch/Hyprland runtime acceptance.

@@ -1444,12 +1444,12 @@ impl HyprDesk {
                     h_flex()
                         .gap_2()
                         .child(Button::new("home-wifi").ghost().label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| {
-                            view.page = Page::Network;
-                            cx.notify();
+                            let enabled = view.wifi_radio != "Enabled";
+                            view.change_wifi_radio(enabled, cx);
                         })))
                         .child(Button::new("home-bluetooth").ghost().label(format!("Bluetooth · {}", self.bluetooth_powered)).on_click(cx.listener(|view, _, _, cx| {
-                            view.page = Page::Bluetooth;
-                            cx.notify();
+                            let enabled = view.bluetooth_powered != "Powered on";
+                            view.change_bluetooth_power(enabled, cx);
                         })))
                         .into_any_element(),
                 )

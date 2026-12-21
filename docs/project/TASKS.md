@@ -12,6 +12,9 @@
 - [x] Bound Bluetooth scan command startup and clean up timed-out process.
 - [x] Keep Wi-Fi scan list and NetworkManager interface state in separate UI fields after profile activation/deactivation.
 - [x] Move long-running compositor/system telemetry loops off GPUI's shared background executor.
+- [x] Add shared timeout runner for NetworkManager, PipeWire, BlueZ, MPRIS, brightness, Hyprland IPC, config reload/validation and system probes.
+- [x] Consolidate duplicate GitHub Actions workflows; strict fmt check, tests, Clippy, release build and no-GTK gate are now configured in one workflow.
+- [x] Declare Rust 1.100 MSRV in both workspace application and core manifests based on GPUI Kit dependency requirements.
 - [ ] Add command/provider timeouts and read-back tests for every external operation.
 - [ ] Finish parser/provider regression suite, CI fmt/check/test/Clippy/release build and source-removal gate.
 - [ ] Target Arch + Hyprland runtime acceptance — pending owner verification.

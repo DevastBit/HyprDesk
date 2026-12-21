@@ -1474,21 +1474,44 @@ impl HyprDesk {
                 )))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if values.is_empty() { "Collecting samples" } else { "Last 60 real samples" }))
         };
-        let metric = |label: &'static str, value: String, detail: String, accent: gpui::Hsla| {
-            let progress = percent_value(&value).unwrap_or(0);
-            let circumference = 264.0_f32;
-            let offset = circumference * (1.0 - progress as f32 / 100.0);
-            let track_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"42\" fill=\"none\" stroke=\"white\" stroke-width=\"9\" stroke-opacity=\"0.14\"/></svg>";
-            let progress_svg = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"42\" fill=\"none\" stroke=\"white\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-dasharray=\"264\" stroke-dashoffset=\"{offset}\" transform=\"rotate(-90 50 50)\"/></svg>");
-            v_flex().flex_1().min_w_0().items_center().gap_2().p_2()
-                .child(div().relative().size(px(86.))
-                    .child(svg().data(track_svg.as_bytes()).size_full().text_color(cx.theme().muted_foreground))
-                    .child(div().absolute().top_0().left_0().size_full()
-                        .child(svg().data(progress_svg.as_bytes()).size_full().text_color(accent)))
-                    .child(div().absolute().top_0().left_0().size_full().items_center().justify_center()
-                        .child(div().text_lg().font_weight(FontWeight::BOLD).text_color(accent).child(value))))
-                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(label))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
+        let ring_svg = |radius: f32, stroke: f32, percent: u8| {
+            let circumference = 2.0 * std::f32::consts::PI * radius;
+            let offset = circumference * (1.0 - percent.min(100) as f32 / 100.0);
+            format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"{radius}\" fill=\"none\" stroke=\"white\" stroke-width=\"{stroke}\" stroke-linecap=\"round\" stroke-dasharray=\"{circumference}\" stroke-dashoffset=\"{offset}\" transform=\"rotate(-90 110 110)\"/></svg>")
+        };
+        let cpu_percent = percent_value(&cpu).unwrap_or(0);
+        let memory_percent = percent_value(&memory).unwrap_or(0);
+        let disk_percent_value = percent_value(&disk).unwrap_or(0);
+        let track_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"98\" fill=\"none\" stroke=\"white\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"76\" fill=\"none\" stroke=\"white\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"54\" fill=\"none\" stroke=\"white\" stroke-width=\"15\" stroke-opacity=\"0.13\"/></svg>";
+        let cpu_ring = ring_svg(98., 15., cpu_percent);
+        let memory_ring = ring_svg(76., 15., memory_percent);
+        let disk_ring = ring_svg(54., 15., disk_percent_value);
+        let rings = div()
+            .relative()
+            .size(px(220.))
+            .child(svg().data(track_svg.as_bytes()).size_full().text_color(cx.theme().muted_foreground))
+            .child(div().absolute().top_0().left_0().size_full().child(svg().data(cpu_ring.as_bytes()).size_full().text_color(cx.theme().primary)))
+            .child(div().absolute().top_0().left_0().size_full().child(svg().data(memory_ring.as_bytes()).size_full().text_color(cx.theme().secondary)))
+            .child(div().absolute().top_0().left_0().size_full().child(svg().data(disk_ring.as_bytes()).size_full().text_color(cx.theme().warning)))
+            .child(div().absolute().top_0().left_0().size_full().items_center().justify_center().child(
+                v_flex().items_center().gap_1()
+                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(self.system_snapshot.cpu_temperature.clone()))
+                    .child(div().text_xs().text_color(cx.theme().muted_foreground).child("CPU temp"))
+                    .into_any_element(),
+            ));
+        let legend = |label: &'static str, detail: String, value: String, accent: gpui::Hsla| {
+            h_flex()
+                .items_center()
+                .justify_between()
+                .gap_3()
+                .child(h_flex().items_center().gap_2()
+                    .child(div().size(px(10.)).rounded(px(3.)).bg(accent))
+                    .child(v_flex().gap_1()
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(label))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
+                        .into_any_element())
+                    .into_any_element())
+                .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(accent).child(value))
         };
         let update_count = self.system_snapshot.updates_status.split_whitespace().next().and_then(|value| value.parse::<usize>().ok());
         let attention_label = match update_count {

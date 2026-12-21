@@ -797,7 +797,6 @@ struct HyprDesk {
     media_title: String,
     media_artist: String,
     media_album: String,
-    media_artwork_uri: String,
     media_player: String,
     hypr_option_status: String,
     brightness_status: String,
@@ -1073,7 +1072,6 @@ impl HyprDesk {
             media_title: "Nothing playing".to_owned(),
             media_artist: "—".to_owned(),
             media_album: "—".to_owned(),
-            media_artwork_uri: String::new(),
             media_player: "—".to_owned(),
             hypr_option_status: "Runtime changes apply only to the current Hyprland session"
                 .to_owned(),
@@ -2294,7 +2292,6 @@ impl HyprDesk {
                     view.media_title = snapshot.title.unwrap_or_else(|| "Unknown track".to_owned());
                     view.media_artist = snapshot.artist.unwrap_or_else(|| "Unknown artist".to_owned());
                     view.media_album = snapshot.album.unwrap_or_else(|| "Unknown album".to_owned());
-                    view.media_artwork_uri = snapshot.artwork_uri.unwrap_or_default();
                     }
                     Err(error) => view.media_status = error.to_string(),
                 }

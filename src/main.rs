@@ -3226,11 +3226,81 @@ impl HyprDesk {
                 .child(body)
         };
 
-        v_flex()
+        h_flex()
             .size_full()
-            .gap_4()
+            .gap_3()
             .p_5()
             .child(
+                v_flex()
+                    .w(px(58.))
+                    .gap_2()
+                    .child(
+                        Button::new("cc-rail-all")
+                            .primary()
+                            .label("All")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::ControlCenter;
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("cc-rail-network")
+                            .ghost()
+                            .label("Wi-Fi")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::Network;
+                                view.refresh_wifi(cx);
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("cc-rail-bluetooth")
+                            .ghost()
+                            .label("BT")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::Bluetooth;
+                                view.refresh_bluetooth(cx);
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("cc-rail-sound")
+                            .ghost()
+                            .label("Sound")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::Sound;
+                                view.refresh_audio(cx);
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("cc-rail-display")
+                            .ghost()
+                            .label("Display")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::Display;
+                                view.refresh_brightness(cx);
+                                cx.notify();
+                            })),
+                    )
+                    .child(
+                        Button::new("cc-rail-focus")
+                            .ghost()
+                            .label("Focus")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::ControlCenter;
+                                view.refresh_dnd(cx);
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(
+                v_flex()
+                    .flex_1()
+                    .size_full()
+                    .gap_4()
+                    .p_5()
+                    .child(
                 h_flex()
                     .items_center()
                     .justify_between()
@@ -3663,7 +3733,9 @@ impl HyprDesk {
             .child(module_group("Control Center Modules", "Available quick-access modules and Linux-native equivalents", &control_center_modules))
             .child(module_group("Other Modules", "Optional modules and system-settings handoffs", &other_modules))
             .child(module_group("Menu Bar Only", "Shell-owned items and integrations", &menu_bar_modules))
-
+                    .into_any_element(),
+            )
+            .into_any_element()
     }
 
     fn render_activity(&self, cx: &mut Context<Self>) -> impl IntoElement {

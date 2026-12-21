@@ -1221,13 +1221,13 @@ impl HyprDesk {
                                     div()
                                         .text_xs()
                                         .text_color(cx.theme().muted_foreground)
-                                        .child("DESKTOP CONTROL"),
+                                        .child("HYPRLAND · NOCTALIA"),
                                 ),
                         ),
                 ),
             )
             .child(
-                SidebarGroup::new("Overview").child(SidebarMenu::new().children([
+                SidebarGroup::new("HOME").child(SidebarMenu::new().children([
                     self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
                     self.nav_item(
                         Page::ControlCenter,
@@ -1239,7 +1239,7 @@ impl HyprDesk {
                 ])),
             )
             .child(
-                SidebarGroup::new("Modules").child(SidebarMenu::new().children([
+                SidebarGroup::new("CONNECT").child(SidebarMenu::new().children([
                     self.nav_item(Page::Network, "Network", IconName::Globe, cx),
                     self.nav_item(Page::Bluetooth, "Bluetooth", IconName::Bot, cx),
                     self.nav_item(Page::Sound, "Sound", IconName::Settings, cx),
@@ -1247,14 +1247,14 @@ impl HyprDesk {
                 ])),
             )
             .child(
-                SidebarGroup::new("Workspace").child(SidebarMenu::new().children([
+                SidebarGroup::new("DESKTOP").child(SidebarMenu::new().children([
                     self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
                     self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
                     self.nav_item(Page::Keybinds, "Keybinds", IconName::Inbox, cx),
                 ])),
             )
             .child(
-                SidebarGroup::new("Personalization").child(SidebarMenu::new().children([
+                SidebarGroup::new("SYSTEM").child(SidebarMenu::new().children([
                     self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
                     self.nav_item(Page::Settings, "System Settings", IconName::Settings, cx),
                 ])),

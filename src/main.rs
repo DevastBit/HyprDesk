@@ -1283,7 +1283,7 @@ impl HyprDesk {
                     .child(Button::new("home-attention").ghost().label(if self.snapshot.connected { "All systems ready" } else { "Session unavailable" }).disabled(true))
                     .child(Button::new("home-theme").ghost().label(if self.light_theme { "Dark theme" } else { "Light theme" }).on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))))
                     .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_system(cx); })))))
-            .child(h_flex().gap_4().items_stretch()
+            .child(h_flex().gap_4().items_stretch().flex_wrap()
                 .child(card("System pulse", "Live Linux telemetry",
                     v_flex().gap_3()
                         .child(h_flex().gap_3()
@@ -1299,7 +1299,7 @@ impl HyprDesk {
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network / graphics activity"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child(self.system_snapshot.gpu.clone()))
                             .child(Button::new("home-open-activity").ghost().label("Open Activity Center →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Activity; cx.notify(); })))
-                        ).into_any_element()))
+                        ).into_any_element()).flex_basis(px(700.)))
                 .child(card("Control Center", "Quick system controls",
                     v_flex().gap_3()
                         .child(h_flex().gap_2()
@@ -1323,8 +1323,8 @@ impl HyprDesk {
                             .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
                             .child(Button::new("home-media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
                             .child(Button::new("home-media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx)))))
-                ).into_any_element()))
-            .child(h_flex().gap_4().items_stretch()
+                ).into_any_element()).flex_basis(px(340.)))
+            .child(h_flex().gap_4().items_stretch().flex_wrap()
                 .child(card("Workspaces", "Live Hyprland inventory",
                     v_flex().gap_3()
                         .child(h_flex().items_center().justify_between()
@@ -1352,7 +1352,7 @@ impl HyprDesk {
                         .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Battery"))
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.battery.clone())))
-                ).into_any_element()))
+                ).into_any_element()).flex_basis(px(340.)))
     }
     fn render_control_center(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let control_center_modules = [

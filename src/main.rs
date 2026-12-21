@@ -630,6 +630,8 @@ struct SystemSnapshot {
     cpu_temperature: String,
     greeting: String,
     local_date: String,
+    updates_status: String,
+    firewall_status: String,
     status: String,
 }
 
@@ -653,9 +655,44 @@ impl Default for SystemSnapshot {
             cpu_temperature: "Unavailable".to_owned(),
             greeting: "Welcome back".to_owned(),
             local_date: "Date unavailable".to_owned(),
+            updates_status: "Not queried".to_owned(),
+            firewall_status: "Not queried".to_owned(),
             status: "Collecting Linux telemetry…".to_owned(),
         }
     }
+}
+
+fn read_attention_status() -> (String, String) {
+    let updates = match std::process::Command::new("pacman").args(["-Qu"]).output() {
+        Ok(output) if output.status.success() => {
+            let count = String::from_utf8_lossy(&output.stdout).lines().filter(|line| !line.trim().is_empty()).count();
+            if count == 0 { "No updates in local sync database".to_owned() }
+            else { format!("{count} updates · local sync database") }
+        }
+        Ok(output) => format!("Unavailable · {}", String::from_utf8_lossy(&output.stderr).trim()),
+        Err(error) => format!("Unavailable · pacman query failed: {error}"),
+    };
+    let mut active = Vec::new();
+    let mut known = 0;
+    for service in ["firewalld", "ufw", "nftables"] {
+        if let Ok(output) = std::process::Command::new("systemctl").args(["is-active", service]).output() {
+            let state = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+            if state == "active" {
+                active.push(service);
+                known += 1;
+            } else if state == "inactive" || state == "failed" {
+                known += 1;
+            }
+        }
+    }
+    let firewall = if !active.is_empty() {
+        format!("Active managed service: {}", active.join(", "))
+    } else if known == 3 {
+        "No active managed firewall service".to_owned()
+    } else {
+        "Unavailable · managed firewall state not detected".to_owned()
+    };
+    (updates, firewall)
 }
 
 fn read_local_clock() -> (String, String) {
@@ -782,6 +819,8 @@ fn system_snapshot_from_host(
         cpu_temperature: "Sampling CPU thermal sensor…".to_owned(),
         greeting: "Welcome back".to_owned(),
         local_date: "Date unavailable".to_owned(),
+        updates_status: "Checking package database…".to_owned(),
+        firewall_status: "Checking managed firewall services…".to_owned(),
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
 }
@@ -872,6 +911,8 @@ impl HyprDesk {
                 let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
                 let mut local_clock = read_local_clock();
                 let mut local_clock_updated = Instant::now();
+                let mut attention_status = read_attention_status();
+                let mut attention_updated = Instant::now();
                 let mut process_summary = "Sampling processes…".to_owned();
                 let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;
@@ -923,6 +964,12 @@ impl HyprDesk {
                             }
                             snapshot.greeting = local_clock.0.clone();
                             snapshot.local_date = local_clock.1.clone();
+                            if attention_updated.elapsed() >= Duration::from_secs(300) {
+                                attention_status = read_attention_status();
+                                attention_updated = Instant::now();
+                            }
+                            snapshot.updates_status = attention_status.0.clone();
+                            snapshot.firewall_status = attention_status.1.clone();
                             snapshot.cpu_temperature = read_cpu_temperature_celsius().map(|value| format!("{value:.0}°C")).unwrap_or_else(|| "Unavailable · no recognized CPU thermal sensor".to_owned());
                             match read_network_snapshot() {
                                 Ok(network) => {
@@ -1629,7 +1676,7 @@ impl HyprDesk {
                         .rounded(px(16.))
                         .bg(cx.theme().background)
                         .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("System updates"))
-                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Unavailable · no package update provider detected."))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.updates_status.clone()))
                         .into_any_element(),
                 )
                 .child(
@@ -1639,7 +1686,7 @@ impl HyprDesk {
                         .rounded(px(16.))
                         .bg(cx.theme().background)
                         .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Firewall"))
-                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Unavailable · no firewall state provider detected."))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.firewall_status.clone()))
                         .into_any_element(),
                 )
                 .child(

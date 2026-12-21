@@ -130,7 +130,6 @@ struct LiveSnapshot {
     monitors_summary: String,
     workspaces_summary: String,
     workspaces_inventory: Vec<WorkspaceEntry>,
-    windows_first_address: String,
     windows_summary: String,
     windows_inventory: Vec<WindowEntry>,
 }
@@ -147,7 +146,6 @@ impl Default for LiveSnapshot {
             monitors_summary: "No live monitor inventory".to_owned(),
             workspaces_summary: "No live workspace inventory".to_owned(),
             workspaces_inventory: Vec::new(),
-            windows_first_address: String::new(),
             windows_summary: "No live client inventory".to_owned(),
             windows_inventory: Vec::new(),
         }
@@ -278,15 +276,6 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         .as_ref()
         .ok()
         .and_then(|value| value.as_array().map(Vec::len));
-    let windows_first_address = clients_result
-        .as_ref()
-        .ok()
-        .and_then(|value| value.as_array())
-        .and_then(|clients| clients.first())
-        .and_then(|client| client.get("address"))
-        .and_then(|value| value.as_str())
-        .unwrap_or("")
-        .to_owned();
     let windows_inventory = clients_result
         .as_ref()
         .ok()
@@ -391,7 +380,6 @@ fn snapshot_from_ipc(ipc: &HyprlandIpc, event: Option<&str>) -> LiveSnapshot {
         monitors_summary,
         workspaces_summary,
         workspaces_inventory,
-        windows_first_address,
         windows_summary,
         windows_inventory,
     }
@@ -797,6 +785,7 @@ fn format_bytes_per_second(bytes: u64) -> String {
     }
 }
 
+#[cfg(test)]
 fn percent_value(value: &str) -> Option<u8> {
     value
         .trim()
@@ -3725,11 +3714,6 @@ impl HyprDesk {
         .detach();
     }
 
-    fn activate_first_saved_network(&mut self, cx: &mut Context<Self>) {
-        let profile = self.wifi_first_profile.clone();
-        self.activate_saved_network_profile(profile, cx);
-    }
-
     fn activate_saved_network_profile(&mut self, profile: String, cx: &mut Context<Self>) {
         if profile.trim().is_empty() {
             self.wifi_status =
@@ -3763,11 +3747,6 @@ impl HyprDesk {
             });
         })
         .detach();
-    }
-
-    fn deactivate_first_saved_network(&mut self, cx: &mut Context<Self>) {
-        let profile = self.wifi_first_profile.clone();
-        self.deactivate_saved_network_profile(profile, cx);
     }
 
     fn deactivate_saved_network_profile(&mut self, profile: String, cx: &mut Context<Self>) {

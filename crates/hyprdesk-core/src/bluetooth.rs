@@ -189,15 +189,7 @@ pub fn set_bluetooth_device_connection(
 ) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     validate_device_address(address)?;
     let action = if connected { "connect" } else { "disconnect" };
-    let output = Command::new("bluetoothctl")
-        .args([action, address])
-        .output()
-        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
-    if !output.status.success() {
-        return Err(BluetoothProviderError::CommandFailed(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
-    }
+    let _ = bluetoothctl(&[action, address])?;
     let info = bluetoothctl(&["info", address])?;
     let actual_connected = parse_connected_state(&info);
     if actual_connected != connected {
@@ -212,15 +204,7 @@ pub fn set_bluetooth_device_connection(
 /// The validated address is passed as a single argument, never through a shell.
 pub fn pair_bluetooth_device(address: &str) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     validate_device_address(address)?;
-    let output = Command::new("bluetoothctl")
-        .args(["pair", address])
-        .output()
-        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
-    if !output.status.success() {
-        return Err(BluetoothProviderError::CommandFailed(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
-    }
+    let _ = bluetoothctl(&["pair", address])?;
     let snapshot = read_bluetooth_snapshot()?;
     if !snapshot
         .paired_devices
@@ -299,15 +283,7 @@ mod device_address_tests {
 /// The operation is confirmed by reading the adapter/device inventory again.
 pub fn forget_bluetooth_device(address: &str) -> Result<BluetoothSnapshot, BluetoothProviderError> {
     validate_device_address(address)?;
-    let output = Command::new("bluetoothctl")
-        .args(["remove", address])
-        .output()
-        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
-    if !output.status.success() {
-        return Err(BluetoothProviderError::CommandFailed(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
-    }
+    let _ = bluetoothctl(&["remove", address])?;
     let snapshot = read_bluetooth_snapshot()?;
     if snapshot
         .paired_devices

@@ -4560,7 +4560,7 @@ impl HyprDesk {
                             )
                             .child(
                                 v_flex().gap_1().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
-                                    let address = entry.split_whitespace().nth(1).unwrap_or("").to_owned();
+                                    let address = bluetooth_address_from_entry(entry).unwrap_or_default();
                                     let connect_address = address.clone();
                                     let disconnect_address = address.clone();
                                     h_flex().items_center().justify_between().gap_2()
@@ -5519,6 +5519,14 @@ fn desktop_entry_info(content: &str) -> Option<(String, Vec<String>)> {
         .map(|name| (name, categories))
 }
 
+fn bluetooth_address_from_entry(entry: &str) -> Option<String> {
+    let address = entry.trim().split_whitespace().next()?;
+    let parts: Vec<_> = address.split(':').collect();
+    (parts.len() == 6 && parts.iter().all(|part| {
+        part.len() == 2 && part.chars().all(|character| character.is_ascii_hexdigit())
+    })).then(|| address.to_ascii_uppercase())
+}
+
 fn window_rule_inventory(content: &str) -> String {
     let rules = content.lines().enumerate().filter(|(_, line)| {
         let trimmed = line.trim();
@@ -5568,7 +5576,14 @@ fn read_desktop_entries() -> Vec<(String, PathBuf, Vec<String>)> {
 
 #[cfg(test)]
 mod desktop_entry_tests {
-    use super::window_rule_inventory;
+    use super::{bluetooth_address_from_entry, window_rule_inventory};
+
+    #[test]
+    fn bluetooth_ui_rows_extract_mac_not_device_name_or_placeholder() {
+        assert_eq!(bluetooth_address_from_entry("AA:BB:CC:DD:EE:FF Headphones · Connected"), Some("AA:BB:CC:DD:EE:FF".to_owned()));
+        assert_eq!(bluetooth_address_from_entry("No paired devices"), None);
+        assert_eq!(bluetooth_address_from_entry("AA:BB:CC:DD:EE:FF"), Some("AA:BB:CC:DD:EE:FF".to_owned()));
+    }
 
     #[test]
     fn window_rule_inventory_reports_source_lines_and_ignores_comments() {

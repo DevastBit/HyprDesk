@@ -1364,95 +1364,252 @@ impl HyprDesk {
                 .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(label))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
         };
-        v_flex().size_full().gap_4().p_5()
-            .child(h_flex().items_center().justify_between().gap_4()
-                .child(v_flex().gap_1()
+        let header = h_flex()
+            .items_center()
+            .justify_between()
+            .gap_4()
+            .child(
+                v_flex()
+                    .gap_1()
                     .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Good morning"))
-                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("{} · uptime {}", self.snapshot.status, self.system_snapshot.uptime))))
-                .child(h_flex().items_center().gap_2()
+                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("{} · uptime {}", self.snapshot.status, self.system_snapshot.uptime)))
+                    .into_any_element(),
+            )
+            .child(
+                h_flex()
+                    .items_center()
+                    .gap_2()
                     .child(Button::new("home-attention").ghost().label(if self.snapshot.connected { "All systems ready" } else { "Session unavailable" }).disabled(true))
                     .child(Button::new("home-theme").ghost().label(if self.light_theme { "Dark theme" } else { "Light theme" }).on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))))
-                    .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_wifi(cx); view.refresh_bluetooth(cx); view.refresh_audio(cx); view.refresh_media(cx); view.refresh_brightness(cx); view.refresh_dnd(cx); })))))
-            .child(h_flex().gap_4().items_stretch().flex_wrap()
-                .child(card("System pulse", "Live Linux telemetry", 700.,
-                    v_flex().gap_3()
-                        .child(h_flex().gap_3()
-                            .child(metric("CPU", cpu.clone(), "procfs utilization", cx.theme().primary))
-                            .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
-                            .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs", cx.theme().warning)))
-                        .child(h_flex().gap_3()
-                            .child(sparkline("Network", &network_history_percent, cx.theme().primary))
-                            .child(sparkline("Graphics history", &self.gpu_history, cx.theme().secondary)))
-                        .child(v_flex().gap_2().p_3().rounded(px(16.)).bg(cx.theme().background)
-                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("CPU temperature"))
-                            .child(div().text_sm().text_color(cx.theme().foreground).child("Unavailable · no supported CPU thermal sensor detected".to_owned()))
-                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network throughput"))
-                            .child(div().text_sm().text_color(cx.theme().foreground).child(format!("↓ {} · ↑ {}", self.system_snapshot.network_rx_rate, self.system_snapshot.network_tx_rate)))
-                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Graphics telemetry"))
-                            .child(div().text_sm().text_color(cx.theme().foreground).child(self.system_snapshot.gpu.clone()))
-                            .child(Button::new("home-open-activity").ghost().label("Open Activity Center →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Activity; cx.notify(); })))
-                        ).into_any_element())
-                .child(card("Control Center", "Quick system controls", 340.,
-                    v_flex().gap_3()
-                        .child(h_flex().gap_2()
-                            .child(Button::new("home-wifi").ghost().label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| { view.page = Page::Network; cx.notify(); })))
-                            .child(Button::new("home-bluetooth").ghost().label(format!("Bluetooth · {}", self.bluetooth_powered)).on_click(cx.listener(|view, _, _, cx| { view.page = Page::Bluetooth; cx.notify(); }))))
-                        .child(h_flex().gap_2()
-                            .child(Button::new("home-focus-on").ghost().label("Focus on").on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))))
-                            .child(Button::new("home-focus-off").ghost().label("Focus off").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
-                            .child(Button::new("home-nightlight").ghost().label("Night light · Provider unavailable").disabled(true)))
-                        .child(v_flex().gap_3().p_3().rounded(px(16.)).bg(cx.theme().background)
-                            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Volume & brightness"))
-                            .child(h_flex().items_center().gap_2()
+                    .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| {
+                        view.refresh_now(cx);
+                        view.refresh_wifi(cx);
+                        view.refresh_bluetooth(cx);
+                        view.refresh_audio(cx);
+                        view.refresh_media(cx);
+                        view.refresh_brightness(cx);
+                        view.refresh_dnd(cx);
+                    })))
+                    .into_any_element(),
+            )
+            .into_any_element();
+
+        let system_pulse = card(
+            "System pulse",
+            "Live Linux telemetry",
+            700.,
+            v_flex()
+                .gap_3()
+                .child(
+                    h_flex()
+                        .gap_3()
+                        .child(metric("CPU", cpu.clone(), "procfs utilization", cx.theme().primary))
+                        .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
+                        .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs", cx.theme().warning))
+                        .into_any_element(),
+                )
+                .child(
+                    h_flex()
+                        .gap_3()
+                        .child(sparkline("Network", &network_history_percent, cx.theme().primary))
+                        .child(sparkline("Graphics history", &self.gpu_history, cx.theme().secondary))
+                        .into_any_element(),
+                )
+                .child(
+                    v_flex()
+                        .gap_2()
+                        .p_3()
+                        .rounded(px(16.))
+                        .bg(cx.theme().background)
+                        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("CPU temperature"))
+                        .child(div().text_sm().text_color(cx.theme().foreground).child("Unavailable · no supported CPU thermal sensor detected".to_owned()))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network throughput"))
+                        .child(div().text_sm().text_color(cx.theme().foreground).child(format!("↓ {} · ↑ {}", self.system_snapshot.network_rx_rate, self.system_snapshot.network_tx_rate)))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Graphics telemetry"))
+                        .child(div().text_sm().text_color(cx.theme().foreground).child(self.system_snapshot.gpu.clone()))
+                        .child(Button::new("home-open-activity").ghost().label("Open Activity Center →").on_click(cx.listener(|view, _, _, cx| {
+                            view.page = Page::Activity;
+                            cx.notify();
+                        })))
+                        .into_any_element(),
+                )
+                .into_any_element(),
+        )
+        .into_any_element();
+
+        let control_center = card(
+            "Control Center",
+            "Quick system controls",
+            340.,
+            v_flex()
+                .gap_3()
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(Button::new("home-wifi").ghost().label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| {
+                            view.page = Page::Network;
+                            cx.notify();
+                        })))
+                        .child(Button::new("home-bluetooth").ghost().label(format!("Bluetooth · {}", self.bluetooth_powered)).on_click(cx.listener(|view, _, _, cx| {
+                            view.page = Page::Bluetooth;
+                            cx.notify();
+                        })))
+                        .into_any_element(),
+                )
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(Button::new("home-focus-on").ghost().label("Focus on").on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))))
+                        .child(Button::new("home-focus-off").ghost().label("Focus off").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
+                        .child(Button::new("home-nightlight").ghost().label("Night light · Provider unavailable").disabled(true))
+                        .into_any_element(),
+                )
+                .child(
+                    v_flex()
+                        .gap_3()
+                        .p_3()
+                        .rounded(px(16.))
+                        .bg(cx.theme().background)
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Volume & brightness"))
+                        .child(
+                            h_flex()
+                                .items_center()
+                                .gap_2()
                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Volume"))
                                 .child(Slider::new(&self.audio_slider).flex_1().text_color(cx.theme().primary).disabled(self.audio_status.contains("provider required")))
-                                .child(div().text_xs().text_color(cx.theme().foreground).child(self.audio_volume.clone())))
-                            .child(h_flex().items_center().gap_2()
+                                .child(div().text_xs().text_color(cx.theme().foreground).child(self.audio_volume.clone()))
+                                .into_any_element(),
+                        )
+                        .child(
+                            h_flex()
+                                .items_center()
+                                .gap_2()
                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Brightness"))
                                 .child(Slider::new(&self.brightness_slider).flex_1().text_color(cx.theme().primary).disabled(self.brightness_percent == "—"))
-                                .child(div().text_xs().text_color(cx.theme().foreground).child(self.brightness_percent.clone())))
-                            .child(h_flex().gap_2()
-                                .child(Button::new("home-sound-open").ghost().label("Sound controls →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Sound; cx.notify(); })))
-                                .child(Button::new("home-display-open").ghost().label("Display controls →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Display; cx.notify(); })))))
-                        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("NOW PLAYING"))
-                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(self.media_metadata.clone()))
-                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.media_player, self.media_status)))
-                        .child(h_flex().gap_2()
-                            .child(Button::new("home-media-prev").ghost().label("Previous").on_click(cx.listener(|view, _, _, cx| view.media_action("previous", cx))))
-                            .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
-                            .child(Button::new("home-media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
-                            .child(Button::new("home-media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx)))))
-                ).into_any_element())))
-            .child(h_flex().gap_4().items_stretch().flex_wrap()
-                .child(card("Workspaces", "Live Hyprland inventory", 700.,
-                    v_flex().gap_3()
-                        .child(h_flex().items_center().justify_between()
-                            .child(div().text_sm().text_color(cx.theme().foreground).child(format!("{} workspaces · {} windows", workspace_count, window_count)))
-                            .child(Button::new("home-workspaces-open").ghost().label("Manage →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Workspaces; cx.notify(); }))))
-                        .child(h_flex().gap_2().children(self.snapshot.workspaces_inventory.iter().take(4).enumerate().map(|(index, workspace)| {
+                                .child(div().text_xs().text_color(cx.theme().foreground).child(self.brightness_percent.clone()))
+                                .into_any_element(),
+                        )
+                        .child(
+                            h_flex()
+                                .gap_2()
+                                .child(Button::new("home-sound-open").ghost().label("Sound controls →").on_click(cx.listener(|view, _, _, cx| {
+                                    view.page = Page::Sound;
+                                    cx.notify();
+                                })))
+                                .child(Button::new("home-display-open").ghost().label("Display controls →").on_click(cx.listener(|view, _, _, cx| {
+                                    view.page = Page::Display;
+                                    cx.notify();
+                                })))
+                                .into_any_element(),
+                        )
+                        .into_any_element(),
+                )
+                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("NOW PLAYING"))
+                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(self.media_metadata.clone()))
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.media_player, self.media_status)))
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .child(Button::new("home-media-prev").ghost().label("Previous").on_click(cx.listener(|view, _, _, cx| view.media_action("previous", cx))))
+                        .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
+                        .child(Button::new("home-media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
+                        .child(Button::new("home-media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx))))
+                        .into_any_element(),
+                )
+                .into_any_element(),
+        )
+        .into_any_element();
+
+        let workspaces = card(
+            "Workspaces",
+            "Live Hyprland inventory",
+            700.,
+            v_flex()
+                .gap_3()
+                .child(
+                    h_flex()
+                        .items_center()
+                        .justify_between()
+                        .child(div().text_sm().text_color(cx.theme().foreground).child(format!("{} workspaces · {} windows", workspace_count, window_count)))
+                        .child(Button::new("home-workspaces-open").ghost().label("Manage →").on_click(cx.listener(|view, _, _, cx| {
+                            view.page = Page::Workspaces;
+                            cx.notify();
+                        })))
+                        .into_any_element(),
+                )
+                .child(
+                    h_flex()
+                        .gap_2()
+                        .children(self.snapshot.workspaces_inventory.iter().take(4).enumerate().map(|(index, workspace)| {
                             let id = workspace.id;
-                            v_flex().flex_1().min_w_0().gap_2().p_3().rounded(px(16.)).bg(cx.theme().background).border_1()
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .gap_2()
+                                .p_3()
+                                .rounded(px(16.))
+                                .bg(cx.theme().background)
+                                .border_1()
                                 .border_color(if workspace.windows > 0 { cx.theme().primary } else { cx.theme().border })
                                 .child(div().text_lg().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child(format!("{}", workspace.id)))
                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(workspace.name.clone()))
                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} windows", workspace.windows)))
                                 .child(Button::new(format!("home-workspace-switch-{index}")).ghost().label("Switch").on_click(cx.listener(move |view, _, _, cx| view.switch_to_workspace(id, cx))))
-                        })))
-                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if self.snapshot.workspaces_inventory.is_empty() { "Workspace preview unavailable until Hyprland IPC responds".to_owned() } else { "Tiles represent actual compositor workspaces; no sample windows are drawn.".to_owned() }))
-                ).into_any_element())
-                .child(card("Needs attention", "Detected system actions", 340.,
-                    v_flex().gap_3()
-                        .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
-                            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("System updates"))
-                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Unavailable · no package update provider detected.")))
-                        .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
-                            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Firewall"))
-                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Unavailable · no firewall state provider detected.")))
-                        .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
-                            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Battery"))
-                            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.battery.clone())))
-                ).into_any_element())))
-    }
+                        }))
+                        .into_any_element(),
+                )
+                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if self.snapshot.workspaces_inventory.is_empty() { "Workspace preview unavailable until Hyprland IPC responds" } else { "Tiles represent actual compositor workspaces; no sample windows are drawn." }))
+                .into_any_element(),
+        )
+        .into_any_element();
+
+        let attention = card(
+            "Needs attention",
+            "Detected system actions",
+            340.,
+            v_flex()
+                .gap_3()
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .p_3()
+                        .rounded(px(16.))
+                        .bg(cx.theme().background)
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("System updates"))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Unavailable · no package update provider detected."))
+                        .into_any_element(),
+                )
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .p_3()
+                        .rounded(px(16.))
+                        .bg(cx.theme().background)
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Firewall"))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Unavailable · no firewall state provider detected."))
+                        .into_any_element(),
+                )
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .p_3()
+                        .rounded(px(16.))
+                        .bg(cx.theme().background)
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Battery"))
+                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.battery.clone()))
+                        .into_any_element(),
+                )
+                .into_any_element(),
+        )
+        .into_any_element();
+
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_5()
+            .child(header)
+            .child(h_flex().gap_4().items_stretch().flex_wrap().child(system_pulse).child(control_center))
+            .child(h_flex().gap_4().items_stretch().flex_wrap().child(workspaces).child(attention))
     fn render_appearance(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .size_full()

@@ -5122,7 +5122,7 @@ impl HyprDesk {
                 .child(info_panel("BlueZ adapter", &self.bluetooth_status, cx))
                 .child(metric_card("RADIO", self.bluetooth_powered.clone(), "Verified adapter state", cx))
                 .child(info_panel("Known and discovered devices", &self.bluetooth_known_devices, cx))
-                .child(v_flex().gap_2().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
+                .child(v_flex().gap_2().children(self.bluetooth_inventory.iter().enumerate().map(|(index, device)| {
                     let address = device.address.clone();
                     let display = format!("{} · {}", device.name, if device.connected { "Connected" } else if device.paired { "Paired" } else { "Discovered" });
                     let connect_address = address.clone();

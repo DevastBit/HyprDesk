@@ -2582,100 +2582,330 @@ impl HyprDesk {
                 )
         };
 
+        let quick_tile = |title: &'static str, subtitle: String, body: gpui::AnyElement| {
+            v_flex()
+                .gap_3()
+                .p_4()
+                .rounded(px(18.))
+                .bg(cx.theme().popover)
+                .border_1()
+                .border_color(cx.theme().border)
+                .child(
+                    v_flex()
+                        .gap_1()
+                        .child(
+                            div()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(cx.theme().foreground)
+                                .child(title),
+                        )
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(subtitle),
+                        ),
+                )
+                .child(body)
+        };
+
         v_flex()
             .size_full()
-            .gap_6()
-            .p_6()
+            .gap_4()
+            .p_5()
             .child(
-                v_flex()
-                    .gap_2()
-                    .child(div().text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().primary).child("MACOS VENTURA FIGURE C · LINUX-NATIVE ADAPTATION"))
-                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Control Center"))
-                    .child(div().text_sm().text_color(cx.theme().muted_foreground).child("A catalog of quick controls and settings. Apple-only features are clearly marked; controls remain unavailable until backed by real Linux providers.")),
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_2xl()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(cx.theme().foreground)
+                                    .child("Control Center"),
+                            )
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("Quick controls · live Linux providers"),
+                            ),
+                    )
+                    .child(
+                        Button::new("control-center-refresh")
+                            .ghost()
+                            .label("Refresh")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.refresh_wifi(cx);
+                                view.refresh_bluetooth(cx);
+                                view.refresh_audio(cx);
+                                view.refresh_media(cx);
+                                view.refresh_brightness(cx);
+                                view.refresh_dnd(cx);
+                            })),
+                    ),
             )
-            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Wi-Fi · NetworkManager"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Radio: {}", self.wifi_radio)))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.wifi_networks.clone()))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Saved profiles:\n{}", self.wifi_saved_profiles.clone())))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Saved profiles:\n{}", self.wifi_saved_profiles.clone())))
-                .child(v_flex().gap_2().children(self.wifi_profiles.iter().enumerate().map(|(index, profile)| {
-                    let activate_name = profile.name.clone();
-                    let disconnect_name = profile.name.clone();
-                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().background)
-                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(format!("{} · {}", profile.name, profile.kind)))
-                        .child(Button::new(format!("activate-profile-{index}")).ghost().label("Activate").on_click(cx.listener(move |view, _, _, cx| view.activate_saved_network_profile(activate_name.clone(), cx))))
-                        .child(Button::new(format!("deactivate-profile-{index}")).ghost().label("Disconnect").on_click(cx.listener(move |view, _, _, cx| view.deactivate_saved_network_profile(disconnect_name.clone(), cx))))
-                })))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.wifi_status.clone()))
-                .child(h_flex().gap_2()
-                    .child(Button::new("wifi-enable").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))
-                    .child(Button::new("wifi-disable").ghost().label("Disable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))))
-                    .child(Button::new("wifi-connect-saved").ghost().label("Activate first saved Wi-Fi profile").on_click(cx.listener(|view, _, _, cx| view.activate_first_saved_network(cx))))
-                    .child(Button::new("wifi-disconnect-saved").ghost().label("Disconnect first saved Wi-Fi profile").on_click(cx.listener(|view, _, _, cx| view.deactivate_first_saved_network(cx))))
-                    .child(Button::new("refresh-wifi").ghost().label("Refresh state").on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx))))))
-            .child(info_panel("Provider-first behavior", "The UI only shows real provider results. NetworkManager scan/status is currently read-only; connect/disconnect and credential-safe mutation are still being implemented.", cx))
-            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Bluetooth · BlueZ"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.bluetooth_powered.clone()))
-                .child(v_flex().gap_2().children(self.bluetooth_devices.lines().enumerate().map(|(index, entry)| {
-                    let address = entry.split_whitespace().nth(1).unwrap_or("").to_owned();
-                    let display = entry.strip_prefix("Device ").unwrap_or(entry).to_owned();
-                    let connect_address = address.clone();
-                    let disconnect_address = address.clone();
-                    h_flex().items_center().justify_between().gap_2().p_2().rounded(px(10.)).bg(cx.theme().background)
-                        .child(div().flex_1().min_w_0().text_sm().text_color(cx.theme().foreground).child(display))
-                        .child(Button::new(format!("bt-connect-{index}")).ghost().label("Connect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(connect_address.clone(), true, cx))))
-                        .child(Button::new(format!("bt-disconnect-{index}")).ghost().label("Disconnect").disabled(address.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.change_bluetooth_device(disconnect_address.clone(), false, cx))))
-                })))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Known/discovered:\n{}", self.bluetooth_known_devices.clone())))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.bluetooth_status.clone()))
-                .child(h_flex().gap_2()
-                    .child(Button::new("bluetooth-enable").ghost().label("Power on").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))))
-                    .child(Button::new("bluetooth-disable").ghost().label("Power off").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(false, cx))))
-                    .child(Button::new("bluetooth-scan-on").ghost().label("Start discovery").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(true, cx))))
-                    .child(Button::new("bluetooth-scan-off").ghost().label("Stop discovery").on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(false, cx))))
-                    .child(Button::new("bluetooth-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx))))))
-            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Live Audio · PipeWire"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Volume: {} · {}", self.audio_volume, self.audio_muted)))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.audio_status.clone()))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.audio_devices.clone()))
-                .child(Button::new("audio-select-output").ghost().label("Select first listed output").on_click(cx.listener(|view, _, _, cx| view.select_first_audio_sink(cx))))
-                .child(h_flex().gap_2()
-                    .child(Button::new("audio-down").ghost().label("Volume −").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx))))
-                    .child(Button::new("audio-up").ghost().label("Volume +").on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx))))
-                    .child(Button::new("audio-mute").ghost().label("Mute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(true, cx))))
-                    .child(Button::new("audio-unmute").ghost().label("Unmute").on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(false, cx))))
-                    .child(Button::new("audio-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx))))))
-            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Now Playing · MPRIS"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.media_metadata.clone()))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("Player: {} · {}", self.media_player, self.media_status)))
-                .child(h_flex().gap_2()
-                    .child(Button::new("media-previous").ghost().label("Previous").on_click(cx.listener(|view, _, _, cx| view.media_action("previous", cx))))
-                    .child(Button::new("media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
-                    .child(Button::new("media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
-                    .child(Button::new("media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx))))))
-            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Backlight · brightnessctl"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Panel brightness: {}", self.brightness_percent)))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.brightness_status.clone()))
-                .child(h_flex().gap_2()
-                    .child(Button::new("brightness-50").ghost().label("50%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(50, cx))))
-                    .child(Button::new("brightness-75").ghost().label("75%").on_click(cx.listener(|view, _, _, cx| view.set_brightness(75, cx))))
-                    .child(Button::new("brightness-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_brightness(cx))))))
-            .child(v_flex().gap_3().p_4().rounded(px(16.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Focus · Noctalia Do Not Disturb"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child(self.dnd_enabled.clone()))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.dnd_status.clone()))
-                .child(h_flex().gap_2()
-                    .child(Button::new("dnd-enable").ghost().label("Enable DND").on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))))
-                    .child(Button::new("dnd-disable").ghost().label("Disable DND").on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))))
-                    .child(Button::new("dnd-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_dnd(cx))))))
-            .child(module_group("Control Center Modules", "Core quick-access controls", &control_center_modules))
-            .child(module_group("Other Modules", "Optional modules available to add", &other_modules))
-            .child(module_group("Menu Bar Only", "Items owned by the shell or available through integrations", &menu_bar_modules))
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(quick_tile(
+                        "Wi-Fi",
+                        self.wifi_radio.clone(),
+                        v_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().foreground)
+                                    .child(self.wifi_networks.clone()),
+                            )
+                            .child(
+                                h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new("cc-wifi-on")
+                                            .ghost()
+                                            .label("On")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-wifi-off")
+                                            .ghost()
+                                            .label("Off")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-wifi-refresh")
+                                            .ghost()
+                                            .label("Scan")
+                                            .on_click(cx.listener(|view, _, _, cx| view.refresh_wifi(cx))),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(self.wifi_status.clone()),
+                            )
+                            .into_any(),
+                    ))
+                    .child(quick_tile(
+                        "Bluetooth",
+                        self.bluetooth_powered.clone(),
+                        v_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().foreground)
+                                    .child(self.bluetooth_devices.clone()),
+                            )
+                            .child(
+                                h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new("cc-bt-on")
+                                            .ghost()
+                                            .label("On")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(true, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-bt-off")
+                                            .ghost()
+                                            .label("Off")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_power(false, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-bt-scan")
+                                            .ghost()
+                                            .label("Discover")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_bluetooth_discovery(true, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-bt-refresh")
+                                            .ghost()
+                                            .label("Refresh")
+                                            .on_click(cx.listener(|view, _, _, cx| view.refresh_bluetooth(cx))),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(self.bluetooth_status.clone()),
+                            )
+                            .into_any(),
+                    )),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(quick_tile(
+                        "Sound",
+                        format!("{} · {}", self.audio_volume, self.audio_muted),
+                        v_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().foreground)
+                                    .child(self.audio_devices.clone()),
+                            )
+                            .child(
+                                h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new("cc-volume-down")
+                                            .ghost()
+                                            .label("Volume −")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(-0.05, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-volume-up")
+                                            .ghost()
+                                            .label("Volume +")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_audio_volume(0.05, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-mute")
+                                            .ghost()
+                                            .label("Mute")
+                                            .on_click(cx.listener(|view, _, _, cx| view.change_audio_mute(true, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-audio-refresh")
+                                            .ghost()
+                                            .label("Refresh")
+                                            .on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx))),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(self.audio_status.clone()),
+                            )
+                            .into_any(),
+                    ))
+                    .child(quick_tile(
+                        "Focus",
+                        self.dnd_enabled.clone(),
+                        v_flex()
+                            .gap_2()
+                            .child(
+                                h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new("cc-focus-on")
+                                            .ghost()
+                                            .label("Do Not Disturb")
+                                            .on_click(cx.listener(|view, _, _, cx| view.set_dnd(true, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-focus-off")
+                                            .ghost()
+                                            .label("Turn Off")
+                                            .on_click(cx.listener(|view, _, _, cx| view.set_dnd(false, cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-focus-refresh")
+                                            .ghost()
+                                            .label("Refresh")
+                                            .on_click(cx.listener(|view, _, _, cx| view.refresh_dnd(cx))),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(self.dnd_status.clone()),
+                            )
+                            .into_any(),
+                    )),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .child(quick_tile(
+                        "Display",
+                        format!("Brightness · {}", self.brightness_percent),
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                Button::new("cc-brightness-50")
+                                    .ghost()
+                                    .label("50%")
+                                    .on_click(cx.listener(|view, _, _, cx| view.set_brightness(50, cx))),
+                            )
+                            .child(
+                                Button::new("cc-brightness-75")
+                                    .ghost()
+                                    .label("75%")
+                                    .on_click(cx.listener(|view, _, _, cx| view.set_brightness(75, cx))),
+                            )
+                            .child(
+                                Button::new("cc-display-refresh")
+                                    .ghost()
+                                    .label("Refresh")
+                                    .on_click(cx.listener(|view, _, _, cx| view.refresh_brightness(cx))),
+                            )
+                            .into_any(),
+                    ))
+                    .child(quick_tile(
+                        "Now Playing",
+                        self.media_metadata.clone(),
+                        v_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(format!("{} · {}", self.media_player, self.media_status)),
+                            )
+                            .child(
+                                h_flex()
+                                    .gap_2()
+                                    .child(
+                                        Button::new("cc-media-prev")
+                                            .ghost()
+                                            .label("Previous")
+                                            .on_click(cx.listener(|view, _, _, cx| view.media_action("previous", cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-media-toggle")
+                                            .ghost()
+                                            .label("Play / Pause")
+                                            .on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-media-next")
+                                            .ghost()
+                                            .label("Next")
+                                            .on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))),
+                                    )
+                                    .child(
+                                        Button::new("cc-media-refresh")
+                                            .ghost()
+                                            .label("Refresh")
+                                            .on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx))),
+                                    ),
+                            )
+                            .into_any(),
+                    )),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child("Provider details appear only when needed. Apple-only features are labeled unsupported on Linux; no demo state is shown."),
+            )
+            .child(module_group("Control Center Modules", "Available quick-access modules and Linux-native equivalents", &control_center_modules))
+            .child(module_group("Other Modules", "Optional modules and system-settings handoffs", &other_modules))
+            .child(module_group("Menu Bar Only", "Shell-owned items and integrations", &menu_bar_modules))
+
     }
 
     fn render_activity(&self, cx: &mut Context<Self>) -> impl IntoElement {

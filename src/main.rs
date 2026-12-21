@@ -904,6 +904,7 @@ struct HyprDesk {
     activity_log: Vec<String>,
     launcher_search: Entity<InputState>,
     launcher_category: String,
+    launcher_favorites: Vec<String>,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -1246,11 +1247,38 @@ impl HyprDesk {
             activity_log: vec!["HyprDesk started · waiting for live compositor events".to_owned()],
             launcher_search,
             launcher_category: "All Apps".to_owned(),
+            launcher_favorites: read_launcher_favorites(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
             _system_ui_task: system_ui_task,
         }
+    }
+
+    fn toggle_launcher_favorite(&mut self, name: String, cx: &mut Context<Self>) {
+        if let Some(index) = self.launcher_favorites.iter().position(|item| item == &name) {
+            self.launcher_favorites.remove(index);
+            self.preference_notice = format!("Removed {name} from launcher favorites");
+        } else {
+            self.launcher_favorites.push(name.clone());
+            self.preference_notice = format!("Added {name} to launcher favorites");
+        }
+        let excess = self.launcher_favorites.len().saturating_sub(20);
+        if excess > 0 {
+            self.launcher_favorites.drain(..excess);
+        }
+        if let Some(path) = launcher_favorites_path() {
+            if let Some(parent) = path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            let contents = self.launcher_favorites.join("\n");
+            if let Err(error) = fs::write(&path, contents) {
+                self.preference_notice = format!("Favorite changed in session; save failed: {error}");
+            }
+        } else {
+            self.preference_notice = "Favorite changed in session; HOME is unavailable".to_owned();
+        }
+        cx.notify();
     }
 
     fn launch_desktop_entry(&mut self, path: PathBuf, cx: &mut Context<Self>) {
@@ -4173,6 +4201,27 @@ impl Render for HyprDesk {
                 ),
             )
     }
+}
+
+fn launcher_favorites_path() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .map(|home| home.join(".config/hyprdesk/favorites.txt"))
+}
+
+fn read_launcher_favorites() -> Vec<String> {
+    launcher_favorites_path()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .map(|contents| {
+            contents
+                .lines()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .map(str::to_owned)
+                .take(20)
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn desktop_entry_info(content: &str) -> Option<(String, Vec<String>)> {

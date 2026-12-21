@@ -37,6 +37,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Native App Launcher discovers visible user/system `.desktop` entries, supports live text search/category filters and a persistent favorites panel, and launches through GIO argv-safe execution with explicit errors.
 - [x] Backup & Restore page creates timestamped user backups, discovers automatic/manual copies, and restores through the existing backup-before-write + Hyprland reload/IPC verification/rollback pipeline.
 - [x] Profiles page saves named config snapshots, rejects unsafe/duplicate names, lists and deletes owned profiles, and applies with backup-before-write, reload, IPC verification and rollback.
+- [x] Config Editor uses GPUI's source editor for the active Lua/hyprlang config and applies through backup-first reload, IPC verification and rollback.
 - [x] Diagnostics page shows live compositor/system provider state, CLI availability, Noctalia/NetworkManager/BlueZ/PipeWire status and read-only config preflight.
 - [x] About page displays the built package version, runtime stack, compositor status and configuration safety model.
 - [x] Appearance page switches the app's persisted Light/Dark theme; Animation Studio exposes allowlisted runtime toggles for animations, blur, shadows and VFR with explicit temporary-state reporting.

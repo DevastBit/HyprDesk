@@ -4294,6 +4294,7 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-all")
                             .primary()
+                            .icon(IconName::LayoutDashboard)
                             .label("All")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::ControlCenter;
@@ -4303,6 +4304,7 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-network")
                             .ghost()
+                            .icon(IconName::Wifi)
                             .label("Wi-Fi")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Network;
@@ -4313,6 +4315,7 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-bluetooth")
                             .ghost()
+                            .icon(IconName::Bluetooth)
                             .label("BT")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Bluetooth;
@@ -4323,6 +4326,7 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-sound")
                             .ghost()
+                            .icon(IconName::Volume2)
                             .label("Sound")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Sound;
@@ -4333,6 +4337,7 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-display")
                             .ghost()
+                            .icon(IconName::Monitor)
                             .label("Display")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Display;
@@ -4343,6 +4348,7 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-focus")
                             .ghost()
+                            .icon(IconName::Moon)
                             .label("Focus")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::ControlCenter;

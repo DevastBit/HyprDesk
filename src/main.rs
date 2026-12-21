@@ -4164,6 +4164,33 @@ impl Render for HyprDesk {
     }
 }
 
+fn desktop_entry_name(content: &str) -> Option<String> {
+    let mut in_desktop_entry = false;
+    let mut name = None;
+    let mut entry_type = None;
+    let mut hidden = false;
+    for line in content.lines().map(str::trim) {
+        if line.starts_with('[') && line.ends_with(']') {
+            in_desktop_entry = line == "[Desktop Entry]";
+            continue;
+        }
+        if !in_desktop_entry {
+            continue;
+        }
+        if let Some(value) = line.strip_prefix("Name=") {
+            name = Some(value.trim().to_owned());
+        } else if let Some(value) = line.strip_prefix("Type=") {
+            entry_type = Some(value.trim());
+        } else if line == "NoDisplay=true" || line == "Hidden=true" {
+            hidden = true;
+        }
+    }
+    if hidden || entry_type != Some("Application") {
+        return None;
+    }
+    name.filter(|value| !value.is_empty())
+}
+
 fn read_desktop_entries() -> Vec<(String, PathBuf)> {
     let mut entries = std::collections::BTreeMap::<String, PathBuf>::new();
     let mut directories = vec![PathBuf::from("/usr/share/applications")];
@@ -4182,23 +4209,40 @@ fn read_desktop_entries() -> Vec<(String, PathBuf)> {
             let Ok(content) = fs::read_to_string(&path) else {
                 continue;
             };
-            if content.lines().any(|line| {
-                line.trim() == "NoDisplay=true" || line.trim() == "Hidden=true"
-            }) {
-                continue;
-            }
-            let name = content
-                .lines()
-                .find_map(|line| line.strip_prefix("Name="))
-                .map(str::trim)
-                .filter(|name| !name.is_empty());
-            let Some(name) = name else {
+            let Some(name) = desktop_entry_name(&content) else {
                 continue;
             };
-            entries.entry(name.to_owned()).or_insert(path);
+            entries.entry(name).or_insert(path);
         }
     }
     entries.into_iter().collect()
+}
+
+#[cfg(test)]
+mod desktop_entry_tests {
+    use super::desktop_entry_name;
+
+    #[test]
+    fn launcher_only_includes_visible_application_entries() {
+        let desktop = "[Desktop Entry]\nType=Application\nName=Terminal\nExec=kitty\n";
+        assert_eq!(desktop_entry_name(desktop), Some("Terminal".to_owned()));
+        assert_eq!(
+            desktop_entry_name("[Desktop Entry]\nType=Link\nName=Website\n"),
+            None
+        );
+        assert_eq!(
+            desktop_entry_name(
+                "[Desktop Entry]\nType=Application\nName=Hidden\nNoDisplay=true\n"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn launcher_ignores_names_outside_desktop_entry_group() {
+        let desktop = "[Desktop Action New]\nName=Action\n[Desktop Entry]\nType=Application\nName=Main App\n";
+        assert_eq!(desktop_entry_name(desktop), Some("Main App".to_owned()));
+    }
 }
 
 fn provider_diagnostics() -> String {

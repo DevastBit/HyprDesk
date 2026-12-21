@@ -42,6 +42,10 @@ fn rollback(config: &ConfigFile, backup: &std::path::Path) -> Result<(), String>
     Ok(())
 }
 
+fn post_reload_is_verified(ipc_verified: bool, config_validation: &Result<(), crate::ValidationError>) -> bool {
+    ipc_verified && config_validation.is_ok()
+}
+
 pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyError> {
     let config = ConfigFile::read(path)?;
     config.validate_syntax()?;
@@ -70,7 +74,7 @@ pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyE
         .and_then(|ipc| ipc.version())
         .is_ok();
     let config_validation = crate::validate_config(&config.path);
-    let verified = ipc_verified && config_validation.is_ok();
+    let verified = post_reload_is_verified(ipc_verified, &config_validation);
     if !verified {
         let validation_detail = config_validation
             .err()
@@ -91,4 +95,18 @@ pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyE
         reload_output: reload,
         verified,
     })
+}
+
+#[cfg(test)]
+mod verification_tests {
+    use super::post_reload_is_verified;
+    use crate::ValidationError;
+
+    #[test]
+    fn reload_verification_requires_both_live_ipc_and_clean_configerrors() {
+        assert!(post_reload_is_verified(true, &Ok(())));
+        assert!(!post_reload_is_verified(false, &Ok(())));
+        assert!(!post_reload_is_verified(true, &Err(ValidationError::Command("parse error".to_owned()))));
+        assert!(!post_reload_is_verified(false, &Err(ValidationError::Command("parse error".to_owned()))));
+    }
 }

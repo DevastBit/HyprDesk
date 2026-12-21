@@ -4,7 +4,7 @@ This document records the owner-provided Home screenshot and its design prompt a
 
 ## Reference asset
 
-The owner supplied the 2048×1280 dark Home mockup in chat on 2026-12-21. A compressed 480×300 preview is committed at `docs/design/reference/home-reference.webp` and embedded below. The original 2048×1280 asset remains pending; the preview is a reduced copy, not a substitute for full-resolution visual acceptance.
+The owner supplied the 2048×1280 dark Home mockup in chat on 2026-12-21. A compressed 640×400 preview is committed at `docs/design/reference/home-reference.webp` and embedded below. The original 2048×1280 asset remains pending; the preview is a reduced copy, not a substitute for full-resolution visual acceptance.
 
 ![Owner-provided Home reference](reference/home-reference.webp)
 

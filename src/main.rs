@@ -1473,7 +1473,7 @@ impl HyprDesk {
                                 .items_center()
                                 .gap_2()
                                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Volume"))
-                                .child(Slider::new(&self.audio_slider).flex_1().text_color(cx.theme().primary).disabled(self.audio_status.contains("provider required")))
+                                .child(Slider::new(&self.audio_slider).flex_1().text_color(cx.theme().primary).disabled(self.audio_volume == "—"))
                                 .child(div().text_xs().text_color(cx.theme().foreground).child(self.audio_volume.clone()))
                                 .into_any_element(),
                         )

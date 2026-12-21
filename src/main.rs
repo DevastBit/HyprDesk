@@ -3412,8 +3412,8 @@ impl Render for HyprDesk {
                                 .child(
                                     v_flex()
                                         .gap_0()
-                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(self.page.title()))
-                                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Manage and inspect your desktop session")),
+                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(if self.page == Page::Home { String::new() } else { self.page.title() }))
+                                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if self.page == Page::Home { String::new() } else { "Manage and inspect your desktop session".to_owned() })),
                                 )
                                 .child(Button::new("header-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx)))),
                         )

@@ -17,6 +17,20 @@
 - [ ] M013: Measure idle RAM, startup time and GPU use on the target machine.
 - [ ] M014: Evaluate Wayland Layer Shell behavior only after normal GPUI window stability is verified.
 
+## Required modules — reference UI and full navigation
+
+- [x] Control Center and standalone App Launcher entry points.
+- [x] Theme Studio and Appearance Studio with persistent light/dark selection.
+- [x] Window Manager Studio with live Hyprland client inventory and focus/close actions.
+- [x] Keybind Manager, Workspace Manager, Layout Studio and Animation Studio navigation.
+- [x] Config Studio with source editor, validation, automatic backup, reload, IPC verification and rollback.
+- [x] Input Devices Studio with live PipeWire input inventory and default microphone selection.
+- [x] Audio Studio with PipeWire outputs/inputs, default selection, volume and mute.
+- [x] Network Studio with NetworkManager radio, visible networks and saved profile actions.
+- [x] Bluetooth Studio with BlueZ adapter/device actions.
+- [x] Desktop Profiles, Backup & Restore, Diagnostics and Hyprland Integration Engine navigation.
+- [ ] Complete pixel-level comparison against the supplied light/dark reference image and verify each module at runtime.
+
 ## Feature development paused
 
 No new feature modules are to be started until M008–M013 pass. Existing core functionality remains isolated in `crates/hyprdesk-core`.

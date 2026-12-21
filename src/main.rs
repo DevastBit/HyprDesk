@@ -2016,7 +2016,7 @@ impl HyprDesk {
                     .bg(cx.theme().popover)
                     .border_1()
                     .border_color(cx.theme().border)
-                    .child(Input::new(&self.launcher_search).flex_1()),
+                    .child(Input::new(&self.launcher_search)),
             )
             )
             .child(

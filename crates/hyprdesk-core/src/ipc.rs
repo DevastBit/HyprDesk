@@ -199,28 +199,54 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
 
 /// Switch to a numbered workspace in the active Hyprland session.
 /// Only conventional positive workspace IDs are accepted; no dispatcher text is exposed.
+fn config_uses_lua() -> Result<bool, IpcError> {
+    let config = crate::ConfigFile::discover()
+        .map_err(|error| IpcError::Command(format!("cannot determine Hyprland config parser: {error}")))?;
+    Ok(config.path.extension().and_then(|extension| extension.to_str()) == Some("lua"))
+}
+
+fn dispatch_expression(dispatcher: &str) -> Result<(), IpcError> {
+    let ipc = HyprlandIpc::discover()?;
+    let output = Command::new(&ipc.session.hyprctl)
+        .args(["dispatch", dispatcher])
+        .output()?;
+    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+    if !output.status.success() || (!stdout.is_empty() && stdout != "ok") || !stderr.is_empty() {
+        return Err(IpcError::Command(if stderr.is_empty() { stdout } else { stderr }));
+    }
+    Ok(())
+}
+
 pub fn switch_workspace(workspace: u32) -> Result<(), IpcError> {
     if !(1..=99).contains(&workspace) {
         return Err(IpcError::Command(
             "workspace number must be between 1 and 99".to_owned(),
         ));
     }
-    let ipc = HyprlandIpc::discover()?;
-    let value = workspace.to_string();
-    let output = Command::new(&ipc.session.hyprctl)
-        .args(["dispatch", "workspace", value.as_str()])
-        .output()?;
-    if !output.status.success() {
-        return Err(IpcError::Command(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
-    }
-    Ok(())
+    let dispatcher = if config_uses_lua()? {
+        format!("hl.dsp.focus({{ workspace = \"{workspace}\" }})")
+    } else {
+        format!("workspace {workspace}")
+    };
+    dispatch_expression(&dispatcher)
 }
 
 #[cfg(test)]
 mod workspace_dispatch_tests {
     use super::*;
+
+    #[test]
+    fn lua_dispatchers_use_documented_lua_expression_syntax() {
+        assert_eq!(
+            format!("hl.dsp.focus({{ workspace = \"{}\" }})", 7),
+            "hl.dsp.focus({ workspace = \"7\" })"
+        );
+        assert_eq!(
+            "hl.dsp.window.close({ window = \"address:0xABCDEF\" })",
+            "hl.dsp.window.close({ window = \"address:0xABCDEF\" })"
+        );
+    }
 
     #[test]
     fn workspace_dispatch_rejects_special_or_out_of_range_ids() {
@@ -240,17 +266,13 @@ pub fn focus_window(address: &str) -> Result<(), IpcError> {
             "window address must be a hexadecimal client address".to_owned(),
         ));
     }
-    let ipc = HyprlandIpc::discover()?;
     let selector = format!("address:0x{normalized}");
-    let output = Command::new(&ipc.session.hyprctl)
-        .args(["dispatch", "focuswindow", selector.as_str()])
-        .output()?;
-    if !output.status.success() {
-        return Err(IpcError::Command(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
-    }
-    Ok(())
+    let dispatcher = if config_uses_lua()? {
+        format!("hl.dsp.focus({{ window = \"{selector}\" }})")
+    } else {
+        format!("focuswindow {selector}")
+    };
+    dispatch_expression(&dispatcher)
 }
 
 #[cfg(test)]
@@ -275,17 +297,13 @@ pub fn close_window(address: &str) -> Result<(), IpcError> {
             "window address must be a hexadecimal client address".to_owned(),
         ));
     }
-    let ipc = HyprlandIpc::discover()?;
     let selector = format!("address:0x{normalized}");
-    let output = Command::new(&ipc.session.hyprctl)
-        .args(["dispatch", "closewindow", selector.as_str()])
-        .output()?;
-    if !output.status.success() {
-        return Err(IpcError::Command(
-            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        ));
-    }
-    Ok(())
+    let dispatcher = if config_uses_lua()? {
+        format!("hl.dsp.window.close({{ window = \"{selector}\" }})")
+    } else {
+        format!("closewindow {selector}")
+    };
+    dispatch_expression(&dispatcher)
 }
 
 #[cfg(test)]

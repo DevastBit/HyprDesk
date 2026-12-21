@@ -932,7 +932,9 @@ impl HyprDesk {
                 let mut local_clock = read_local_clock();
                 let mut local_clock_updated = Instant::now();
                 let mut attention_status = read_attention_status();
-                let mut attention_updated = Instant::now();\n                let mut disk_status = read_disk_snapshot();\n                let mut disk_updated = Instant::now();
+                let mut attention_updated = Instant::now();
+                let mut disk_status = read_disk_snapshot();
+                let mut disk_updated = Instant::now();
                 let mut process_summary = "Sampling processes…".to_owned();
                 let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;
@@ -1450,7 +1452,8 @@ impl HyprDesk {
         let cpu = self.system_snapshot.cpu_percent.clone();
         let memory = self.system_snapshot.memory_percent.clone();
         let memory_detail = format!("{} / {}", self.system_snapshot.memory_used, self.system_snapshot.memory_total);
-        let gpu_busy = self.system_snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|value| value.parse::<u8>().ok()).map(|value| format!("{value}%"))).unwrap_or_else(|| "Unavailable".to_owned());
+        let disk = self.system_snapshot.disk_percent.clone();
+        let disk_detail = format!("{} used of {}", self.system_snapshot.disk_used, self.system_snapshot.disk_total);
         let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let network_peak = self.network_history.iter().copied().max().unwrap_or(1).max(1);

@@ -601,7 +601,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-013b Hide the brightness slider row entirely when no supported backlight provider is detected.
 - [ ] HOME-014 Implement MPRIS Now Playing artwork/title/artist and capability-gated play/pause/next/previous actions.
 - [x] HOME-014a Show provider-sourced media metadata/status and expose previous/play-pause/next/refresh actions through the existing MPRIS provider.
-- [ ] HOME-014b Fetch and render actual player artwork, parse title/artist fields separately, and disable unsupported transport actions.
+- [x] HOME-014b Query separate MPRIS title/artist/album/artwork URI fields and render title, artist and album as distinct text lines.\n- [ ] HOME-014c Render artwork safely from supported URI types and disable transport actions when the player lacks that capability.
 - [ ] HOME-015 Render real workspace mini-layout previews from compositor client geometry and focus workspace on click.
 - [x] HOME-015a Show live workspace/window counts, switch actions and compact app-class preview blocks sourced from actual Hyprland clients.
 - [ ] HOME-015b Render client geometry as proportional window miniatures and highlight the active workspace/client.

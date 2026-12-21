@@ -1152,7 +1152,10 @@ impl HyprDesk {
                                 if view.snapshot.status != snapshot.status && snapshot.connected {
                                     view.activity_log.push(format!("Hyprland update · {}", snapshot.status));
                                 }
-                                let excess = view.activity_log.len().saturating_sub(8); if excess > 0 { view.activity_log.drain(..excess); }
+                                let excess = view.activity_log.len().saturating_sub(8);
+                                if excess > 0 {
+                                    view.activity_log.drain(..excess);
+                                }
                                 view.snapshot = snapshot;
                                     cx.notify();
                                 })
@@ -1487,8 +1490,14 @@ impl HyprDesk {
 
     fn set_theme(&mut self, light: bool, cx: &mut Context<Self>) {
         self.light_theme = light;
-        self.activity_log.push(format!("Appearance changed · {}", if light { "Light" } else { "Dark" }));
-        let excess = self.activity_log.len().saturating_sub(8); if excess > 0 { self.activity_log.drain(..excess); }
+        self.activity_log.push(format!(
+            "Appearance changed · {}",
+            if light { "Light" } else { "Dark" }
+        ));
+        let excess = self.activity_log.len().saturating_sub(8);
+        if excess > 0 {
+            self.activity_log.drain(..excess);
+        }
         Theme::change(
             if light {
                 ThemeMode::Light
@@ -3310,15 +3319,59 @@ impl HyprDesk {
                                     .text_color(cx.theme().foreground)
                                     .child(self.wifi_networks.clone()),
                             )
-                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("Nearby scanned networks"))
-                            .child(v_flex().gap_1().children(self.wifi_scan.iter().enumerate().map(|(index, network)| {
-                                let profile = self.wifi_profiles.iter().find(|profile| profile.name == network.ssid).map(|profile| profile.name.clone());
-                                let target = profile.clone().unwrap_or_default();
-                                let label = format!("{}{} · {}% · {}", if network.in_use { "● " } else { "" }, network.ssid, network.signal_percent.unwrap_or(0), if profile.is_some() { "Saved · Connect" } else { "Not saved · connect unavailable" });
-                                h_flex().items_center().justify_between().gap_2()
-                                    .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(label))
-                                    .child(Button::new(format!("cc-wifi-scan-connect-{index}")).ghost().label("Connect").disabled(target.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.activate_saved_network_profile(target.clone(), cx))))
-                            }))
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("Nearby scanned networks"),
+                            )
+                            .child(
+                                v_flex().gap_1().children(
+                                    self.wifi_scan.iter().enumerate().map(|(index, network)| {
+                                        let profile = self
+                                            .wifi_profiles
+                                            .iter()
+                                            .find(|profile| profile.name == network.ssid)
+                                            .map(|profile| profile.name.clone());
+                                        let target = profile.clone().unwrap_or_default();
+                                        let label = format!(
+                                            "{}{} · {}% · {}",
+                                            if network.in_use { "● " } else { "" },
+                                            network.ssid,
+                                            network.signal_percent.unwrap_or(0),
+                                            if profile.is_some() {
+                                                "Saved · Connect"
+                                            } else {
+                                                "Not saved · connect unavailable"
+                                            }
+                                        );
+                                        h_flex()
+                                            .items_center()
+                                            .justify_between()
+                                            .gap_2()
+                                            .child(
+                                                div()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .text_xs()
+                                                    .text_color(cx.theme().foreground)
+                                                    .child(label),
+                                            )
+                                            .child(
+                                                Button::new(format!("cc-wifi-scan-connect-{index}"))
+                                                    .ghost()
+                                                    .label("Connect")
+                                                    .disabled(target.is_empty())
+                                                    .on_click(cx.listener(move |view, _, _, cx| {
+                                                        view.activate_saved_network_profile(
+                                                            target.clone(),
+                                                            cx,
+                                                        )
+                                                    })),
+                                            )
+                                    }),
+                            )
                             .child(
                                 v_flex().gap_1().children(self.wifi_profiles.iter().enumerate().map(|(index, profile)| {
                                     let activate_name = profile.name.clone();

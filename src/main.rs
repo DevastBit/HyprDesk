@@ -1975,9 +1975,28 @@ impl HyprDesk {
 
     fn render_launcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let query = self.launcher_search.read(cx).value().to_lowercase();
+        let selected_category = self.launcher_category.clone();
+        let category_key = match selected_category.as_str() {
+            "Internet" => "Network",
+            "Multimedia" => "AudioVideo",
+            "Development" => "Development",
+            "Office" => "Office",
+            "Graphics" => "Graphics",
+            "Utilities" => "Utility",
+            _ => "",
+        };
+        let known_categories = ["Network", "AudioVideo", "Development", "Office", "Graphics", "Utility"];
         let entries = read_desktop_entries()
             .into_iter()
-            .filter(|(name, _)| name.to_lowercase().contains(&query))
+            .filter(|(name, _, categories)| {
+                let matches_query = name.to_lowercase().contains(&query);
+                let matches_category = match selected_category.as_str() {
+                    "All Apps" => true,
+                    "Others" => !categories.iter().any(|category| known_categories.contains(&category.as_str())),
+                    _ => categories.iter().any(|category| category == category_key),
+                };
+                matches_query && matches_category
+            })
             .collect::<Vec<_>>();
         v_flex()
             .size_full()
@@ -2021,7 +2040,38 @@ impl HyprDesk {
                     .child(Input::new(&self.launcher_search)),
             )
             .child(
-                v_flex().gap_2().overflow_y_scrollbar().children(entries.into_iter().map(|(name, path)| {
+                h_flex()
+                    .gap_4()
+                    .child(
+                        v_flex()
+                            .w(px(170.))
+                            .gap_1()
+                            .children([
+                                "All Apps",
+                                "Internet",
+                                "Multimedia",
+                                "Development",
+                                "Office",
+                                "Graphics",
+                                "Utilities",
+                                "Others",
+                            ]
+                            .into_iter()
+                            .map(|category| {
+                                let category = category.to_owned();
+                                let button = if self.launcher_category == category {
+                                    Button::new(format!("launcher-category-{category}")).primary()
+                                } else {
+                                    Button::new(format!("launcher-category-{category}")).ghost()
+                                };
+                                button.label(category.clone()).on_click(cx.listener(move |view, _, _, cx| {
+                                    view.launcher_category = category.clone();
+                                    cx.notify();
+                                }))
+                            }),
+                    )
+                    .child(
+                        v_flex().flex_1().gap_2().overflow_y_scrollbar().children(entries.into_iter().map(|(name, path, _categories)| {
                     let launch_path = path.clone();
                     h_flex()
                         .items_center()
@@ -2053,6 +2103,7 @@ impl HyprDesk {
                             })),
                         )
                 }))
+                    ),
             )
             .into_any_element()
     }

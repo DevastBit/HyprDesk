@@ -5,7 +5,7 @@ use std::{
     path::PathBuf,
     sync::mpsc::{self, Sender, TryRecvError},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use gpui_kit::component::{
@@ -25,7 +25,7 @@ use gpui_kit::*;
 use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
     AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
-    NetworkSnapshot, WifiNetwork,
+    NetworkSnapshot, WifiNetwork, apply_config,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
     read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
@@ -58,6 +58,7 @@ enum Page {
     Keybinds,
     Workspaces,
     Settings,
+    BackupRestore,
     Activity,
 }
 
@@ -76,6 +77,7 @@ impl Page {
             Self::Keybinds => "Keybinds",
             Self::Workspaces => "Workspaces",
             Self::Settings => "Settings",
+            Self::BackupRestore => "Backup & Restore",
             Self::Activity => "Activity Center",
         }
     }
@@ -907,6 +909,7 @@ struct HyprDesk {
     launcher_search: Entity<InputState>,
     launcher_category: String,
     launcher_favorites: Vec<String>,
+    backup_status: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -1251,6 +1254,7 @@ impl HyprDesk {
             launcher_search,
             launcher_category: "All Apps".to_owned(),
             launcher_favorites: read_launcher_favorites(),
+            backup_status: "Hyprland config backups are available here".to_owned(),
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1479,7 +1483,7 @@ impl HyprDesk {
                 SidebarGroup::new("CONFIGURATION").child(SidebarMenu::new().children([
                     self.nav_item(Page::Keybinds, "Config Editor", IconName::Inbox, cx),
                     self.nav_item(Page::Settings, "Profiles", IconName::Folder, cx),
-                    self.nav_item(Page::Settings, "Backup & Restore", IconName::Folder, cx),
+                    self.nav_item(Page::BackupRestore, "Backup & Restore", IconName::Folder, cx),
                     self.nav_item(Page::Settings, "Diagnostics", IconName::Settings, cx),
                     self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
                     self.nav_item(Page::Settings, "About", IconName::Settings, cx),
@@ -1987,6 +1991,165 @@ impl HyprDesk {
                     .child(session_activity),
             )
             .child(theme_preview)
+    }
+
+    fn render_backup_restore(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let config_path = ConfigFile::discover()
+            .map(|config| config.path.display().to_string())
+            .unwrap_or_else(|error| format!("Unavailable · {error}"));
+        let backups = list_config_backups();
+        v_flex()
+            .size_full()
+            .gap_4()
+            .p_6()
+            .child(
+                v_flex()
+                    .gap_1()
+                    .child(
+                        div()
+                            .text_2xl()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(cx.theme().foreground)
+                            .child("Backup & Restore"),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Create a recoverable copy of your Hyprland config or restore a verified backup."),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(format!("Current config · {config_path}")),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_3()
+                    .p_4()
+                    .rounded(px(16.))
+                    .bg(cx.theme().popover)
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_sm()
+                            .text_color(cx.theme().foreground)
+                            .child(self.backup_status.clone()),
+                    )
+                    .child(
+                        Button::new("config-create-backup")
+                            .primary()
+                            .label("Create Backup")
+                            .on_click(cx.listener(|view, _, _, cx| view.create_config_backup(cx))),
+                    ),
+            )
+            .child(
+                v_flex()
+                    .gap_2()
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(cx.theme().foreground)
+                            .child(format!("Available Backups · {}", backups.len())),
+                    )
+                    .children(backups.into_iter().map(|(name, path)| {
+                        let restore_path = path.clone();
+                        h_flex()
+                            .items_center()
+                            .justify_between()
+                            .gap_3()
+                            .p_3()
+                            .rounded(px(12.))
+                            .bg(cx.theme().popover)
+                            .border_1()
+                            .border_color(cx.theme().border)
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_sm()
+                                    .text_color(cx.theme().foreground)
+                                    .child(name),
+                            )
+                            .child(
+                                Button::new(format!(
+                                    "config-restore-{}",
+                                    path.file_name()
+                                        .and_then(|value| value.to_str())
+                                        .unwrap_or("backup")
+                                ))
+                                .ghost()
+                                .label("Restore")
+                                .on_click(cx.listener(move |view, _, _, cx| {
+                                    view.restore_config_backup(restore_path.clone(), cx)
+                                })),
+                            )
+                    })),
+            )
+            .into_any_element()
+    }
+
+    fn create_config_backup(&mut self, cx: &mut Context<Self>) {
+        let result = ConfigFile::discover()
+            .map_err(|error| error.to_string())
+            .and_then(|config| {
+                let directory = std::env::var_os("HOME")
+                    .map(PathBuf::from)
+                    .ok_or_else(|| "HOME is unavailable".to_owned())?
+                    .join(".config/hyprdesk/backups");
+                fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+                let stamp = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs();
+                let target = directory.join(format!("hyprdesk-config-{stamp}.backup"));
+                fs::copy(&config.path, &target).map_err(|error| error.to_string())?;
+                Ok(target)
+            });
+        self.backup_status = match result {
+            Ok(path) => format!("Backup created · {}", path.display()),
+            Err(error) => format!("Backup failed · {error}"),
+        };
+        cx.notify();
+    }
+
+    fn restore_config_backup(&mut self, backup: PathBuf, cx: &mut Context<Self>) {
+        if !list_config_backups().iter().any(|(_, path)| path == &backup) {
+            self.backup_status = "Restore refused · file is not in the discovered backup list".to_owned();
+            cx.notify();
+            return;
+        }
+        self.backup_status = format!("Validating and restoring {}…", backup.display());
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move {
+                    let config = ConfigFile::discover().map_err(|error| error.to_string())?;
+                    let content = fs::read_to_string(&backup).map_err(|error| error.to_string())?;
+                    let path = config.path.to_string_lossy().into_owned();
+                    apply_config(&path, &content).map_err(|error| error.to_string())
+                })
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                view.backup_status = match result {
+                    Ok(report) if report.verified => format!(
+                        "Restored and verified · automatic rollback backup {}",
+                        report.backup_path.display()
+                    ),
+                    Ok(_) => "Restore returned without post-reload verification".to_owned(),
+                    Err(error) => format!("Restore failed · {error}"),
+                };
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn render_launcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -4108,6 +4271,7 @@ impl HyprDesk {
             Page::Home => self.render_home(cx).into_any_element(),
             Page::Launcher => self.render_launcher(cx).into_any_element(),
             Page::ControlCenter => self.render_control_center(cx).into_any_element(),
+            Page::BackupRestore => self.render_backup_restore(cx).into_any_element(),
             Page::Activity => self.render_activity(cx).into_any_element(),
 
             Page::Network => v_flex().size_full().gap_5().p_6()
@@ -4322,6 +4486,36 @@ impl Render for HyprDesk {
                 ),
             )
     }
+}
+
+fn list_config_backups() -> Vec<(String, PathBuf)> {
+    let mut backups = Vec::new();
+    if let Ok(config) = ConfigFile::discover() {
+        if let (Some(parent), Some(stem)) = (config.path.parent(), config.path.file_stem()) {
+            let prefix = format!("{}.", stem.to_string_lossy());
+            if let Ok(files) = fs::read_dir(parent) {
+                backups.extend(files.flatten().filter_map(|file| {
+                    let path = file.path();
+                    let name = path.file_name()?.to_str()?.to_owned();
+                    (name.starts_with(&prefix) && name.contains(".backup-"))
+                        .then_some((name, path))
+                }));
+            }
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        let directory = PathBuf::from(home).join(".config/hyprdesk/backups");
+        if let Ok(files) = fs::read_dir(directory) {
+            backups.extend(files.flatten().filter_map(|file| {
+                let path = file.path();
+                let name = path.file_name()?.to_str()?.to_owned();
+                name.starts_with("hyprdesk-config-")
+                    .then_some((name, path))
+            }));
+        }
+    }
+    backups.sort_by(|left, right| right.0.cmp(&left.0));
+    backups
 }
 
 fn launcher_favorites_path() -> Option<PathBuf> {

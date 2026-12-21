@@ -1152,7 +1152,7 @@ impl HyprDesk {
                                 if view.snapshot.status != snapshot.status && snapshot.connected {
                                     view.activity_log.push(format!("Hyprland update · {}", snapshot.status));
                                 }
-                                if view.activity_log.len() > 8 { view.activity_log.drain(0..view.activity_log.len() - 8); }
+                                let excess = view.activity_log.len().saturating_sub(8); if excess > 0 { view.activity_log.drain(..excess); }
                                 view.snapshot = snapshot;
                                     cx.notify();
                                 })
@@ -1471,7 +1471,7 @@ impl HyprDesk {
     fn set_theme(&mut self, light: bool, cx: &mut Context<Self>) {
         self.light_theme = light;
         self.activity_log.push(format!("Appearance changed · {}", if light { "Light" } else { "Dark" }));
-        if self.activity_log.len() > 8 { self.activity_log.drain(0..self.activity_log.len() - 8); }
+        let excess = self.activity_log.len().saturating_sub(8); if excess > 0 { self.activity_log.drain(..excess); }
         Theme::change(
             if light {
                 ThemeMode::Light

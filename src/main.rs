@@ -1228,7 +1228,8 @@ impl HyprDesk {
     fn render_home(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let cpu = self.system_snapshot.cpu_percent.clone();
         let memory = self.system_snapshot.memory_percent.clone();
-        let memory_detail = format!("{} / {}", self.system_snapshot.memory_used, self.system_snapshot.memory_total);\n        let gpu_busy = self.system_snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|value| value.parse::<u8>().ok()).map(|value| format!("{value}%"))).unwrap_or_else(|| "Unavailable".to_owned());
+        let memory_detail = format!("{} / {}", self.system_snapshot.memory_used, self.system_snapshot.memory_total);
+        let gpu_busy = self.system_snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|value| value.parse::<u8>().ok()).map(|value| format!("{value}%"))).unwrap_or_else(|| "Unavailable".to_owned());
         let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let card = |title: &'static str, subtitle: &'static str, content: gpui::AnyElement| {

@@ -1557,9 +1557,10 @@ impl HyprDesk {
                 SidebarGroup::new("CONFIGURATION").child(SidebarMenu::new().children([
                     self.nav_item(Page::ConfigEditor, "Config Studio", IconName::Inbox, cx),
                     self.nav_item(Page::Integration, "Hyprland Integration Engine", IconName::Settings, cx),
-                    self.nav_item(Page::Profiles, "Profiles", IconName::Folder, cx),
+                    self.nav_item(Page::Profiles, "Desktop Profiles", IconName::Folder, cx),
                     self.nav_item(Page::BackupRestore, "Backup & Restore", IconName::Folder, cx),
                     self.nav_item(Page::Diagnostics, "Diagnostics", IconName::Settings, cx),
+                    self.nav_item(Page::Activity, "System Activity Center", IconName::LayoutDashboard, cx),
                     self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
                     self.nav_item(Page::About, "About", IconName::Settings, cx),
                 ])),

@@ -1,5 +1,21 @@
 # Task Board
 
+## Phase 0 foundation audit — current branch
+
+- [x] Bluetooth UI extracts validated MAC addresses from rows; no display name is passed as the device selector.
+- [x] Bluetooth core exposes structured address/name/paired/connected/trusted inventory and UI actions consume typed fields.
+- [x] Bluetooth placeholder/unpaired rows do not expose enabled connect actions.
+- [x] Preserve symlinked Hyprland config targets through atomic save and backup.
+- [x] After config reload, verify Hyprland IPC and configerrors; invalid reloads trigger rollback.
+- [x] Lua config workspace/focus/close dispatch uses documented Hyprland Lua dispatcher expressions; hyprlang dispatch remains supported.
+- [x] Lua runtime layout and allowlisted bool settings use hyprctl eval + hl.config rather than deprecated keyword path.
+- [x] Bound Bluetooth scan command startup and clean up timed-out process.
+- [x] Keep Wi-Fi scan list and NetworkManager interface state in separate UI fields after profile activation/deactivation.
+- [x] Move long-running compositor/system telemetry loops off GPUI's shared background executor.
+- [ ] Add command/provider timeouts and read-back tests for every external operation.
+- [ ] Finish parser/provider regression suite, CI fmt/check/test/Clippy/release build and source-removal gate.
+- [ ] Target Arch + Hyprland runtime acceptance — pending owner verification.
+
 ## Migration gate — GPUI Kit only
 
 - [x] M001: Replace the application UI dependency with GPUI Kit 1.x.

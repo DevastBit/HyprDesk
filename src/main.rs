@@ -1376,7 +1376,7 @@ impl HyprDesk {
                 h_flex()
                     .items_center()
                     .gap_2()
-                    .child(Button::new("home-attention").ghost().label(if self.snapshot.connected { "All systems ready" } else { "Session unavailable" }).disabled(true))
+                    .child(Button::new("home-attention").ghost().label(if self.snapshot.connected { "Hyprland connected" } else { "Session unavailable" }).disabled(true))
                     .child(Button::new("home-theme").ghost().label(if self.light_theme { "Dark theme" } else { "Light theme" }).on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))))
                     .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| {
                         view.refresh_now(cx);

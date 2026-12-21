@@ -1,7 +1,7 @@
 pub mod ipc;
 pub use ipc::{
-    HyprlandIpc, IpcError, SessionInfo, close_window, focus_window, set_runtime_bool_option,
-    switch_workspace,
+    HyprlandIpc, IpcError, SessionInfo, close_window, focus_window, read_runtime_layout,
+    set_runtime_bool_option, set_runtime_layout, switch_workspace,
 };
 pub mod config;
 pub use config::{ConfigError, ConfigFile};

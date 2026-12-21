@@ -8,7 +8,22 @@ concurrency:
 
 on:
   push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/**'
+      - 'scripts/verify-no-gtk.sh'
   pull_request:
+    paths:
+      - 'src/**'
+      - 'crates/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/**'
+      - 'scripts/verify-no-gtk.sh'
   workflow_dispatch:
 
 jobs:

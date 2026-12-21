@@ -2684,7 +2684,12 @@ impl HyprDesk {
                     })),
                 )
                 .child(
-                    Button::new(format!("favorite-{}", favorite_name.replace(' ', "-")))
+                    Button::new(format!(
+                        "favorite-{}",
+                        path.file_name()
+                            .and_then(|value| value.to_str())
+                            .unwrap_or("entry")
+                    ))
                         .ghost()
                         .label(if is_favorite { "★" } else { "☆" })
                         .on_click(cx.listener(move |view, _, _, cx| {

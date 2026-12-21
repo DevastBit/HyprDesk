@@ -582,6 +582,12 @@ Implementation note: dashboard tiles currently reuse existing provider-backed ac
 
 Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×900 dark mockup. Data must be live and missing values must never be replaced by the mockup's sample values.
 
+### Supplied reference image
+
+![HyprDesk Home reference](../design/reference/home-reference.webp)
+
+
+
 - [x] HOME-001 Use live procfs CPU and memory metrics in the Home overview.
 - [x] HOME-002 Use detected GPU sysfs utilization when available; render unavailable honestly.
 - [x] HOME-003 Show actual Hyprland workspace/window inventory and focus actions, without demo windows.

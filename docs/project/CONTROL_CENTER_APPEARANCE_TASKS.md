@@ -551,3 +551,27 @@ A task is complete only when:
 - Ventura Control Center module reference: https://hcsonline.com/images/PDFs/System_Settings_Ventura.pdf#page=28
 
 Reference note: Apple's current support pages may cover newer releases; confirm taxonomy and behavior against Ventura Figure C when matching the user's original screenshot. macOS names are visual/interaction references only. Linux features must use real Linux provider names and must not imply Apple protocol compatibility. This document is a specification, not proof of implementation; unchecked tasks remain open.
+
+
+## Control Center UI redesign acceptance ledger (macOS Ventura Figure C reference)
+
+The previous full-width provider cards and developer-facing status copy are not an acceptable Control Center UI. The dashboard must lead with compact, user-facing quick controls; diagnostics belong in module detail/error disclosure.
+
+- [x] UI-CC-001 Replace provider-status-first layout with an interactive quick-control dashboard.
+- [x] UI-CC-002 Add compact Wi-Fi tile with live radio/network state and real enable/disable/refresh actions.
+- [x] UI-CC-003 Add compact Bluetooth tile with live adapter/device state and real power/discovery/refresh actions.
+- [x] UI-CC-004 Add Sound tile with provider-reported volume/mute/devices and actual volume/mute/refresh operations.
+- [x] UI-CC-005 Add Focus tile backed by Noctalia DND provider actions and refresh.
+- [x] UI-CC-006 Add Display brightness tile using detected brightness provider actions.
+- [x] UI-CC-007 Add Now Playing tile using MPRIS metadata and advertised transport actions.
+- [x] UI-CC-008 Use theme semantic colors, compact rounded tile surfaces and paired-column layout consistent with GPUI Kit theme.
+- [x] UI-CC-009 Remove duplicate saved-profile inventory and the developer-facing “provider-first behavior” explainer from dashboard.
+- [ ] UI-CC-010 Verify tile layout at narrow window sizes and supported scaling; prevent overflow and ensure accessible keyboard navigation.
+- [ ] UI-CC-011 Verify each tile action on target Arch/Hyprland host and confirm read-back state.
+- [ ] UI-CC-012 Add per-tile detail expansion/popup matching macOS Control Center interaction pattern.
+- [ ] UI-CC-013 Replace button-step volume adjustments with a real continuous slider when GPUI Kit supports a suitable control.
+- [ ] UI-CC-014 Add actual Wi-Fi scan results as selectable rows with secure connect handoff; no profile-order-based connect UX.
+- [ ] UI-CC-015 Add Bluetooth discovered-device picker and secure pairing-agent handoff; keep unsupported pairing explicit.
+- [ ] UI-CC-016 CI green and visual acceptance screenshot compared against Figure C reference.
+
+Implementation note: dashboard tiles currently reuse existing provider-backed actions and state. Marked UI items describe code presence, not runtime/visual acceptance. Runtime and visual tasks remain open until checked on the user's Arch system.

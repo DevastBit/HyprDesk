@@ -9,7 +9,7 @@ use std::{
 };
 
 use gpui_kit::component::{
-    ActiveTheme as _, Disableable, IconName, Theme, ThemeMode,
+    ActiveTheme as _, Disableable, IconName, Theme, ThemeMode, ThemeRegistry,
     button::{Button, ButtonVariants as _},
     h_flex,
     scroll::ScrollableElement as _,
@@ -2254,6 +2254,20 @@ fn main() {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            if let Err(error) = ThemeRegistry::global_mut(cx)
+                .load_themes_from_str(include_str!("../themes/hyprdesk-reference.json"))
+            {
+                eprintln!("Could not load HyprDesk reference theme: {error}");
+            } else {
+                let registry = ThemeRegistry::global(cx);
+                let light = registry.themes().get("HyprDesk Light").cloned();
+                let dark = registry.themes().get("HyprDesk Dark").cloned();
+                if let (Some(light), Some(dark)) = (light, dark) {
+                    let theme = Theme::global_mut(cx);
+                    theme.light_theme = light;
+                    theme.dark_theme = dark;
+                }
+            }
             Theme::change(
                 if light_theme {
                     ThemeMode::Light

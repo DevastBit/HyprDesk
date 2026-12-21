@@ -1479,7 +1479,8 @@ impl HyprDesk {
             let offset = circumference * (1.0 - percent.min(100) as f32 / 100.0);
             format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"{radius}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"{stroke}\" stroke-linecap=\"round\" stroke-dasharray=\"{circumference}\" stroke-dashoffset=\"{offset}\" transform=\"rotate(-90 110 110)\"/></svg>")
         };
-        let cpu_temp_display = self.system_snapshot.cpu_temperature.split_whitespace().next().unwrap_or("—").to_owned();\n        let cpu_percent = percent_value(&cpu).unwrap_or(0);
+        let cpu_temp_display = self.system_snapshot.cpu_temperature.split_whitespace().next().unwrap_or("—").to_owned();
+        let cpu_percent = percent_value(&cpu).unwrap_or(0);
         let memory_percent = percent_value(&memory).unwrap_or(0);
         let disk_percent_value = percent_value(&disk).unwrap_or(0);
         let track_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"98\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"76\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"54\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-opacity=\"0.13\"/></svg>";

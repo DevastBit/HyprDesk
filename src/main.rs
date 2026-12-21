@@ -2116,7 +2116,7 @@ impl HyprDesk {
                 match result {
                     (Ok(snapshot), devices) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
-                        view.audio_slider.update_in(cx, |state, window, cx| state.set_value((snapshot.volume * 100.0).clamp(0.0, 150.0), window, cx));
+                        
                         view.audio_muted =
                             if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_devices = devices
@@ -2400,7 +2400,7 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.brightness_percent = format!("{}%", snapshot.percent);
-                        view.brightness_slider.update_in(cx, |state, window, cx| state.set_value(snapshot.percent as f32, window, cx));
+                        
                     },
                     Err(error) => view.brightness_status = error.to_string(),
                 }
@@ -3457,7 +3457,7 @@ impl Render for HyprDesk {
                                 .child(
                                     v_flex()
                                         .gap_0()
-                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(if self.page == Page::Home { String::new() } else { self.page.title() }))
+                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(if self.page == Page::Home { String::new() } else { self.page.title().to_owned() }))
                                         .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if self.page == Page::Home { String::new() } else { "Manage and inspect your desktop session".to_owned() })),
                                 )
                                 .child(Button::new("header-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx)))),

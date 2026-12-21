@@ -2018,7 +2018,6 @@ impl HyprDesk {
                     .border_color(cx.theme().border)
                     .child(Input::new(&self.launcher_search)),
             )
-            )
             .child(
                 v_flex().gap_2().children(entries.into_iter().map(|(name, path)| {
                     let launch_path = path.clone();

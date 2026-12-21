@@ -3428,7 +3428,7 @@ impl HyprDesk {
                         view.bluetooth_known_devices = if snapshot.known_devices.is_empty() {
                             "No known/discovered devices".to_owned()
                         } else {
-                            snapshot.known_devices.join("\n")
+                            format_inventory_lines(&snapshot.known_devices)
                         };
                         view.bluetooth_first_address = snapshot
                             .paired_devices
@@ -3439,7 +3439,7 @@ impl HyprDesk {
                         view.bluetooth_devices = if snapshot.paired_devices.is_empty() {
                             "No paired devices".to_owned()
                         } else {
-                            snapshot.paired_devices.join("\n")
+                            format_inventory_lines(&snapshot.paired_devices)
                         };
                         view.bluetooth_status = format!(
                             "BlueZ · adapter: {}",
@@ -5494,6 +5494,10 @@ fn desktop_entry_info(content: &str) -> Option<(String, Vec<String>)> {
         .map(|name| (name, categories))
 }
 
+fn format_inventory_lines(entries: &[String]) -> String {
+    entries.join("\n")
+}
+
 fn window_rule_inventory(content: &str) -> String {
     let rules = content.lines().enumerate().filter(|(_, line)| {
         let trimmed = line.trim();
@@ -5543,7 +5547,14 @@ fn read_desktop_entries() -> Vec<(String, PathBuf, Vec<String>)> {
 
 #[cfg(test)]
 mod desktop_entry_tests {
-    use super::window_rule_inventory;
+    use super::{format_inventory_lines, window_rule_inventory};
+
+    #[test]
+    fn inventory_rows_render_as_actual_separate_lines() {
+        let rendered = format_inventory_lines(&["Headphones".to_owned(), "Keyboard".to_owned()]);
+        assert_eq!(rendered.lines().count(), 2);
+        assert_eq!(rendered, "Headphones\nKeyboard");
+    }
 
     #[test]
     fn window_rule_inventory_reports_source_lines_and_ignores_comments() {

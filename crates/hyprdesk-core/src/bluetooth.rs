@@ -254,6 +254,17 @@ pub fn forget_bluetooth_device(address: &str) -> Result<BluetoothSnapshot, Bluet
 }
 
 #[cfg(test)]
+mod pair_validation_tests {
+    use super::*;
+
+    #[test]
+    fn pairing_rejects_invalid_address_before_provider_call() {
+        assert!(pair_bluetooth_device("not-an-address").is_err());
+        assert!(pair_bluetooth_device("AA:BB:CC:DD:EE:FF; pair *").is_err());
+    }
+}
+
+#[cfg(test)]
 mod forget_validation_tests {
     use super::*;
 

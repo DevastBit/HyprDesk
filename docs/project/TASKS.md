@@ -36,6 +36,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Home follows the reference card structure: welcome/quick-action hero, live System Status, real Hyprland activity history, quick controls, Noctalia palette status and semantic-theme preview; detailed telemetry remains in Activity Center.
 - [x] Native App Launcher discovers visible user/system `.desktop` entries, supports live text search/category filters and a persistent favorites panel, and launches through GIO argv-safe execution with explicit errors.
 - [x] Backup & Restore page creates timestamped user backups, discovers automatic/manual copies, and restores through the existing backup-before-write + Hyprland reload/IPC verification/rollback pipeline.
+- [x] Diagnostics page shows live compositor/system provider state, CLI availability, Noctalia/NetworkManager/BlueZ/PipeWire status and read-only config preflight.
 - [x] Control Center has continuous PipeWire volume and backlight sliders plus selectable scan results when a matching saved NetworkManager profile is available; no credential bypass or fake connect action.
 - [x] AMD DRM GPU busy/VRAM and hwmon temperature snapshots; unsupported metrics remain explicitly unavailable.
 - [ ] Full configurable module catalog, safe keybind/window-rule editor, Lua-aware conflict detection and target Arch/Hyprland runtime acceptance.

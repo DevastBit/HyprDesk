@@ -122,6 +122,50 @@ mod tests {
 
 /// Apply a narrowly allowlisted runtime boolean setting and query it back.
 /// These changes affect the running Hyprland session only, not config files.
+/// Read the current runtime Hyprland layout from the allowlisted general:layout option.
+pub fn read_runtime_layout() -> Result<String, IpcError> {
+    let ipc = HyprlandIpc::discover()?;
+    let output = Command::new(&ipc.session.hyprctl)
+        .args(["getoption", "general:layout"])
+        .output()?;
+    if !output.status.success() {
+        return Err(IpcError::Command(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let layout = text
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("str:"))
+        .map(str::trim)
+        .filter(|value| matches!(*value, "dwindle" | "master"))
+        .ok_or_else(|| IpcError::Command(format!("unrecognized general:layout output: {}", text.trim())))?;
+    Ok(layout.to_owned())
+}
+
+/// Switch between Hyprland's supported built-in tiling layouts and verify read-back.
+pub fn set_runtime_layout(layout: &str) -> Result<String, IpcError> {
+    if !matches!(layout, "dwindle" | "master") {
+        return Err(IpcError::Command(format!("unsupported layout: {layout}")));
+    }
+    let ipc = HyprlandIpc::discover()?;
+    let output = Command::new(&ipc.session.hyprctl)
+        .args(["keyword", "general:layout", layout])
+        .output()?;
+    if !output.status.success() {
+        return Err(IpcError::Command(
+            String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+        ));
+    }
+    let current = read_runtime_layout()?;
+    if current != layout {
+        return Err(IpcError::Command(format!(
+            "layout read-back returned {current}, expected {layout}"
+        )));
+    }
+    Ok(current)
+}
+
 pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json::Value, IpcError> {
     const ALLOWED: &[&str] = &[
         "animations:enabled",

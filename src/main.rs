@@ -3180,6 +3180,7 @@ impl HyprDesk {
                                             .on_click(cx.listener(|view, _, _, cx| view.refresh_audio(cx))),
                                     ),
                             )
+                            .child(Slider::new(&self.audio_slider).flex_1().text_color(cx.theme().primary))
                             .child(
                                 div()
                                     .text_xs()
@@ -3230,7 +3231,10 @@ impl HyprDesk {
                     .child(quick_tile(
                         "Display",
                         format!("Brightness · {}", self.brightness_percent),
-                        h_flex()
+                        v_flex()
+                            .gap_2()
+                            .child(Slider::new(&self.brightness_slider).flex_1().text_color(cx.theme().primary))
+                            .child(h_flex()
                             .gap_2()
                             .child(
                                 Button::new("cc-brightness-50")

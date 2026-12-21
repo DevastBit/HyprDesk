@@ -2187,7 +2187,7 @@ impl Render for HyprDesk {
                         .size_full()
                         .flex_1()
                         .min_w_0()
-                        .child(if self.page == Page::Home { div().h(px(0.)).into_any_element() } else { 
+                        .child(
                             h_flex()
                                 .h(px(64.))
                                 .px_6()
@@ -2198,30 +2198,11 @@ impl Render for HyprDesk {
                                 .child(
                                     v_flex()
                                         .gap_0()
-                                        .child(
-                                            div()
-                                                .text_sm()
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .text_color(cx.theme().foreground)
-                                                .child(self.page.title()),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_xs()
-                                                .text_color(cx.theme().muted_foreground)
-                                                .child("Manage and inspect your desktop session"),
-                                        ),
+                                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(self.page.title()))
+                                        .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Manage and inspect your desktop session")),
                                 )
-                                .child(
-                                    Button::new("header-refresh")
-                                        .ghost()
-                                        .label("Refresh")
-                                        .on_click(cx.listener(|view, _, _, cx| {
-                                            view.refresh_now(cx);
-                                        })),
-                                ),
+                                .child(Button::new("header-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_now(cx)))),
                         )
-                        .into_any_element() })
 .child(
                             div()
                                 .flex_1()

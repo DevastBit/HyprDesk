@@ -650,6 +650,27 @@ fn percent_value(value: &str) -> Option<u8> {
         .map(|number| number.round() as u8)
 }
 
+#[cfg(test)]
+mod home_telemetry_tests {
+    use super::percent_value;
+
+    #[test]
+    fn percent_value_accepts_finite_values_in_range() {
+        assert_eq!(percent_value("0.0%"), Some(0));
+        assert_eq!(percent_value("42.6%"), Some(43));
+        assert_eq!(percent_value("100.0%"), Some(100));
+    }
+
+    #[test]
+    fn percent_value_rejects_unavailable_malformed_and_out_of_range_values() {
+        assert_eq!(percent_value("Sampling…"), None);
+        assert_eq!(percent_value("—"), None);
+        assert_eq!(percent_value("NaN%"), None);
+        assert_eq!(percent_value("101.0%"), None);
+        assert_eq!(percent_value("-1.0%"), None);
+    }
+}
+
 fn format_kib(kib: u64) -> String {
     format!("{:.1} GiB", kib as f64 / 1024.0 / 1024.0)
 }

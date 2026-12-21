@@ -1768,6 +1768,7 @@ impl HyprDesk {
                                 .rounded(px(12.))
                                 .bg(color)
                         }),
+            ),
             )
             .child(
                 div()

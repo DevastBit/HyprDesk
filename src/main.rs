@@ -23,13 +23,13 @@ use gpui_kit::component::{
 use gpui_kit::*;
 use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
-    AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, NetworkSnapshot,
+    AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, NetworkSnapshot,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
     read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
     read_gpu_snapshots, read_host_snapshot, read_media_snapshot, read_noctalia_dnd,
     read_noctalia_theme, read_processes, read_saved_connections, read_time_snapshot,
-    read_wifi_snapshot, read_network_snapshot, read_cpu_temperature_celsius, requires_state_refresh, set_backlight_brightness,
+    read_wifi_snapshot, read_network_snapshot, read_disk_snapshot, read_cpu_temperature_celsius, requires_state_refresh, set_backlight_brightness,
     set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
     set_default_audio_device, set_default_audio_mute, set_default_audio_source,
     set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
@@ -628,6 +628,9 @@ struct SystemSnapshot {
     network_tx_rate: String,
     network_total_bytes_per_sec: Option<u64>,
     cpu_temperature: String,
+    disk_percent: String,
+    disk_used: String,
+    disk_total: String,
     greeting: String,
     local_date: String,
     updates_status: String,
@@ -653,6 +656,9 @@ impl Default for SystemSnapshot {
             network_tx_rate: "Unavailable".to_owned(),
             network_total_bytes_per_sec: None,
             cpu_temperature: "Unavailable".to_owned(),
+            disk_percent: "Unavailable".to_owned(),
+            disk_used: "Unavailable".to_owned(),
+            disk_total: "Unavailable".to_owned(),
             greeting: "Welcome back".to_owned(),
             local_date: "Date unavailable".to_owned(),
             updates_status: "Not queried".to_owned(),
@@ -709,6 +715,17 @@ fn read_local_clock() -> (String, String) {
         None => "Welcome back",
     };
     (greeting.to_owned(), date.to_owned())
+}
+
+fn format_bytes(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KiB", "MiB", "GiB"];
+    let mut value = bytes as f64;
+    let mut unit = 0;
+    while value >= 1024.0 && unit < UNITS.len() - 1 {
+        value /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 { format!("{bytes} B") } else { format!("{value:.1} {}", UNITS[unit]) }
 }
 
 fn format_bytes_per_second(bytes: u64) -> String {
@@ -817,6 +834,9 @@ fn system_snapshot_from_host(
         network_tx_rate: "Sampling network…".to_owned(),
         network_total_bytes_per_sec: None,
         cpu_temperature: "Sampling CPU thermal sensor…".to_owned(),
+        disk_percent: "Sampling disk usage…".to_owned(),
+        disk_used: "Unavailable".to_owned(),
+        disk_total: "Unavailable".to_owned(),
         greeting: "Welcome back".to_owned(),
         local_date: "Date unavailable".to_owned(),
         updates_status: "Checking package database…".to_owned(),
@@ -912,7 +932,7 @@ impl HyprDesk {
                 let mut local_clock = read_local_clock();
                 let mut local_clock_updated = Instant::now();
                 let mut attention_status = read_attention_status();
-                let mut attention_updated = Instant::now();
+                let mut attention_updated = Instant::now();\n                let mut disk_status = read_disk_snapshot();\n                let mut disk_updated = Instant::now();
                 let mut process_summary = "Sampling processes…".to_owned();
                 let mut process_inventory = Vec::new();
                 let mut process_sample_counter = 0_u8;
@@ -970,6 +990,22 @@ impl HyprDesk {
                             }
                             snapshot.updates_status = attention_status.0.clone();
                             snapshot.firewall_status = attention_status.1.clone();
+                            if disk_updated.elapsed() >= Duration::from_secs(60) {
+                                disk_status = read_disk_snapshot();
+                                disk_updated = Instant::now();
+                            }
+                            match &disk_status {
+                                Ok(disk) => {
+                                    snapshot.disk_percent = format!("{}%", disk.used_percent);
+                                    snapshot.disk_used = format_bytes(disk.used_bytes);
+                                    snapshot.disk_total = format_bytes(disk.total_bytes);
+                                }
+                                Err(error) => {
+                                    snapshot.disk_percent = format!("Unavailable · {error}");
+                                    snapshot.disk_used = "Unavailable".to_owned();
+                                    snapshot.disk_total = "Unavailable".to_owned();
+                                }
+                            }
                             snapshot.cpu_temperature = read_cpu_temperature_celsius().map(|value| format!("{value:.0}°C")).unwrap_or_else(|| "Unavailable · no recognized CPU thermal sensor".to_owned());
                             match read_network_snapshot() {
                                 Ok(network) => {
@@ -1505,7 +1541,7 @@ impl HyprDesk {
                         .gap_3()
                         .child(metric("CPU", cpu.clone(), "procfs utilization".to_owned(), cx.theme().primary))
                         .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
-                        .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs".to_owned(), cx.theme().warning))
+                        .child(metric("STORAGE", disk, disk_detail, cx.theme().warning))
                         .into_any_element(),
                 )
                 .child(

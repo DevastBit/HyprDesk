@@ -13,7 +13,7 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     h_flex,
     slider::{Slider, SliderEvent, SliderState},
-    input::{Input, InputEvent, InputState},
+    input::{Editor, EditorState, Input, InputEvent, InputState},
     scroll::ScrollableElement as _,
     sidebar::{
         Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
@@ -59,6 +59,7 @@ enum Page {
     AnimationStudio,
     Windows,
     Keybinds,
+    ConfigEditor,
     Workspaces,
     Settings,
     BackupRestore,
@@ -81,6 +82,7 @@ impl Page {
             Self::Appearance => "Theme Studio",
             Self::Windows => "Window Studio",
             Self::Keybinds => "Keybinds",
+            Self::ConfigEditor => "Config Editor",
             Self::Workspaces => "Workspaces",
             Self::Settings => "Settings",
             Self::BackupRestore => "Backup & Restore",
@@ -923,6 +925,8 @@ struct HyprDesk {
     runtime_option_status: String,
     layout_status: String,
     profile_name_input: Entity<InputState>,
+    config_editor: Entity<EditorState>,
+    config_editor_status: String,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -939,6 +943,23 @@ impl HyprDesk {
         let profile_name_input = cx.new(|cx| {
             InputState::new(window, cx).placeholder("New profile name")
         });
+        let (config_editor_content, config_editor_status) = match ConfigFile::discover() {
+            Ok(config) => (config.content, format!("Loaded · {}", config.path.display())),
+            Err(error) => (String::new(), format!("Config editor unavailable · {error}")),
+        };
+        let config_editor = cx.new(|cx| {
+            EditorState::new(window, cx)
+                .line_number(true)
+                .folding(true)
+                .default_value(config_editor_content)
+        });
+        cx.subscribe(&config_editor, |view, _, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                view.config_editor_status = "Unsaved edits · Apply creates a backup, reloads Hyprland and verifies IPC".to_owned();
+                cx.notify();
+            }
+        })
+        .detach();
         cx.subscribe(&profile_name_input, |view, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 cx.notify();
@@ -1281,6 +1302,8 @@ impl HyprDesk {
             runtime_option_status: "Runtime options are applied through the allowlisted Hyprland IPC keyword interface".to_owned(),
             layout_status: "Layout not queried".to_owned(),
             profile_name_input,
+            config_editor,
+            config_editor_status,
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1507,7 +1530,7 @@ impl HyprDesk {
             )
             .child(
                 SidebarGroup::new("CONFIGURATION").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Keybinds, "Config Editor", IconName::Inbox, cx),
+                    self.nav_item(Page::ConfigEditor, "Config Editor", IconName::Inbox, cx),
                     self.nav_item(Page::Profiles, "Profiles", IconName::Folder, cx),
                     self.nav_item(Page::BackupRestore, "Backup & Restore", IconName::Folder, cx),
                     self.nav_item(Page::Diagnostics, "Diagnostics", IconName::Settings, cx),
@@ -2017,6 +2040,85 @@ impl HyprDesk {
                     .child(session_activity),
             )
             .child(theme_preview)
+    }
+
+    fn render_config_editor(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        v_flex()
+            .size_full()
+            .gap_3()
+            .p_6()
+            .child(
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        v_flex()
+                            .gap_1()
+                            .child(
+                                div()
+                                    .text_2xl()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(cx.theme().foreground)
+                                    .child("Config Editor"),
+                            )
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child("Edit the active Hyprland Lua or hyprlang config. Apply is backup-first, reloads and verifies IPC, with rollback on failure."),
+                            ),
+                    )
+                    .child(
+                        Button::new("config-editor-apply")
+                            .primary()
+                            .label("Apply & Reload")
+                            .on_click(cx.listener(|view, _, _, cx| view.apply_config_editor(cx))),
+                    ),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(self.config_editor_status.clone()),
+            )
+            .child(
+                Editor::new(&self.config_editor)
+                    .h(px(580.))
+                    .bordered(true)
+                    .font_family("JetBrains Mono"),
+            )
+            .into_any_element()
+    }
+
+    fn apply_config_editor(&mut self, cx: &mut Context<Self>) {
+        let content = self.config_editor.read(cx).value().to_string();
+        let config_path = match ConfigFile::discover() {
+            Ok(config) => config.path.to_string_lossy().into_owned(),
+            Err(error) => {
+                self.config_editor_status = format!("Apply refused · {error}");
+                cx.notify();
+                return;
+            }
+        };
+        self.config_editor_status = "Validating, backing up and applying config…".to_owned();
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { apply_config(&config_path, &content) })
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                view.config_editor_status = match result {
+                    Ok(report) if report.verified => format!(
+                        "Applied and verified · automatic backup {}",
+                        report.backup_path.display()
+                    ),
+                    Ok(_) => "Apply returned without post-reload IPC verification".to_owned(),
+                    Err(error) => format!("Apply failed · {error}"),
+                };
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn render_about(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -5011,6 +5113,7 @@ impl HyprDesk {
                         .child(Button::new(format!("close-client-{index}")).ghost().label("Close").on_click(cx.listener(move |view, _, _, cx| view.close_window_address(address_close.clone(), cx))))
                 })))
                 .into_any_element(),
+            Page::ConfigEditor => self.render_config_editor(cx).into_any_element(),
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()

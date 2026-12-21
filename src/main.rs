@@ -753,6 +753,9 @@ fn system_snapshot_from_host(
         processes,
         process_inventory,
         gpu: "Sampling GPU telemetry…".to_owned(),
+        network_rx_rate: "Sampling network…".to_owned(),
+        network_tx_rate: "Sampling network…".to_owned(),
+        network_total_bytes_per_sec: None,
         status: "Live data from procfs/sysfs · sampled every second".to_owned(),
     }
 }

@@ -1611,6 +1611,27 @@ impl HyprDesk {
         .detach();
     }
 
+    fn open_page_window(&self, page: Page, title: String, cx: &mut Context<Self>) {
+        let light_theme = self.light_theme;
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::centered(None, size(px(1050.), px(760.)), cx)),
+            titlebar: None,
+            window_decorations: Some(WindowDecorations::Client),
+            window_min_size: Some(size(px(720.), px(520.))),
+            ..Default::default()
+        };
+        gpui_kit::open_window(options, cx, move |window, cx| {
+            window.activate_window();
+            window.set_window_title(&title);
+            cx.new(move |cx| {
+                let mut view = HyprDesk::new(window, cx, light_theme);
+                view.page = page;
+                view
+            })
+        })
+        .detach_and_log_err(cx);
+    }
+
     fn render_home(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
         let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
@@ -1995,8 +2016,21 @@ impl HyprDesk {
                             .ghost()
                             .label("App Launcher")
                             .on_click(cx.listener(|view, _, _, cx| {
-                                view.page = Page::Launcher;
-                                cx.notify();
+                                view.open_page_window(
+                                    Page::Launcher,
+                                    "HyprDesk App Launcher".to_owned(),
+                                    cx,
+                                );
+                            })),
+                        Button::new("home-control-center-window")
+                            .ghost()
+                            .label("Control Center")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.open_page_window(
+                                    Page::ControlCenter,
+                                    "HyprDesk Control Center".to_owned(),
+                                    cx,
+                                );
                             })),
                     )
                     .child(

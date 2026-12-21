@@ -4,7 +4,62 @@
 //! their presence guarantees hardware support or grants mutation privileges.
 
 use std::os::unix::fs::PermissionsExt;
-use std::{env, path::Path};
+use std::{
+    env,
+    io::{self, Read},
+    path::Path,
+    process::{Command, Output, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
+
+/// Run an argv-safe optional provider command with a bounded wait.
+/// Pipe readers run on dedicated threads so a full output pipe cannot block
+/// the child while the timeout supervisor is waiting.
+pub fn command_output_timeout(program: &str, args: &[&str], timeout: Duration) -> io::Result<Output> {
+    let mut child = Command::new(program)
+        .args(args)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let mut stdout = child.stdout.take().ok_or_else(|| io::Error::other("missing provider stdout pipe"))?;
+    let mut stderr = child.stderr.take().ok_or_else(|| io::Error::other("missing provider stderr pipe"))?;
+    let stdout_reader = thread::spawn(move || {
+        let mut bytes = Vec::new();
+        stdout.read_to_end(&mut bytes).map(|_| bytes)
+    });
+    let stderr_reader = thread::spawn(move || {
+        let mut bytes = Vec::new();
+        stderr.read_to_end(&mut bytes).map(|_| bytes)
+    });
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(20)),
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_reader.join();
+                let _ = stderr_reader.join();
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    format!("{program} exceeded {} ms timeout", timeout.as_millis()),
+                ));
+            }
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stdout_reader.join();
+                let _ = stderr_reader.join();
+                return Err(error);
+            }
+        }
+    };
+    let stdout = stdout_reader.join().map_err(|_| io::Error::other("provider stdout reader panicked"))??;
+    let stderr = stderr_reader.join().map_err(|_| io::Error::other("provider stderr reader panicked"))??;
+    Ok(Output { status, stdout, stderr })
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProviderCapabilities {
@@ -54,6 +109,21 @@ pub fn discover_provider_capabilities() -> ProviderCapabilities {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn command_timeout_kills_a_stuck_child() {
+        let result = command_output_timeout("sh", &["-c", "sleep 2"], Duration::from_millis(50));
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+    }
+
+    #[test]
+    fn command_output_captures_stdout_and_stderr_without_shell_in_app_api() {
+        let output = command_output_timeout("printf", &["provider-ok"], Duration::from_secs(1)).unwrap();
+        assert!(output.status.success());
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "provider-ok");
+    }
     use super::*;
 
     #[test]

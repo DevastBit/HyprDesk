@@ -697,7 +697,7 @@ impl Default for SystemSnapshot {
 }
 
 fn read_attention_status() -> (String, String) {
-    let updates = match std::process::Command::new("pacman").args(["-Qu"]).output() {
+    let updates = match std::process::hyprdesk_core::providers::command_output_timeout("pacman", &["-Qu"], Duration::from_secs(5)) {
         Ok(output) if output.status.success() => {
             let count = String::from_utf8_lossy(&output.stdout).lines().filter(|line| !line.trim().is_empty()).count();
             if count == 0 { "No updates in local sync database".to_owned() }
@@ -709,7 +709,7 @@ fn read_attention_status() -> (String, String) {
     let mut active = Vec::new();
     let mut known = 0;
     for service in ["firewalld", "ufw", "nftables"] {
-        if let Ok(output) = std::process::Command::new("systemctl").args(["is-active", service]).output() {
+        if let Ok(output) = std::process::hyprdesk_core::providers::command_output_timeout("systemctl", &["is-active", service], Duration::from_secs(3)) {
             let state = String::from_utf8_lossy(&output.stdout).trim().to_owned();
             if state == "active" {
                 active.push(service);
@@ -730,7 +730,7 @@ fn read_attention_status() -> (String, String) {
 }
 
 fn read_local_clock() -> (String, String) {
-    let output = std::process::Command::new("date").env("LC_TIME", "C").arg("+%H|%A, %d %B").output();
+    let output = std::process::hyprdesk_core::providers::command_output_timeout("date", &["+%H|%A, %d %B"], Duration::from_secs(2));
     let Ok(output) = output else { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); };
     if !output.status.success() { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); }
     let value = String::from_utf8_lossy(&output.stdout);

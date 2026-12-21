@@ -887,6 +887,7 @@ struct HyprDesk {
     wifi_status: String,
     wifi_radio: String,
     wifi_networks: String,
+    wifi_device_status: String,
     wifi_scan: Vec<WifiNetwork>,
     wifi_saved_profiles: String,
     wifi_first_profile: String,
@@ -3339,11 +3340,9 @@ impl HyprDesk {
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.wifi_networks = devices
+                        view.wifi_device_status = devices
                             .iter()
-                            .map(|device| {
-                                format!("{} · {} · {}", device.interface, device.kind, device.state)
-                            })
+                            .map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state))
                             .collect::<Vec<_>>()
                             .join("\n");
                         view.wifi_status =
@@ -3376,7 +3375,7 @@ impl HyprDesk {
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(devices) => {
-                        view.wifi_networks = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
+                        view.wifi_device_status = devices.iter().map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state)).collect::<Vec<_>>().join("\n");
                         view.wifi_status = "Profile deactivation completed · NetworkManager device state read back".to_owned();
                     }
                     Err(error) => view.wifi_status = format!("Profile deactivation failed: {error}"),
@@ -5109,6 +5108,7 @@ impl HyprDesk {
                 .child(metric_card("WI-FI RADIO", self.wifi_radio.clone(), "Actual NetworkManager radio state", cx))
                 .child(info_panel("Visible networks", &self.wifi_networks, cx))
                 .child(info_panel("Saved profiles", &self.wifi_saved_profiles, cx))
+                .child(info_panel("Network interfaces", &self.wifi_device_status, cx))
                 .child(h_flex().gap_2()
                     .child(Button::new("network-power-on").ghost().label("Enable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(true, cx))))
                     .child(Button::new("network-power-off").ghost().label("Disable Wi-Fi").on_click(cx.listener(|view, _, _, cx| view.change_wifi_radio(false, cx))))

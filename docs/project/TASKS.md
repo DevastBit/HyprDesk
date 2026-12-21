@@ -30,6 +30,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] BlueZ adapter power/discovery controls and per-device paired-device connect/disconnect actions.
 - [x] Control Center lists discovered Bluetooth devices with validated pair actions via the BlueZ system agent and verifies pairing by reading back the paired-device inventory.
 - [x] PipeWire sink/source inventory, live default volume/mute and per-output routing by validated numeric device ID.
+- [x] Default PipeWire capture-source mute state and toggle are queried and verified by read-back, exposed in Home and Control Center.
 - [x] Dedicated Network, Bluetooth, Sound and Display pages in addition to Control Center overview.
 - [x] Activity Center process table (PID/name/RSS/state) with live procfs refresh and name/RSS sorting.
 - [x] Home follows the reference card structure: welcome/quick-action hero, live System Status, real Hyprland activity history, quick controls, Noctalia palette status and semantic-theme preview; detailed telemetry remains in Activity Center.

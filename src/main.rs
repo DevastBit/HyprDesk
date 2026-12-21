@@ -21,6 +21,7 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
+use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
     AudioDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, NetworkSnapshot,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
@@ -1400,9 +1401,9 @@ impl HyprDesk {
                 .child(
                     h_flex()
                         .gap_3()
-                        .child(metric("CPU", cpu.clone(), "procfs utilization", cx.theme().primary))
+                        .child(metric("CPU", cpu.clone(), "procfs utilization".to_owned(), cx.theme().primary))
                         .child(metric("MEMORY", memory.clone(), memory_detail.clone(), cx.theme().secondary))
-                        .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs", cx.theme().warning))
+                        .child(metric("GRAPHICS", gpu_busy, "GPU utilization · sysfs".to_owned(), cx.theme().warning))
                         .into_any_element(),
                 )
                 .child(
@@ -2071,7 +2072,7 @@ impl HyprDesk {
                 match result {
                     (Ok(snapshot), devices) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
-                        view.audio_slider.update(cx, |state, _| state.set_value((snapshot.volume * 100.0).clamp(0.0, 150.0)));
+                        view.audio_slider.update(cx, |state, window, cx| state.set_value((snapshot.volume * 100.0).clamp(0.0, 150.0), window, cx));
                         view.audio_muted =
                             if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_devices = devices
@@ -2354,7 +2355,7 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.brightness_percent = format!("{}%", snapshot.percent);
-                        view.brightness_slider.update(cx, |state, _| state.set_value(snapshot.percent as f32));
+                        view.brightness_slider.update(cx, |state, window, cx| state.set_value(snapshot.percent as f32, window, cx));
                     },
                     Err(error) => view.brightness_status = error.to_string(),
                 }

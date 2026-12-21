@@ -1807,13 +1807,19 @@ impl HyprDesk {
                             .text_3xl()
                             .font_weight(FontWeight::BOLD)
                             .text_color(cx.theme().foreground)
-                            .child("Welcome to HyprDesk"),
+                            .child(self.system_snapshot.greeting.clone()),
                     )
                     .child(
                         div()
                             .text_sm()
                             .text_color(cx.theme().muted_foreground)
-                            .child("Your ultimate Hyprland control center"),
+                            .child(self.system_snapshot.local_date.clone()),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(format!("Hyprland · {} uptime · {}", self.system_snapshot.uptime, self.snapshot.status)),
                     )
                     .child(
                         Button::new("home-quick-actions")

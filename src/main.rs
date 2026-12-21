@@ -13,6 +13,7 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     h_flex,
     slider::{Slider, SliderEvent, SliderState},
+    input::{Input, InputEvent, InputState},
     scroll::ScrollableElement as _,
     sidebar::{
         Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
@@ -901,6 +902,7 @@ struct HyprDesk {
     keybind_validation: String,
     process_sort_name: bool,
     activity_log: Vec<String>,
+    launcher_search: Entity<InputState>,
     _event_worker_task: Task<()>,
     _event_ui_task: Task<()>,
     _system_worker_task: Task<()>,
@@ -908,9 +910,19 @@ struct HyprDesk {
 }
 
 impl HyprDesk {
-    fn new(cx: &mut Context<Self>, light_theme: bool) -> Self {
+    fn new(window: &mut Window, cx: &mut Context<Self>, light_theme: bool) -> Self {
         let (sender, receiver) = mpsc::channel();
         let (system_sender, system_receiver) = mpsc::channel();
+        let launcher_search = cx.new(|cx| {
+            InputState::new(window, cx).placeholder("Search applications…")
+        });
+        cx.subscribe(&launcher_search, |view, state, event: &InputEvent, cx| {
+            if matches!(event, InputEvent::Change) {
+                let _query = state.read(cx).value();
+                cx.notify();
+            }
+        })
+        .detach();
         let audio_initial = read_default_audio().ok().map(|snapshot| (snapshot.volume * 100.0).clamp(0.0, 150.0)).unwrap_or(50.0);
         let brightness_initial = read_backlight_brightness().ok().map(|snapshot| snapshot.percent as f32).unwrap_or(50.0);
         let audio_slider = cx.new(|_| SliderState::new().min(0.0).max(150.0).step(1.0).default_value(audio_initial));
@@ -1231,6 +1243,7 @@ impl HyprDesk {
             keybind_validation: "Not validated yet".to_owned(),
             process_sort_name: false,
             activity_log: vec!["HyprDesk started · waiting for live compositor events".to_owned()],
+            launcher_search,
             _event_worker_task: event_worker_task,
             _event_ui_task: event_ui_task,
             _system_worker_task: system_worker_task,
@@ -1959,7 +1972,11 @@ impl HyprDesk {
     }
 
     fn render_launcher(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let entries = read_desktop_entries();
+        let query = self.launcher_search.read(cx).value().to_lowercase();
+        let entries = read_desktop_entries()
+            .into_iter()
+            .filter(|(name, _)| name.to_lowercase().contains(&query))
+            .collect::<Vec<_>>();
         v_flex()
             .size_full()
             .gap_4()
@@ -1990,6 +2007,17 @@ impl HyprDesk {
                                 self.preference_notice
                             )),
                     ),
+            .child(
+                h_flex()
+                    .items_center()
+                    .gap_2()
+                    .p_3()
+                    .rounded(px(12.))
+                    .bg(cx.theme().popover)
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .child(Input::new(&self.launcher_search).flex_1()),
+            )
             )
             .child(
                 v_flex().gap_2().children(entries.into_iter().map(|(name, path)| {
@@ -3973,7 +4001,7 @@ impl HyprDesk {
 }
 
 impl Render for HyprDesk {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .size_full()
             .bg(cx.theme().background)
@@ -4165,7 +4193,7 @@ fn main() {
             gpui_kit::open_window(window_options, cx, move |window, cx| {
                 window.activate_window();
                 window.set_window_title("HyprDesk");
-                cx.new(move |cx| HyprDesk::new(cx, light_theme))
+                cx.new(move |cx| HyprDesk::new(window, cx, light_theme))
             })
             .detach_and_log_err(cx);
         });

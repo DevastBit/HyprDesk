@@ -118,6 +118,12 @@ mod tests {
             assert!(matches!(HyprlandIpc::discover(), Err(IpcError::NoSession)));
         }
     }
+
+    #[test]
+    fn runtime_layout_rejects_unlisted_values_before_provider_call() {
+        assert!(set_runtime_layout("monocle").is_err());
+        assert!(set_runtime_layout("shell-command").is_err());
+    }
 }
 
 /// Apply a narrowly allowlisted runtime boolean setting and query it back.

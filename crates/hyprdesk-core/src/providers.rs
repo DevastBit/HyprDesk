@@ -17,15 +17,25 @@ use std::{
 /// Run an argv-safe optional provider command with a bounded wait.
 /// Pipe readers run on dedicated threads so a full output pipe cannot block
 /// the child while the timeout supervisor is waiting.
-pub fn command_output_timeout(program: impl AsRef<OsStr>, args: &[&str], timeout: Duration) -> io::Result<Output> {
+pub fn command_output_timeout(
+    program: impl AsRef<OsStr>,
+    args: &[&str],
+    timeout: Duration,
+) -> io::Result<Output> {
     let program_name = program.as_ref().to_string_lossy().into_owned();
     let mut child = Command::new(program.as_ref())
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
-    let mut stdout = child.stdout.take().ok_or_else(|| io::Error::other("missing provider stdout pipe"))?;
-    let mut stderr = child.stderr.take().ok_or_else(|| io::Error::other("missing provider stderr pipe"))?;
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| io::Error::other("missing provider stdout pipe"))?;
+    let mut stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| io::Error::other("missing provider stderr pipe"))?;
     let stdout_reader = thread::spawn(move || {
         let mut bytes = Vec::new();
         stdout.read_to_end(&mut bytes).map(|_| bytes)
@@ -46,7 +56,11 @@ pub fn command_output_timeout(program: impl AsRef<OsStr>, args: &[&str], timeout
                 let _ = stderr_reader.join();
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
-                    format!("{} exceeded {} ms timeout", program_name, timeout.as_millis()),
+                    format!(
+                        "{} exceeded {} ms timeout",
+                        program_name,
+                        timeout.as_millis()
+                    ),
                 ));
             }
             Err(error) => {
@@ -58,9 +72,17 @@ pub fn command_output_timeout(program: impl AsRef<OsStr>, args: &[&str], timeout
             }
         }
     };
-    let stdout = stdout_reader.join().map_err(|_| io::Error::other("provider stdout reader panicked"))??;
-    let stderr = stderr_reader.join().map_err(|_| io::Error::other("provider stderr reader panicked"))??;
-    Ok(Output { status, stdout, stderr })
+    let stdout = stdout_reader
+        .join()
+        .map_err(|_| io::Error::other("provider stdout reader panicked"))??;
+    let stderr = stderr_reader
+        .join()
+        .map_err(|_| io::Error::other("provider stderr reader panicked"))??;
+    Ok(Output {
+        status,
+        stdout,
+        stderr,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,7 +144,8 @@ mod tests {
 
     #[test]
     fn command_output_captures_stdout_and_stderr_without_shell_in_app_api() {
-        let output = command_output_timeout("printf", &["provider-ok"], Duration::from_secs(1)).unwrap();
+        let output =
+            command_output_timeout("printf", &["provider-ok"], Duration::from_secs(1)).unwrap();
         assert!(output.status.success());
         assert_eq!(String::from_utf8_lossy(&output.stdout), "provider-ok");
     }

@@ -23,8 +23,9 @@ pub struct ApplyReport {
 
 fn rollback(config: &ConfigFile, backup: &std::path::Path) -> Result<(), String> {
     std::fs::copy(backup, &config.path).map_err(|e| format!("backup restore failed: {e}"))?;
-    let reload = crate::providers::command_output_timeout("hyprctl", &["reload"], Duration::from_secs(5))
-        .map_err(|e| format!("rollback reload could not start: {e}"))?;
+    let reload =
+        crate::providers::command_output_timeout("hyprctl", &["reload"], Duration::from_secs(5))
+            .map_err(|e| format!("rollback reload could not start: {e}"))?;
     if !reload.status.success() {
         return Err(format!(
             "backup restored but rollback reload failed: {}",
@@ -35,7 +36,9 @@ fn rollback(config: &ConfigFile, backup: &std::path::Path) -> Result<(), String>
         .map_err(|error| format!("backup restored but rollback configerrors failed: {error}"))?;
     HyprlandIpc::discover()
         .and_then(|ipc| ipc.version())
-        .map_err(|error| format!("backup restored but rollback IPC verification failed: {error}"))?;
+        .map_err(|error| {
+            format!("backup restored but rollback IPC verification failed: {error}")
+        })?;
     Ok(())
 }
 
@@ -43,7 +46,8 @@ pub fn apply_config(path: &str, new_content: &str) -> Result<ApplyReport, ApplyE
     let config = ConfigFile::read(path)?;
     config.validate_syntax()?;
     let backup = config.save_with_backup(new_content)?;
-    let reload = crate::providers::command_output_timeout("hyprctl", &["reload"], Duration::from_secs(5));
+    let reload =
+        crate::providers::command_output_timeout("hyprctl", &["reload"], Duration::from_secs(5));
     let reload = match reload {
         Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim().to_owned(),
         Ok(out) => {

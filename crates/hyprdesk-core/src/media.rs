@@ -34,8 +34,9 @@ fn playerctl(args: &[&str]) -> Result<String, MediaProviderError> {
     if !super::providers::discover_provider_capabilities().mpris_player_cli {
         return Err(MediaProviderError::ProviderMissing);
     }
-    let output = super::providers::command_output_timeout("playerctl", args, Duration::from_secs(5))
-        .map_err(|error| MediaProviderError::CommandFailed(error.to_string()))?;
+    let output =
+        super::providers::command_output_timeout("playerctl", args, Duration::from_secs(5))
+            .map_err(|error| MediaProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(MediaProviderError::CommandFailed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -50,10 +51,18 @@ pub fn read_media_snapshot() -> Result<MediaSnapshot, MediaProviderError> {
     let player_name = player.lines().next().map(str::to_owned);
     let status = playerctl(&["status"]).ok();
     let metadata = playerctl(&["metadata", "--format", "{{artist}} — {{title}} · {{album}}"]).ok();
-    let title = playerctl(&["metadata", "--format", "{{title}}"]).ok().filter(|value| !value.is_empty());
-    let artist = playerctl(&["metadata", "--format", "{{artist}}"]).ok().filter(|value| !value.is_empty());
-    let album = playerctl(&["metadata", "--format", "{{album}}"]).ok().filter(|value| !value.is_empty());
-    let artwork_uri = playerctl(&["metadata", "--format", "{{mpris:artUrl}}"]).ok().filter(|value| !value.is_empty());
+    let title = playerctl(&["metadata", "--format", "{{title}}"])
+        .ok()
+        .filter(|value| !value.is_empty());
+    let artist = playerctl(&["metadata", "--format", "{{artist}}"])
+        .ok()
+        .filter(|value| !value.is_empty());
+    let album = playerctl(&["metadata", "--format", "{{album}}"])
+        .ok()
+        .filter(|value| !value.is_empty());
+    let artwork_uri = playerctl(&["metadata", "--format", "{{mpris:artUrl}}"])
+        .ok()
+        .filter(|value| !value.is_empty());
     Ok(MediaSnapshot {
         player: player_name,
         status,

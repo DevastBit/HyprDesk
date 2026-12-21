@@ -1,6 +1,10 @@
 //! BlueZ bluetoothctl adapter status and power control.
 
-use std::{process::{Command, Stdio}, thread, time::{Duration, Instant}};
+use std::{
+    process::{Command, Stdio},
+    thread,
+    time::{Duration, Instant},
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BluetoothDevice {
@@ -45,8 +49,9 @@ fn bluetoothctl(args: &[&str]) -> Result<String, BluetoothProviderError> {
     if !super::providers::discover_provider_capabilities().bluez_cli {
         return Err(BluetoothProviderError::ProviderMissing);
     }
-    let output = super::providers::command_output_timeout("bluetoothctl", args, Duration::from_secs(4))
-        .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
+    let output =
+        super::providers::command_output_timeout("bluetoothctl", args, Duration::from_secs(4))
+            .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(BluetoothProviderError::CommandFailed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -90,22 +95,21 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         "no" => Some(false),
         _ => None,
     });
-    let discovering = field("Discovering")
-        .and_then(|value| match value.as_str() {
-            "yes" => Some(true),
-            "no" => Some(false),
-            _ => None,
-        });
+    let discovering = field("Discovering").and_then(|value| match value.as_str() {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ => None,
+    });
     let devices = bluetoothctl(&["devices", "Paired"])?;
     let all_devices = bluetoothctl(&["devices"])?;
     let paired_addresses: std::collections::HashSet<String> = devices
         .lines()
-         .filter_map(parse_device_entry)
+        .filter_map(parse_device_entry)
         .map(|(address, _)| address)
         .collect();
     let device_inventory: Vec<BluetoothDevice> = all_devices
         .lines()
-         .filter_map(parse_device_entry)
+        .filter_map(parse_device_entry)
         .filter_map(|(address, name)| {
             let paired = paired_addresses.contains(&address);
             let info = if paired {
@@ -115,9 +119,9 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
             };
             let connected = parse_connected_state(&info);
             let trusted = info.lines().any(|line| {
-                line.trim().split_once(':').is_some_and(|(key, value)| {
-                    key.trim() == "Trusted" && value.trim() == "yes"
-                })
+                line.trim()
+                    .split_once(':')
+                    .is_some_and(|(key, value)| key.trim() == "Trusted" && value.trim() == "yes")
             });
             Some(BluetoothDevice {
                 address,
@@ -135,12 +139,18 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
     let paired_devices: Vec<String> = device_inventory
         .iter()
         .filter(|device| device.paired)
-        .map(|device| format!(
-            "{} {} · {}",
-            device.address,
-            device.name,
-            if device.connected { "Connected" } else { "Paired, not connected" }
-        ))
+        .map(|device| {
+            format!(
+                "{} {} · {}",
+                device.address,
+                device.name,
+                if device.connected {
+                    "Connected"
+                } else {
+                    "Paired, not connected"
+                }
+            )
+        })
         .collect();
     Ok(BluetoothSnapshot {
         adapter_name: field("Alias"),
@@ -232,7 +242,8 @@ pub fn set_bluetooth_discovery(enabled: bool) -> Result<BluetoothSnapshot, Bluet
         match child.try_wait() {
             Ok(Some(status)) if status.success() => break,
             Ok(Some(_)) => {
-                let output = child.wait_with_output()
+                let output = child
+                    .wait_with_output()
                     .map_err(|error| BluetoothProviderError::CommandFailed(error.to_string()))?;
                 return Err(BluetoothProviderError::CommandFailed(
                     String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -275,7 +286,10 @@ mod device_address_tests {
     fn device_parser_keeps_address_and_name_as_separate_fields() {
         assert_eq!(
             parse_device_entry("Device AA:BB:CC:11:22:33 Studio Headphones"),
-            Some(("AA:BB:CC:11:22:33".to_owned(), "Studio Headphones".to_owned()))
+            Some((
+                "AA:BB:CC:11:22:33".to_owned(),
+                "Studio Headphones".to_owned()
+            ))
         );
         assert_eq!(parse_device_entry("Device not-a-mac Speaker"), None);
         assert_eq!(parse_device_entry("No paired devices"), None);

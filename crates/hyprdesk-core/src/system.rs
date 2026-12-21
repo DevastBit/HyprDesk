@@ -422,7 +422,9 @@ pub fn read_cpu_temperature_celsius() -> Option<f32> {
     let entries = std::fs::read_dir("/sys/class/hwmon").ok()?;
     for entry in entries.flatten() {
         let base = entry.path();
-        let Ok(name) = std::fs::read_to_string(base.join("name")) else { continue; };
+        let Ok(name) = std::fs::read_to_string(base.join("name")) else {
+            continue;
+        };
         let name = name.trim().to_owned();
         let wanted = match name.as_str() {
             "coretemp" => vec!["Package id 0"],
@@ -431,12 +433,22 @@ pub fn read_cpu_temperature_celsius() -> Option<f32> {
         };
         for index in 1..=8 {
             let label = std::fs::read_to_string(base.join(format!("temp{index}_label"))).ok();
-            let Some(label) = label.map(|value| value.trim().to_owned()) else { continue };
-            if !wanted.iter().any(|candidate| label.as_str() == *candidate) { continue; }
-            let Ok(input) = std::fs::read_to_string(base.join(format!("temp{index}_input"))) else { continue; };
-            let Ok(milli) = input.trim().parse::<i32>() else { continue; };
+            let Some(label) = label.map(|value| value.trim().to_owned()) else {
+                continue;
+            };
+            if !wanted.iter().any(|candidate| label.as_str() == *candidate) {
+                continue;
+            }
+            let Ok(input) = std::fs::read_to_string(base.join(format!("temp{index}_input"))) else {
+                continue;
+            };
+            let Ok(milli) = input.trim().parse::<i32>() else {
+                continue;
+            };
             let celsius = milli as f32 / 1000.0;
-            if (-10.0..=150.0).contains(&celsius) { return Some(celsius); }
+            if (-10.0..=150.0).contains(&celsius) {
+                return Some(celsius);
+            }
         }
     }
     None
@@ -453,23 +465,43 @@ pub struct DiskSnapshot {
 /// Read root filesystem usage using df's POSIX output; no privileged action
 /// or fake capacity is used.
 pub fn read_disk_snapshot() -> Result<DiskSnapshot, HostReadError> {
-    let output = std::process::super::providers::command_output_timeout("df", &["-P", "/"], std::time::Duration::from_secs(3))
-        .map_err(|_| HostReadError::MissingField("df filesystem provider"))?;
-    if !output.status.success() { return Err(HostReadError::InvalidField("df filesystem output")); }
+    let output = std::process::super::providers::command_output_timeout(
+        "df",
+        &["-P", "/"],
+        std::time::Duration::from_secs(3),
+    )
+    .map_err(|_| HostReadError::MissingField("df filesystem provider"))?;
+    if !output.status.success() {
+        return Err(HostReadError::InvalidField("df filesystem output"));
+    }
     let text = String::from_utf8_lossy(&output.stdout);
     parse_df_root(&text)
 }
 
 fn parse_df_root(text: &str) -> Result<DiskSnapshot, HostReadError> {
-    let line = text.lines().skip(1).find(|line| line.split_whitespace().last() == Some("/"))
+    let line = text
+        .lines()
+        .skip(1)
+        .find(|line| line.split_whitespace().last() == Some("/"))
         .ok_or(HostReadError::MissingField("root filesystem row"))?;
     let fields = line.split_whitespace().collect::<Vec<_>>();
-    if fields.len() < 5 { return Err(HostReadError::MissingField("root filesystem usage fields")); }
-    let total_blocks = fields[1].parse::<u64>().map_err(|_| HostReadError::InvalidField("disk total blocks"))?;
-    let used_blocks = fields[2].parse::<u64>().map_err(|_| HostReadError::InvalidField("disk used blocks"))?;
-    let available_blocks = fields[3].parse::<u64>().map_err(|_| HostReadError::InvalidField("disk available blocks"))?;
-    let percent = fields[4].strip_suffix('%').ok_or(HostReadError::InvalidField("disk usage percent"))?
-        .parse::<u8>().map_err(|_| HostReadError::InvalidField("disk usage percent"))?;
+    if fields.len() < 5 {
+        return Err(HostReadError::MissingField("root filesystem usage fields"));
+    }
+    let total_blocks = fields[1]
+        .parse::<u64>()
+        .map_err(|_| HostReadError::InvalidField("disk total blocks"))?;
+    let used_blocks = fields[2]
+        .parse::<u64>()
+        .map_err(|_| HostReadError::InvalidField("disk used blocks"))?;
+    let available_blocks = fields[3]
+        .parse::<u64>()
+        .map_err(|_| HostReadError::InvalidField("disk available blocks"))?;
+    let percent = fields[4]
+        .strip_suffix('%')
+        .ok_or(HostReadError::InvalidField("disk usage percent"))?
+        .parse::<u8>()
+        .map_err(|_| HostReadError::InvalidField("disk usage percent"))?;
     if percent > 100 || used_blocks > total_blocks || available_blocks > total_blocks {
         return Err(HostReadError::InvalidField("disk usage bounds"));
     }
@@ -500,19 +532,34 @@ fn parse_network_dev(text: &str) -> Result<NetworkSnapshot, HostReadError> {
     let mut transmitted_bytes = 0_u64;
     let mut interfaces = 0_usize;
     for line in text.lines().skip(2) {
-        let Some((name, counters)) = line.split_once(':') else { continue };
+        let Some((name, counters)) = line.split_once(':') else {
+            continue;
+        };
         let name = name.trim();
-        if name.is_empty() || name == "lo" { continue; }
+        if name.is_empty() || name == "lo" {
+            continue;
+        }
         let fields = counters.split_whitespace().collect::<Vec<_>>();
-        if fields.len() < 9 { continue; }
-        let received = fields[0].parse::<u64>().map_err(|_| HostReadError::InvalidField("network receive bytes"))?;
-        let transmitted = fields[8].parse::<u64>().map_err(|_| HostReadError::InvalidField("network transmit bytes"))?;
+        if fields.len() < 9 {
+            continue;
+        }
+        let received = fields[0]
+            .parse::<u64>()
+            .map_err(|_| HostReadError::InvalidField("network receive bytes"))?;
+        let transmitted = fields[8]
+            .parse::<u64>()
+            .map_err(|_| HostReadError::InvalidField("network transmit bytes"))?;
         received_bytes = received_bytes.saturating_add(received);
         transmitted_bytes = transmitted_bytes.saturating_add(transmitted);
         interfaces += 1;
     }
-    if interfaces == 0 { return Err(HostReadError::MissingField("network interface counters")); }
-    Ok(NetworkSnapshot { received_bytes, transmitted_bytes })
+    if interfaces == 0 {
+        return Err(HostReadError::MissingField("network interface counters"));
+    }
+    Ok(NetworkSnapshot {
+        received_bytes,
+        transmitted_bytes,
+    })
 }
 
 #[cfg(test)]

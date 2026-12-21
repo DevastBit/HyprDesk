@@ -177,8 +177,15 @@ mod tests {
         let link = dir.join("hyprland.lua");
         symlink(&target, &link).expect("create config symlink");
         let config = ConfigFile::read(&link).expect("read symlink config");
-        let backup = config.save_with_backup("after").expect("atomic write target");
-        assert!(fs::symlink_metadata(&link).expect("link metadata").file_type().is_symlink());
+        let backup = config
+            .save_with_backup("after")
+            .expect("atomic write target");
+        assert!(
+            fs::symlink_metadata(&link)
+                .expect("link metadata")
+                .file_type()
+                .is_symlink()
+        );
         assert_eq!(fs::read_to_string(&target).unwrap(), "after");
         assert_eq!(fs::read_to_string(backup).unwrap(), "before");
     }

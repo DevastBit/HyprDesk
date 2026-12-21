@@ -8,36 +8,36 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+use gpui::prelude::FluentBuilder;
 use gpui_kit::component::{
     ActiveTheme as _, Disableable, IconName, Theme, ThemeMode, ThemeRegistry,
     button::{Button, ButtonVariants as _},
     h_flex,
-    slider::{Slider, SliderEvent, SliderState},
     input::{Editor, EditorState, Input, InputEvent, InputState},
     scroll::ScrollableElement as _,
     sidebar::{
         Sidebar, SidebarCollapsible, SidebarFooter, SidebarGroup, SidebarHeader, SidebarMenu,
         SidebarMenuItem,
     },
+    slider::{Slider, SliderEvent, SliderState},
     v_flex,
 };
 use gpui_kit::*;
-use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
-    AudioDevice, BluetoothDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc,
-    NetworkSnapshot, WifiNetwork, apply_config, read_runtime_layout, set_runtime_layout,
-    SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
+    AudioDevice, BluetoothDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot,
+    HyprlandEvent, HyprlandIpc, NetworkSnapshot, SavedConnection, WifiNetwork,
+    activate_saved_connection, apply_config, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
-    read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
-    read_gpu_snapshots, read_host_snapshot, read_media_snapshot, read_noctalia_dnd,
-    read_noctalia_theme, read_processes, read_saved_connections, read_time_snapshot,
-    read_wifi_snapshot, read_network_snapshot, read_disk_snapshot, read_cpu_temperature_celsius,
-    requires_state_refresh, set_backlight_brightness, pair_bluetooth_device,
-    set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
-    set_default_audio_device, set_default_audio_mute, set_default_audio_source,
-    set_default_audio_volume, read_default_audio_source, set_default_audio_source_mute,
-    set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
-    set_runtime_bool_option, set_wifi_radio, switch_workspace, validate_config,
+    pair_bluetooth_device, read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot,
+    read_cpu_temperature_celsius, read_default_audio, read_default_audio_source,
+    read_disk_snapshot, read_gpu_snapshots, read_host_snapshot, read_media_snapshot,
+    read_network_snapshot, read_noctalia_dnd, read_noctalia_theme, read_processes,
+    read_runtime_layout, read_saved_connections, read_time_snapshot, read_wifi_snapshot,
+    requires_state_refresh, set_backlight_brightness, set_bluetooth_device_connection,
+    set_bluetooth_discovery, set_bluetooth_power, set_default_audio_device, set_default_audio_mute,
+    set_default_audio_source, set_default_audio_source_mute, set_default_audio_volume,
+    set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled, set_runtime_bool_option,
+    set_runtime_layout, set_wifi_radio, switch_workspace, validate_config,
 };
 
 const EVENT_UI_POLL_INTERVAL: Duration = Duration::from_millis(250);
@@ -697,19 +697,36 @@ impl Default for SystemSnapshot {
 }
 
 fn read_attention_status() -> (String, String) {
-    let updates = match std::process::hyprdesk_core::providers::command_output_timeout("pacman", &["-Qu"], Duration::from_secs(5)) {
+    let updates = match std::process::hyprdesk_core::providers::command_output_timeout(
+        "pacman",
+        &["-Qu"],
+        Duration::from_secs(5),
+    ) {
         Ok(output) if output.status.success() => {
-            let count = String::from_utf8_lossy(&output.stdout).lines().filter(|line| !line.trim().is_empty()).count();
-            if count == 0 { "No updates in local sync database".to_owned() }
-            else { format!("{count} updates · local sync database") }
+            let count = String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .count();
+            if count == 0 {
+                "No updates in local sync database".to_owned()
+            } else {
+                format!("{count} updates · local sync database")
+            }
         }
-        Ok(output) => format!("Unavailable · {}", String::from_utf8_lossy(&output.stderr).trim()),
+        Ok(output) => format!(
+            "Unavailable · {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        ),
         Err(error) => format!("Unavailable · pacman query failed: {error}"),
     };
     let mut active = Vec::new();
     let mut known = 0;
     for service in ["firewalld", "ufw", "nftables"] {
-        if let Ok(output) = std::process::hyprdesk_core::providers::command_output_timeout("systemctl", &["is-active", service], Duration::from_secs(3)) {
+        if let Ok(output) = std::process::hyprdesk_core::providers::command_output_timeout(
+            "systemctl",
+            &["is-active", service],
+            Duration::from_secs(3),
+        ) {
             let state = String::from_utf8_lossy(&output.stdout).trim().to_owned();
             if state == "active" {
                 active.push(service);
@@ -730,11 +747,21 @@ fn read_attention_status() -> (String, String) {
 }
 
 fn read_local_clock() -> (String, String) {
-    let output = std::process::hyprdesk_core::providers::command_output_timeout("date", &["+%H|%A, %d %B"], Duration::from_secs(2));
-    let Ok(output) = output else { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); };
-    if !output.status.success() { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); }
+    let output = std::process::hyprdesk_core::providers::command_output_timeout(
+        "date",
+        &["+%H|%A, %d %B"],
+        Duration::from_secs(2),
+    );
+    let Ok(output) = output else {
+        return ("Welcome back".to_owned(), "Date unavailable".to_owned());
+    };
+    if !output.status.success() {
+        return ("Welcome back".to_owned(), "Date unavailable".to_owned());
+    }
     let value = String::from_utf8_lossy(&output.stdout);
-    let Some((hour, date)) = value.trim().split_once('|') else { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); };
+    let Some((hour, date)) = value.trim().split_once('|') else {
+        return ("Welcome back".to_owned(), "Date unavailable".to_owned());
+    };
     let greeting = match hour.parse::<u8>().ok() {
         Some(5..=11) => "Good morning",
         Some(12..=17) => "Good afternoon",
@@ -753,7 +780,11 @@ fn format_bytes(bytes: u64) -> String {
         value /= 1024.0;
         unit += 1;
     }
-    if unit == 0 { format!("{bytes} B") } else { format!("{value:.1} {}", UNITS[unit]) }
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{value:.1} {}", UNITS[unit])
+    }
 }
 
 fn format_bytes_per_second(bytes: u64) -> String {
@@ -767,7 +798,11 @@ fn format_bytes_per_second(bytes: u64) -> String {
 }
 
 fn percent_value(value: &str) -> Option<u8> {
-    value.trim().strip_suffix('%')?.parse::<f32>().ok()
+    value
+        .trim()
+        .strip_suffix('%')?
+        .parse::<f32>()
+        .ok()
         .filter(|number| number.is_finite() && (0.0..=100.0).contains(number))
         .map(|number| number.round() as u8)
 }
@@ -954,19 +989,26 @@ impl HyprDesk {
     fn new(window: &mut Window, cx: &mut Context<Self>, light_theme: bool) -> Self {
         let (sender, receiver) = mpsc::channel();
         let (system_sender, system_receiver) = mpsc::channel();
-        let launcher_search = cx.new(|cx| {
-            InputState::new(window, cx).placeholder("Search applications…")
-        });
-        let profile_name_input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder("New profile name")
-        });
+        let launcher_search =
+            cx.new(|cx| InputState::new(window, cx).placeholder("Search applications…"));
+        let profile_name_input =
+            cx.new(|cx| InputState::new(window, cx).placeholder("New profile name"));
         let (config_editor_content, config_editor_status) = match ConfigFile::discover() {
-            Ok(config) => (config.content, format!("Loaded · {}", config.path.display())),
-            Err(error) => (String::new(), format!("Config editor unavailable · {error}")),
+            Ok(config) => (
+                config.content,
+                format!("Loaded · {}", config.path.display()),
+            ),
+            Err(error) => (
+                String::new(),
+                format!("Config editor unavailable · {error}"),
+            ),
         };
         let config_editor_loaded = config_editor_status.starts_with("Loaded ·");
         let (window_rules_path, window_rules_inventory) = match ConfigFile::discover() {
-            Ok(config) => (config.path.display().to_string(), window_rule_inventory(&config.content)),
+            Ok(config) => (
+                config.path.display().to_string(),
+                window_rule_inventory(&config.content),
+            ),
             Err(error) => ("Unavailable".to_owned(), error.to_string()),
         };
         let config_editor = cx.new(|cx| {
@@ -977,7 +1019,9 @@ impl HyprDesk {
         });
         cx.subscribe(&config_editor, |view, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
-                view.config_editor_status = "Unsaved edits · Apply creates a backup, reloads Hyprland and verifies IPC".to_owned();
+                view.config_editor_status =
+                    "Unsaved edits · Apply creates a backup, reloads Hyprland and verifies IPC"
+                        .to_owned();
                 cx.notify();
             }
         })
@@ -995,189 +1039,229 @@ impl HyprDesk {
             }
         })
         .detach();
-        let audio_initial = read_default_audio().ok().map(|snapshot| (snapshot.volume * 100.0).clamp(0.0, 150.0)).unwrap_or(50.0);
-        let brightness_initial = read_backlight_brightness().ok().map(|snapshot| snapshot.percent as f32).unwrap_or(50.0);
-        let audio_slider = cx.new(|_| SliderState::new().min(0.0).max(150.0).step(1.0).default_value(audio_initial));
-        let brightness_slider = cx.new(|_| SliderState::new().min(0.0).max(100.0).step(1.0).default_value(brightness_initial));
-        cx.subscribe(&audio_slider, |view, _, event: &SliderEvent, cx| match event {
-            SliderEvent::Change(_) => cx.notify(),
-            SliderEvent::Release(value) => view.set_audio_volume_absolute(value.start().round() as u8, cx),
-        }).detach();
-        cx.subscribe(&brightness_slider, |view, _, event: &SliderEvent, cx| match event {
-            SliderEvent::Change(_) => cx.notify(),
-            SliderEvent::Release(value) => view.set_brightness(value.start().round().clamp(0.0, 100.0) as u8, cx),
-        }).detach();
+        let audio_initial = read_default_audio()
+            .ok()
+            .map(|snapshot| (snapshot.volume * 100.0).clamp(0.0, 150.0))
+            .unwrap_or(50.0);
+        let brightness_initial = read_backlight_brightness()
+            .ok()
+            .map(|snapshot| snapshot.percent as f32)
+            .unwrap_or(50.0);
+        let audio_slider = cx.new(|_| {
+            SliderState::new()
+                .min(0.0)
+                .max(150.0)
+                .step(1.0)
+                .default_value(audio_initial)
+        });
+        let brightness_slider = cx.new(|_| {
+            SliderState::new()
+                .min(0.0)
+                .max(100.0)
+                .step(1.0)
+                .default_value(brightness_initial)
+        });
+        cx.subscribe(
+            &audio_slider,
+            |view, _, event: &SliderEvent, cx| match event {
+                SliderEvent::Change(_) => cx.notify(),
+                SliderEvent::Release(value) => {
+                    view.set_audio_volume_absolute(value.start().round() as u8, cx)
+                }
+            },
+        )
+        .detach();
+        cx.subscribe(
+            &brightness_slider,
+            |view, _, event: &SliderEvent, cx| match event {
+                SliderEvent::Change(_) => cx.notify(),
+                SliderEvent::Release(value) => {
+                    view.set_brightness(value.start().round().clamp(0.0, 100.0) as u8, cx)
+                }
+            },
+        )
+        .detach();
 
         let event_worker_task = thread::spawn(move || run_event_worker(sender));
 
         let system_worker_task = thread::spawn(move || {
-                let mut previous_cpu = None;
-                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
-                let mut local_clock = read_local_clock();
-                let mut local_clock_updated = Instant::now();
-                let mut attention_status = read_attention_status();
-                let mut attention_updated = Instant::now();
-                let mut disk_status = read_disk_snapshot();
-                let mut disk_updated = Instant::now();
-                let mut process_summary = "Sampling processes…".to_owned();
-                let mut process_inventory = Vec::new();
-                let mut process_sample_counter = 0_u8;
-                loop {
-                    process_sample_counter = process_sample_counter.wrapping_add(1);
-                    if process_sample_counter % 5 == 0 {
-                        match read_processes(20) {
-                            Ok(processes) => {
-                                process_inventory = processes;
-                                process_summary = process_inventory
-                                    .iter()
-                                    .map(|process| {
-                                        format!(
-                                            "PID {} · {} · {} · UID {} · {}",
-                                            process.pid,
-                                            process.name,
-                                            process
-                                                .resident_kib
-                                                .map(|value| format_kib(value))
-                                                .unwrap_or_else(|| "RSS n/a".to_owned()),
-                                            process
-                                                .uid
-                                                .map(|value| value.to_string())
-                                                .unwrap_or_else(|| "n/a".to_owned()),
-                                            process.state.as_deref().unwrap_or("state n/a")
-                                        )
-                                    })
-                                    .collect::<Vec<_>>()
-                                    .join("\n");
-                            }
-                            Err(error) => {
-                                process_inventory.clear();
-                                process_summary = format!("Process inventory unavailable: {error}");
-                            }
-                        }
-                    }
-                    match read_host_snapshot() {
-                        Ok(host) => {
-                            let snapshot = system_snapshot_from_host(
-                                &host,
-                                previous_cpu.as_ref(),
-                                process_summary.clone(),
-                                process_inventory.clone(),
-                            );
-                            let mut snapshot = snapshot;
-                            if local_clock_updated.elapsed() >= Duration::from_secs(60) {
-                                local_clock = read_local_clock();
-                                local_clock_updated = Instant::now();
-                            }
-                            snapshot.greeting = local_clock.0.clone();
-                            snapshot.local_date = local_clock.1.clone();
-                            if attention_updated.elapsed() >= Duration::from_secs(300) {
-                                attention_status = read_attention_status();
-                                attention_updated = Instant::now();
-                            }
-                            snapshot.updates_status = attention_status.0.clone();
-                            snapshot.firewall_status = attention_status.1.clone();
-                            if disk_updated.elapsed() >= Duration::from_secs(60) {
-                                disk_status = read_disk_snapshot();
-                                disk_updated = Instant::now();
-                            }
-                            match &disk_status {
-                                Ok(disk) => {
-                                    snapshot.disk_percent = format!("{}%", disk.used_percent);
-                                    snapshot.disk_used = format_bytes(disk.used_bytes);
-                                    snapshot.disk_total = format_bytes(disk.total_bytes);
-                                }
-                                Err(error) => {
-                                    snapshot.disk_percent = format!("Unavailable · {error}");
-                                    snapshot.disk_used = "Unavailable".to_owned();
-                                    snapshot.disk_total = "Unavailable".to_owned();
-                                }
-                            }
-                            snapshot.cpu_temperature = read_cpu_temperature_celsius().map(|value| format!("{value:.0}°C")).unwrap_or_else(|| "Unavailable · no recognized CPU thermal sensor".to_owned());
-                            match read_network_snapshot() {
-                                Ok(network) => {
-                                    let now = Instant::now();
-                                    if let Some((previous, previous_at)) = previous_network.as_ref() {
-                                        let elapsed = now.duration_since(*previous_at).as_secs_f64().max(0.001);
-                                        let rx = network.received_bytes.saturating_sub(previous.received_bytes);
-                                        let tx = network.transmitted_bytes.saturating_sub(previous.transmitted_bytes);
-                                        let rx_rate = (rx as f64 / elapsed).round() as u64;
-                                        let tx_rate = (tx as f64 / elapsed).round() as u64;
-                                        snapshot.network_rx_rate = format_bytes_per_second(rx_rate);
-                                        snapshot.network_tx_rate = format_bytes_per_second(tx_rate);
-                                        snapshot.network_total_bytes_per_sec = Some(rx_rate.saturating_add(tx_rate));
-                                    }
-                                    previous_network = Some((network, now));
-                                }
-                                Err(error) => {
-                                    snapshot.network_rx_rate = format!("Unavailable · {error}");
-                                    snapshot.network_tx_rate = "Unavailable".to_owned();
-                                    snapshot.network_total_bytes_per_sec = None;
-                                }
-                            }
-                            let gpu_data = read_gpu_snapshots();
-                            snapshot.gpu = if gpu_data.is_empty() {
-                                "No supported GPU sysfs metrics found".to_owned()
-                            } else {
-                                gpu_data
-                                    .iter()
-                                    .map(|gpu| {
-                                        let busy = gpu
-                                            .busy_percent
-                                            .map(|value| format!("{}% busy", value))
-                                            .unwrap_or_else(|| "busy n/a".to_owned());
-                                        let vram = gpu
-                                            .vram_used_bytes
-                                            .zip(gpu.vram_total_bytes)
-                                            .map(|(used, total)| {
-                                                format!(
-                                                    "{:.1}/{:.1} GiB VRAM",
-                                                    used as f64 / 1073741824.0,
-                                                    total as f64 / 1073741824.0
-                                                )
-                                            })
-                                            .unwrap_or_else(|| "VRAM n/a".to_owned());
-                                        let temps = gpu
-                                            .temperatures_millidegrees
-                                            .iter()
-                                            .map(|(label, value)| {
-                                                format!("{label}: {:.1}°C", *value as f64 / 1000.0)
-                                            })
-                                            .collect::<Vec<_>>()
-                                            .join(", ");
-                                        format!(
-                                            "{} · {} · {} · {}",
-                                            gpu.name,
-                                            busy,
-                                            vram,
-                                            if temps.is_empty() {
-                                                "temperature n/a"
-                                            } else {
-                                                &temps
-                                            }
-                                        )
-                                    })
-                                    .collect::<Vec<_>>()
-                                    .join("\n")
-                            };
-                            previous_cpu = Some(host.cpu.clone());
-                            if system_sender.send(snapshot).is_err() {
-                                return;
-                            }
+            let mut previous_cpu = None;
+            let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
+            let mut local_clock = read_local_clock();
+            let mut local_clock_updated = Instant::now();
+            let mut attention_status = read_attention_status();
+            let mut attention_updated = Instant::now();
+            let mut disk_status = read_disk_snapshot();
+            let mut disk_updated = Instant::now();
+            let mut process_summary = "Sampling processes…".to_owned();
+            let mut process_inventory = Vec::new();
+            let mut process_sample_counter = 0_u8;
+            loop {
+                process_sample_counter = process_sample_counter.wrapping_add(1);
+                if process_sample_counter % 5 == 0 {
+                    match read_processes(20) {
+                        Ok(processes) => {
+                            process_inventory = processes;
+                            process_summary = process_inventory
+                                .iter()
+                                .map(|process| {
+                                    format!(
+                                        "PID {} · {} · {} · UID {} · {}",
+                                        process.pid,
+                                        process.name,
+                                        process
+                                            .resident_kib
+                                            .map(|value| format_kib(value))
+                                            .unwrap_or_else(|| "RSS n/a".to_owned()),
+                                        process
+                                            .uid
+                                            .map(|value| value.to_string())
+                                            .unwrap_or_else(|| "n/a".to_owned()),
+                                        process.state.as_deref().unwrap_or("state n/a")
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n");
                         }
                         Err(error) => {
-                            if system_sender
-                                .send(SystemSnapshot {
-                                    status: format!("Linux telemetry unavailable: {error}"),
-                                    ..SystemSnapshot::default()
-                                })
-                                .is_err()
-                            {
-                                return;
-                            }
+                            process_inventory.clear();
+                            process_summary = format!("Process inventory unavailable: {error}");
                         }
                     }
-                    thread::sleep(SYSTEM_SAMPLE_INTERVAL);
                 }
+                match read_host_snapshot() {
+                    Ok(host) => {
+                        let snapshot = system_snapshot_from_host(
+                            &host,
+                            previous_cpu.as_ref(),
+                            process_summary.clone(),
+                            process_inventory.clone(),
+                        );
+                        let mut snapshot = snapshot;
+                        if local_clock_updated.elapsed() >= Duration::from_secs(60) {
+                            local_clock = read_local_clock();
+                            local_clock_updated = Instant::now();
+                        }
+                        snapshot.greeting = local_clock.0.clone();
+                        snapshot.local_date = local_clock.1.clone();
+                        if attention_updated.elapsed() >= Duration::from_secs(300) {
+                            attention_status = read_attention_status();
+                            attention_updated = Instant::now();
+                        }
+                        snapshot.updates_status = attention_status.0.clone();
+                        snapshot.firewall_status = attention_status.1.clone();
+                        if disk_updated.elapsed() >= Duration::from_secs(60) {
+                            disk_status = read_disk_snapshot();
+                            disk_updated = Instant::now();
+                        }
+                        match &disk_status {
+                            Ok(disk) => {
+                                snapshot.disk_percent = format!("{}%", disk.used_percent);
+                                snapshot.disk_used = format_bytes(disk.used_bytes);
+                                snapshot.disk_total = format_bytes(disk.total_bytes);
+                            }
+                            Err(error) => {
+                                snapshot.disk_percent = format!("Unavailable · {error}");
+                                snapshot.disk_used = "Unavailable".to_owned();
+                                snapshot.disk_total = "Unavailable".to_owned();
+                            }
+                        }
+                        snapshot.cpu_temperature = read_cpu_temperature_celsius()
+                            .map(|value| format!("{value:.0}°C"))
+                            .unwrap_or_else(|| {
+                                "Unavailable · no recognized CPU thermal sensor".to_owned()
+                            });
+                        match read_network_snapshot() {
+                            Ok(network) => {
+                                let now = Instant::now();
+                                if let Some((previous, previous_at)) = previous_network.as_ref() {
+                                    let elapsed =
+                                        now.duration_since(*previous_at).as_secs_f64().max(0.001);
+                                    let rx = network
+                                        .received_bytes
+                                        .saturating_sub(previous.received_bytes);
+                                    let tx = network
+                                        .transmitted_bytes
+                                        .saturating_sub(previous.transmitted_bytes);
+                                    let rx_rate = (rx as f64 / elapsed).round() as u64;
+                                    let tx_rate = (tx as f64 / elapsed).round() as u64;
+                                    snapshot.network_rx_rate = format_bytes_per_second(rx_rate);
+                                    snapshot.network_tx_rate = format_bytes_per_second(tx_rate);
+                                    snapshot.network_total_bytes_per_sec =
+                                        Some(rx_rate.saturating_add(tx_rate));
+                                }
+                                previous_network = Some((network, now));
+                            }
+                            Err(error) => {
+                                snapshot.network_rx_rate = format!("Unavailable · {error}");
+                                snapshot.network_tx_rate = "Unavailable".to_owned();
+                                snapshot.network_total_bytes_per_sec = None;
+                            }
+                        }
+                        let gpu_data = read_gpu_snapshots();
+                        snapshot.gpu = if gpu_data.is_empty() {
+                            "No supported GPU sysfs metrics found".to_owned()
+                        } else {
+                            gpu_data
+                                .iter()
+                                .map(|gpu| {
+                                    let busy = gpu
+                                        .busy_percent
+                                        .map(|value| format!("{}% busy", value))
+                                        .unwrap_or_else(|| "busy n/a".to_owned());
+                                    let vram = gpu
+                                        .vram_used_bytes
+                                        .zip(gpu.vram_total_bytes)
+                                        .map(|(used, total)| {
+                                            format!(
+                                                "{:.1}/{:.1} GiB VRAM",
+                                                used as f64 / 1073741824.0,
+                                                total as f64 / 1073741824.0
+                                            )
+                                        })
+                                        .unwrap_or_else(|| "VRAM n/a".to_owned());
+                                    let temps = gpu
+                                        .temperatures_millidegrees
+                                        .iter()
+                                        .map(|(label, value)| {
+                                            format!("{label}: {:.1}°C", *value as f64 / 1000.0)
+                                        })
+                                        .collect::<Vec<_>>()
+                                        .join(", ");
+                                    format!(
+                                        "{} · {} · {} · {}",
+                                        gpu.name,
+                                        busy,
+                                        vram,
+                                        if temps.is_empty() {
+                                            "temperature n/a"
+                                        } else {
+                                            &temps
+                                        }
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        };
+                        previous_cpu = Some(host.cpu.clone());
+                        if system_sender.send(snapshot).is_err() {
+                            return;
+                        }
+                    }
+                    Err(error) => {
+                        if system_sender
+                            .send(SystemSnapshot {
+                                status: format!("Linux telemetry unavailable: {error}"),
+                                ..SystemSnapshot::default()
+                            })
+                            .is_err()
+                        {
+                            return;
+                        }
+                    }
+                }
+                thread::sleep(SYSTEM_SAMPLE_INTERVAL);
+            }
         });
 
         let system_ui_task = cx.spawn(async move |this, cx| {
@@ -1187,13 +1271,22 @@ impl HyprDesk {
                         Ok(snapshot) => {
                             if this
                                 .update(cx, |view, cx| {
-                                    if let Some(value) = snapshot.gpu.split(" · ").find_map(|part| part.strip_suffix("% busy").and_then(|text| text.parse::<u8>().ok())) {
+                                    if let Some(value) =
+                                        snapshot.gpu.split(" · ").find_map(|part| {
+                                            part.strip_suffix("% busy")
+                                                .and_then(|text| text.parse::<u8>().ok())
+                                        })
+                                    {
                                         view.gpu_history.push(value.min(100));
-                                        if view.gpu_history.len() > 60 { view.gpu_history.remove(0); }
+                                        if view.gpu_history.len() > 60 {
+                                            view.gpu_history.remove(0);
+                                        }
                                     }
                                     if let Some(value) = snapshot.network_total_bytes_per_sec {
                                         view.network_history.push(value);
-                                        if view.network_history.len() > 60 { view.network_history.remove(0); }
+                                        if view.network_history.len() > 60 {
+                                            view.network_history.remove(0);
+                                        }
                                     }
                                     view.system_snapshot = snapshot;
                                     cx.notify();
@@ -1219,22 +1312,40 @@ impl HyprDesk {
                             if this
                                 .update(cx, |view, cx| {
                                     if view.snapshot.connected != snapshot.connected {
-                                    view.activity_log.push(if snapshot.connected { "Hyprland IPC connected".to_owned() } else { "Hyprland IPC disconnected".to_owned() });
-                                }
-                                if view.snapshot.workspaces != snapshot.workspaces {
-                                    view.activity_log.push(format!("Workspace inventory changed · {} available", snapshot.workspaces.map(|value| value.to_string()).unwrap_or_else(|| "unavailable".to_owned())));
-                                }
-                                if view.snapshot.windows != snapshot.windows {
-                                    view.activity_log.push(format!("Window inventory changed · {} clients", snapshot.windows.map(|value| value.to_string()).unwrap_or_else(|| "unavailable".to_owned())));
-                                }
-                                if view.snapshot.status != snapshot.status && snapshot.connected {
-                                    view.activity_log.push(format!("Hyprland update · {}", snapshot.status));
-                                }
-                                let excess = view.activity_log.len().saturating_sub(8);
-                                if excess > 0 {
-                                    view.activity_log.drain(..excess);
-                                }
-                                view.snapshot = snapshot;
+                                        view.activity_log.push(if snapshot.connected {
+                                            "Hyprland IPC connected".to_owned()
+                                        } else {
+                                            "Hyprland IPC disconnected".to_owned()
+                                        });
+                                    }
+                                    if view.snapshot.workspaces != snapshot.workspaces {
+                                        view.activity_log.push(format!(
+                                            "Workspace inventory changed · {} available",
+                                            snapshot
+                                                .workspaces
+                                                .map(|value| value.to_string())
+                                                .unwrap_or_else(|| "unavailable".to_owned())
+                                        ));
+                                    }
+                                    if view.snapshot.windows != snapshot.windows {
+                                        view.activity_log.push(format!(
+                                            "Window inventory changed · {} clients",
+                                            snapshot
+                                                .windows
+                                                .map(|value| value.to_string())
+                                                .unwrap_or_else(|| "unavailable".to_owned())
+                                        ));
+                                    }
+                                    if view.snapshot.status != snapshot.status && snapshot.connected
+                                    {
+                                        view.activity_log
+                                            .push(format!("Hyprland update · {}", snapshot.status));
+                                    }
+                                    let excess = view.activity_log.len().saturating_sub(8);
+                                    if excess > 0 {
+                                        view.activity_log.drain(..excess);
+                                    }
+                                    view.snapshot = snapshot;
                                     cx.notify();
                                 })
                                 .is_err()
@@ -1310,7 +1421,8 @@ impl HyprDesk {
             keybind_validation: "Not validated yet".to_owned(),
             window_rules_path,
             window_rules_inventory,
-            window_rules_status: "Loaded from active config · rule inventory is read-only".to_owned(),
+            window_rules_status: "Loaded from active config · rule inventory is read-only"
+                .to_owned(),
             process_sort_name: false,
             activity_log: vec!["HyprDesk started · waiting for live compositor events".to_owned()],
             launcher_search,
@@ -1319,7 +1431,9 @@ impl HyprDesk {
             launcher_entries: read_desktop_entries(),
             backup_status: "Hyprland config backups are available here".to_owned(),
             profile_status: "Save a named snapshot of the current Hyprland config".to_owned(),
-            runtime_option_status: "Runtime options are applied through the allowlisted Hyprland IPC keyword interface".to_owned(),
+            runtime_option_status:
+                "Runtime options are applied through the allowlisted Hyprland IPC keyword interface"
+                    .to_owned(),
             layout_status: "Layout not queried".to_owned(),
             profile_name_input,
             config_editor,
@@ -1333,7 +1447,11 @@ impl HyprDesk {
     }
 
     fn toggle_launcher_favorite(&mut self, name: String, cx: &mut Context<Self>) {
-        if let Some(index) = self.launcher_favorites.iter().position(|item| item == &name) {
+        if let Some(index) = self
+            .launcher_favorites
+            .iter()
+            .position(|item| item == &name)
+        {
             self.launcher_favorites.remove(index);
             self.preference_notice = format!("Removed {name} from launcher favorites");
         } else {
@@ -1350,7 +1468,8 @@ impl HyprDesk {
             }
             let contents = self.launcher_favorites.join("\n");
             if let Err(error) = fs::write(&path, contents) {
-                self.preference_notice = format!("Favorite changed in session; save failed: {error}");
+                self.preference_notice =
+                    format!("Favorite changed in session; save failed: {error}");
             }
         } else {
             self.preference_notice = "Favorite changed in session; HOME is unavailable".to_owned();
@@ -1558,16 +1677,29 @@ impl HyprDesk {
                 ),
             )
             .child(
-                SidebarGroup::new("HOME").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
-                ])),
+                SidebarGroup::new("HOME").child(SidebarMenu::new().children([self.nav_item(
+                    Page::Home,
+                    "Home",
+                    IconName::LayoutDashboard,
+                    cx,
+                )])),
             )
             .child(
                 SidebarGroup::new("CONTROL CENTER").child(SidebarMenu::new().children([
-                    self.nav_item(Page::ControlCenter, "Control Center", IconName::LayoutDashboard, cx),
+                    self.nav_item(
+                        Page::ControlCenter,
+                        "Control Center",
+                        IconName::LayoutDashboard,
+                        cx,
+                    ),
                     self.nav_item(Page::Launcher, "App Launcher", IconName::Folder, cx),
                     self.nav_item(Page::Network, "Network Studio", IconName::Settings, cx),
-                    self.nav_item(Page::Sound, "Audio & Microphone Studio", IconName::Settings, cx),
+                    self.nav_item(
+                        Page::Sound,
+                        "Audio & Microphone Studio",
+                        IconName::Settings,
+                        cx,
+                    ),
                     self.nav_item(Page::Bluetooth, "Bluetooth Studio", IconName::Settings, cx),
                     self.nav_item(Page::Display, "Display & Focus", IconName::Monitor, cx),
                 ])),
@@ -1576,23 +1708,68 @@ impl HyprDesk {
                 SidebarGroup::new("DESIGN").child(SidebarMenu::new().children([
                     self.nav_item(Page::ThemeStudio, "Theme Studio", IconName::Settings, cx),
                     self.nav_item(Page::Windows, "Window Manager", IconName::Folder, cx),
-                    self.nav_item(Page::WindowRules, "Window Rules Studio", IconName::Settings, cx),
+                    self.nav_item(
+                        Page::WindowRules,
+                        "Window Rules Studio",
+                        IconName::Settings,
+                        cx,
+                    ),
                     self.nav_item(Page::Keybinds, "Keybind Studio", IconName::Inbox, cx),
-                    self.nav_item(Page::Workspaces, "Workspace Manager", IconName::Calendar, cx),
-                    self.nav_item(Page::LayoutStudio, "Layout Studio", IconName::LayoutDashboard, cx),
-                    self.nav_item(Page::AnimationStudio, "Animation Studio", IconName::Settings, cx),
-                    self.nav_item(Page::Appearance, "Appearance Studio", IconName::Settings, cx),
-                    self.nav_item(Page::InputDevices, "Input Devices Studio", IconName::Settings, cx),
+                    self.nav_item(
+                        Page::Workspaces,
+                        "Workspace Manager",
+                        IconName::Calendar,
+                        cx,
+                    ),
+                    self.nav_item(
+                        Page::LayoutStudio,
+                        "Layout Studio",
+                        IconName::LayoutDashboard,
+                        cx,
+                    ),
+                    self.nav_item(
+                        Page::AnimationStudio,
+                        "Animation Studio",
+                        IconName::Settings,
+                        cx,
+                    ),
+                    self.nav_item(
+                        Page::Appearance,
+                        "Appearance Studio",
+                        IconName::Settings,
+                        cx,
+                    ),
+                    self.nav_item(
+                        Page::InputDevices,
+                        "Input Devices Studio",
+                        IconName::Settings,
+                        cx,
+                    ),
                 ])),
             )
             .child(
                 SidebarGroup::new("CONFIGURATION").child(SidebarMenu::new().children([
                     self.nav_item(Page::ConfigEditor, "Config Studio", IconName::Inbox, cx),
-                    self.nav_item(Page::Integration, "Hyprland Integration Engine", IconName::Settings, cx),
+                    self.nav_item(
+                        Page::Integration,
+                        "Hyprland Integration Engine",
+                        IconName::Settings,
+                        cx,
+                    ),
                     self.nav_item(Page::Profiles, "Desktop Profiles", IconName::Folder, cx),
-                    self.nav_item(Page::BackupRestore, "Backup & Restore", IconName::Folder, cx),
+                    self.nav_item(
+                        Page::BackupRestore,
+                        "Backup & Restore",
+                        IconName::Folder,
+                        cx,
+                    ),
                     self.nav_item(Page::Diagnostics, "Diagnostics", IconName::Settings, cx),
-                    self.nav_item(Page::Activity, "System Activity Center", IconName::LayoutDashboard, cx),
+                    self.nav_item(
+                        Page::Activity,
+                        "System Activity Center",
+                        IconName::LayoutDashboard,
+                        cx,
+                    ),
                     self.nav_item(Page::Settings, "Settings", IconName::Settings, cx),
                     self.nav_item(Page::About, "About", IconName::Settings, cx),
                 ])),
@@ -1690,20 +1867,64 @@ impl HyprDesk {
     }
 
     fn render_home(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let workspace_count = self.snapshot.workspaces.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
-        let window_count = self.snapshot.windows.map(|v| v.to_string()).unwrap_or_else(|| "—".to_owned());
-        let card = |title: &'static str, subtitle: &'static str, basis: f32, content: gpui::AnyElement| {
-            v_flex().flex_1().min_w_0().flex_basis(px(basis)).gap_3().p_4().rounded(px(24.))
-                .bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-                .child(h_flex().items_center().justify_between()
-                    .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(title))
-                    .child(div().text_xs().text_color(cx.theme().muted_foreground).child(subtitle)))
-                .child(content)
+        let workspace_count = self
+            .snapshot
+            .workspaces
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "—".to_owned());
+        let window_count = self
+            .snapshot
+            .windows
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "—".to_owned());
+        let card =
+            |title: &'static str, subtitle: &'static str, basis: f32, content: gpui::AnyElement| {
+                v_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .flex_basis(px(basis))
+                    .gap_3()
+                    .p_4()
+                    .rounded(px(24.))
+                    .bg(cx.theme().popover)
+                    .border_1()
+                    .border_color(cx.theme().border)
+                    .child(
+                        h_flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .text_lg()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(cx.theme().foreground)
+                                    .child(title),
+                            )
+                            .child(
+                                div()
+                                    .text_xs()
+                                    .text_color(cx.theme().muted_foreground)
+                                    .child(subtitle),
+                            ),
+                    )
+                    .child(content)
+            };
+        let wifi_button = if self.wifi_radio == "Enabled" {
+            Button::new("home-wifi").primary()
+        } else {
+            Button::new("home-wifi").ghost()
         };
-        let wifi_button = if self.wifi_radio == "Enabled" { Button::new("home-wifi").primary() } else { Button::new("home-wifi").ghost() };
-        let bluetooth_button = if self.bluetooth_powered == "Powered on" { Button::new("home-bluetooth").secondary() } else { Button::new("home-bluetooth").ghost() };
+        let bluetooth_button = if self.bluetooth_powered == "Powered on" {
+            Button::new("home-bluetooth").secondary()
+        } else {
+            Button::new("home-bluetooth").ghost()
+        };
         let focus_is_on = self.dnd_enabled.to_lowercase().contains("enabled");
-        let focus_button = if focus_is_on { Button::new("home-focus-toggle").primary() } else { Button::new("home-focus-toggle").ghost() };
+        let focus_button = if focus_is_on {
+            Button::new("home-focus-toggle").primary()
+        } else {
+            Button::new("home-focus-toggle").ghost()
+        };
 
         let control_center = card(
             "Control Center",
@@ -1714,24 +1935,45 @@ impl HyprDesk {
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(wifi_button.label(format!("Wi-Fi · {}", self.wifi_radio)).on_click(cx.listener(|view, _, _, cx| {
-                            let enabled = view.wifi_radio != "Enabled";
-                            view.change_wifi_radio(enabled, cx);
-                        })))
-                        .child(bluetooth_button.label(format!("Bluetooth · {}", self.bluetooth_powered)).on_click(cx.listener(|view, _, _, cx| {
-                            let enabled = view.bluetooth_powered != "Powered on";
-                            view.change_bluetooth_power(enabled, cx);
-                        })))
+                        .child(
+                            wifi_button
+                                .label(format!("Wi-Fi · {}", self.wifi_radio))
+                                .on_click(cx.listener(|view, _, _, cx| {
+                                    let enabled = view.wifi_radio != "Enabled";
+                                    view.change_wifi_radio(enabled, cx);
+                                })),
+                        )
+                        .child(
+                            bluetooth_button
+                                .label(format!("Bluetooth · {}", self.bluetooth_powered))
+                                .on_click(cx.listener(|view, _, _, cx| {
+                                    let enabled = view.bluetooth_powered != "Powered on";
+                                    view.change_bluetooth_power(enabled, cx);
+                                })),
+                        )
                         .into_any_element(),
                 )
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(focus_button.label(format!("Focus · {}", if focus_is_on { "On" } else { "Off" })).on_click(cx.listener(|view, _, _, cx| {
-                            let enabled = !view.dnd_enabled.to_lowercase().contains("enabled");
-                            view.set_dnd(enabled, cx);
-                        })))
-                        .child(Button::new("home-nightlight").ghost().label("Night light · Unavailable").disabled(true))
+                        .child(
+                            focus_button
+                                .label(format!(
+                                    "Focus · {}",
+                                    if focus_is_on { "On" } else { "Off" }
+                                ))
+                                .on_click(cx.listener(|view, _, _, cx| {
+                                    let enabled =
+                                        !view.dnd_enabled.to_lowercase().contains("enabled");
+                                    view.set_dnd(enabled, cx);
+                                })),
+                        )
+                        .child(
+                            Button::new("home-nightlight")
+                                .ghost()
+                                .label("Night light · Unavailable")
+                                .disabled(true),
+                        )
                         .child(
                             Button::new("home-microphone")
                                 .ghost()
@@ -1753,14 +1995,35 @@ impl HyprDesk {
                         .p_3()
                         .rounded(px(16.))
                         .bg(cx.theme().background)
-                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Volume & brightness"))
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(cx.theme().foreground)
+                                .child("Volume & brightness"),
+                        )
                         .child(
                             h_flex()
                                 .items_center()
                                 .gap_2()
-                                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Volume"))
-                                .child(Slider::new(&self.audio_slider).flex_1().text_color(cx.theme().primary).disabled(self.audio_volume == "—"))
-                                .child(div().text_xs().text_color(cx.theme().foreground).child(self.audio_volume.clone()))
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(cx.theme().muted_foreground)
+                                        .child("Volume"),
+                                )
+                                .child(
+                                    Slider::new(&self.audio_slider)
+                                        .flex_1()
+                                        .text_color(cx.theme().primary)
+                                        .disabled(self.audio_volume == "—"),
+                                )
+                                .child(
+                                    div()
+                                        .text_xs()
+                                        .text_color(cx.theme().foreground)
+                                        .child(self.audio_volume.clone()),
+                                )
                                 .into_any_element(),
                         )
                         .when(self.brightness_percent != "—", |panel| {
@@ -1768,38 +2031,110 @@ impl HyprDesk {
                                 h_flex()
                                     .items_center()
                                     .gap_2()
-                                    .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Brightness"))
-                                    .child(Slider::new(&self.brightness_slider).flex_1().text_color(cx.theme().primary))
-                                    .child(div().text_xs().text_color(cx.theme().foreground).child(self.brightness_percent.clone()))
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(cx.theme().muted_foreground)
+                                            .child("Brightness"),
+                                    )
+                                    .child(
+                                        Slider::new(&self.brightness_slider)
+                                            .flex_1()
+                                            .text_color(cx.theme().primary),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(cx.theme().foreground)
+                                            .child(self.brightness_percent.clone()),
+                                    )
                                     .into_any_element(),
                             )
                         })
                         .child(
                             h_flex()
                                 .gap_2()
-                                .child(Button::new("home-sound-open").ghost().label("Sound controls →").on_click(cx.listener(|view, _, _, cx| {
-                                    view.page = Page::Sound;
-                                    cx.notify();
-                                })))
-                                .child(Button::new("home-display-open").ghost().label("Display controls →").on_click(cx.listener(|view, _, _, cx| {
-                                    view.page = Page::Display;
-                                    cx.notify();
-                                })))
+                                .child(
+                                    Button::new("home-sound-open")
+                                        .ghost()
+                                        .label("Sound controls →")
+                                        .on_click(cx.listener(|view, _, _, cx| {
+                                            view.page = Page::Sound;
+                                            cx.notify();
+                                        })),
+                                )
+                                .child(
+                                    Button::new("home-display-open")
+                                        .ghost()
+                                        .label("Display controls →")
+                                        .on_click(cx.listener(|view, _, _, cx| {
+                                            view.page = Page::Display;
+                                            cx.notify();
+                                        })),
+                                )
                                 .into_any_element(),
                         )
                         .into_any_element(),
                 )
-                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("NOW PLAYING"))
-                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(self.media_title.clone()))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.media_artist, self.media_album)))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} · {}", self.media_player, self.media_status)))
+                .child(
+                    div()
+                        .text_xs()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(cx.theme().muted_foreground)
+                        .child("NOW PLAYING"),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(cx.theme().foreground)
+                        .child(self.media_title.clone()),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(format!("{} · {}", self.media_artist, self.media_album)),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(cx.theme().muted_foreground)
+                        .child(format!("{} · {}", self.media_player, self.media_status)),
+                )
                 .child(
                     h_flex()
                         .gap_2()
-                        .child(Button::new("home-media-prev").ghost().label("Previous").on_click(cx.listener(|view, _, _, cx| view.media_action("previous", cx))))
-                        .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
-                        .child(Button::new("home-media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
-                        .child(Button::new("home-media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx))))
+                        .child(
+                            Button::new("home-media-prev")
+                                .ghost()
+                                .label("Previous")
+                                .on_click(
+                                    cx.listener(|view, _, _, cx| view.media_action("previous", cx)),
+                                ),
+                        )
+                        .child(
+                            Button::new("home-media-toggle")
+                                .ghost()
+                                .label("Play / Pause")
+                                .on_click(cx.listener(|view, _, _, cx| {
+                                    view.media_action("play-pause", cx)
+                                })),
+                        )
+                        .child(
+                            Button::new("home-media-next")
+                                .ghost()
+                                .label("Next")
+                                .on_click(
+                                    cx.listener(|view, _, _, cx| view.media_action("next", cx)),
+                                ),
+                        )
+                        .child(
+                            Button::new("home-media-refresh")
+                                .ghost()
+                                .label("Refresh")
+                                .on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx))),
+                        )
                         .into_any_element(),
                 )
                 .into_any_element(),
@@ -1848,7 +2183,10 @@ impl HyprDesk {
                         div()
                             .text_xs()
                             .text_color(cx.theme().muted_foreground)
-                            .child(format!("Hyprland · {} uptime · {}", self.system_snapshot.uptime, self.snapshot.status)),
+                            .child(format!(
+                                "Hyprland · {} uptime · {}",
+                                self.system_snapshot.uptime, self.snapshot.status
+                            )),
                     )
                     .child(
                         Button::new("home-quick-actions")
@@ -1905,25 +2243,17 @@ impl HyprDesk {
                     ),
             )
             .child(
-                h_flex()
-                    .gap_3()
-                    .children(
-                        [
-                            cx.theme().primary,
-                            cx.theme().secondary,
-                            cx.theme().accent,
-                            cx.theme().success,
-                            cx.theme().warning,
-                        ]
-                        .into_iter()
-                        .map(|color| {
-                            div()
-                                .flex_1()
-                                .h(px(54.))
-                                .rounded(px(12.))
-                                .bg(color)
-                        }),
-            ),
+                h_flex().gap_3().children(
+                    [
+                        cx.theme().primary,
+                        cx.theme().secondary,
+                        cx.theme().accent,
+                        cx.theme().success,
+                        cx.theme().warning,
+                    ]
+                    .into_iter()
+                    .map(|color| div().flex_1().h(px(54.)).rounded(px(12.)).bg(color)),
+                ),
             )
             .child(
                 div()
@@ -2030,18 +2360,12 @@ impl HyprDesk {
                     .text_color(cx.theme().foreground)
                     .child("Recent Activity"),
             )
-            .children(
-                self.activity_log
-                    .iter()
-                    .rev()
-                    .take(5)
-                    .map(|event| {
-                        div()
-                            .text_sm()
-                            .text_color(cx.theme().foreground)
-                            .child(format!("• {event}"))
-                    }),
-            )
+            .children(self.activity_log.iter().rev().take(5).map(|event| {
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().foreground)
+                    .child(format!("• {event}"))
+            }))
             .into_any_element();
         let header = h_flex()
             .items_center()
@@ -2082,7 +2406,11 @@ impl HyprDesk {
                             .bg(cx.theme().background)
                             .text_xs()
                             .text_color(cx.theme().muted_foreground)
-                            .child(format!("Updates · {}  |  Firewall · {}", self.system_snapshot.updates_status, self.system_snapshot.firewall_status)),
+                            .child(format!(
+                                "Updates · {}  |  Firewall · {}",
+                                self.system_snapshot.updates_status,
+                                self.system_snapshot.firewall_status
+                            )),
                     )
                     .child(
                         Button::new("home-launcher")
@@ -2111,10 +2439,14 @@ impl HyprDesk {
                     .child(
                         Button::new("home-theme")
                             .ghost()
-                            .label(if self.light_theme { "Dark theme" } else { "Light theme" })
-                            .on_click(cx.listener(|view, _, _, cx| {
-                                view.set_theme(!view.light_theme, cx)
-                            })),
+                            .label(if self.light_theme {
+                                "Dark theme"
+                            } else {
+                                "Light theme"
+                            })
+                            .on_click(
+                                cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx)),
+                            ),
                     )
                     .child(
                         Button::new("home-refresh")
@@ -2406,11 +2738,13 @@ impl HyprDesk {
         let name = self.profile_name_input.read(cx).value().to_string();
         let safe_name = name.trim();
         if safe_name.is_empty()
-            || !safe_name
-                .chars()
-                .all(|character| character.is_ascii_alphanumeric() || character == '-' || character == '_')
+            || !safe_name.chars().all(|character| {
+                character.is_ascii_alphanumeric() || character == '-' || character == '_'
+            })
         {
-            self.profile_status = "Use a profile name containing only ASCII letters, digits, hyphens or underscores".to_owned();
+            self.profile_status =
+                "Use a profile name containing only ASCII letters, digits, hyphens or underscores"
+                    .to_owned();
             cx.notify();
             return;
         }
@@ -2437,8 +2771,12 @@ impl HyprDesk {
     }
 
     fn apply_config_profile(&mut self, profile: PathBuf, cx: &mut Context<Self>) {
-        if !list_config_profiles().iter().any(|(_, path)| path == &profile) {
-            self.profile_status = "Apply refused · profile is not in the discovered profile list".to_owned();
+        if !list_config_profiles()
+            .iter()
+            .any(|(_, path)| path == &profile)
+        {
+            self.profile_status =
+                "Apply refused · profile is not in the discovered profile list".to_owned();
             cx.notify();
             return;
         }
@@ -2448,7 +2786,8 @@ impl HyprDesk {
             let result = cx
                 .background_spawn(async move {
                     let config = ConfigFile::discover().map_err(|error| error.to_string())?;
-                    let content = fs::read_to_string(&profile).map_err(|error| error.to_string())?;
+                    let content =
+                        fs::read_to_string(&profile).map_err(|error| error.to_string())?;
                     let path = config.path.to_string_lossy().into_owned();
                     apply_config(&path, &content).map_err(|error| error.to_string())
                 })
@@ -2469,8 +2808,12 @@ impl HyprDesk {
     }
 
     fn delete_config_profile(&mut self, profile: PathBuf, cx: &mut Context<Self>) {
-        if !list_config_profiles().iter().any(|(_, path)| path == &profile) {
-            self.profile_status = "Delete refused · profile is not in the discovered profile list".to_owned();
+        if !list_config_profiles()
+            .iter()
+            .any(|(_, path)| path == &profile)
+        {
+            self.profile_status =
+                "Delete refused · profile is not in the discovered profile list".to_owned();
             cx.notify();
             return;
         }
@@ -2485,7 +2828,10 @@ impl HyprDesk {
         let config_status = ConfigFile::discover()
             .and_then(|config| {
                 config.validate_syntax()?;
-                Ok(format!("Readable · syntax preflight passed · {}", config.path.display()))
+                Ok(format!(
+                    "Readable · syntax preflight passed · {}",
+                    config.path.display()
+                ))
             })
             .unwrap_or_else(|error| format!("Unavailable / invalid · {error}"));
         v_flex()
@@ -2675,8 +3021,12 @@ impl HyprDesk {
     }
 
     fn restore_config_backup(&mut self, backup: PathBuf, cx: &mut Context<Self>) {
-        if !list_config_backups().iter().any(|(_, path)| path == &backup) {
-            self.backup_status = "Restore refused · file is not in the discovered backup list".to_owned();
+        if !list_config_backups()
+            .iter()
+            .any(|(_, path)| path == &backup)
+        {
+            self.backup_status =
+                "Restore refused · file is not in the discovered backup list".to_owned();
             cx.notify();
             return;
         }
@@ -2718,7 +3068,14 @@ impl HyprDesk {
             "Utilities" => "Utility",
             _ => "",
         };
-        let known_categories = ["Network", "AudioVideo", "Development", "Office", "Graphics", "Utility"];
+        let known_categories = [
+            "Network",
+            "AudioVideo",
+            "Development",
+            "Office",
+            "Graphics",
+            "Utility",
+        ];
         let all_entries = self.launcher_entries.clone();
         let entries = all_entries
             .iter()
@@ -2727,8 +3084,12 @@ impl HyprDesk {
                 let matches_query = name.to_lowercase().contains(&query);
                 let matches_category = match selected_category.as_str() {
                     "All Apps" => true,
-                    "Others" => !categories.iter().any(|category| known_categories.contains(&category.as_str())),
-                    _ => categories.iter().any(|category| category.as_str() == category_key),
+                    "Others" => !categories
+                        .iter()
+                        .any(|category| known_categories.contains(&category.as_str())),
+                    _ => categories
+                        .iter()
+                        .any(|category| category.as_str() == category_key),
                 };
                 matches_query && matches_category
             })
@@ -2800,11 +3161,11 @@ impl HyprDesk {
                             .and_then(|value| value.to_str())
                             .unwrap_or("entry")
                     ))
-                        .ghost()
-                        .label(if is_favorite { "★" } else { "☆" })
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            view.toggle_launcher_favorite(favorite_name.clone(), cx)
-                        })),
+                    .ghost()
+                    .label(if is_favorite { "★" } else { "☆" })
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        view.toggle_launcher_favorite(favorite_name.clone(), cx)
+                    })),
                 )
         });
         let favorite_rows = all_entries
@@ -2856,7 +3217,9 @@ impl HyprDesk {
                         div()
                             .text_sm()
                             .text_color(cx.theme().muted_foreground)
-                            .child("Launch installed applications from native desktop-entry files."),
+                            .child(
+                                "Launch installed applications from native desktop-entry files.",
+                            ),
                     )
                     .child(
                         div()
@@ -2864,8 +3227,7 @@ impl HyprDesk {
                             .text_color(cx.theme().muted_foreground)
                             .child(format!(
                                 "{} matching applications · {}",
-                                entry_count,
-                                self.preference_notice
+                                entry_count, self.preference_notice
                             )),
                     ),
             )
@@ -2883,12 +3245,7 @@ impl HyprDesk {
             .child(
                 h_flex()
                     .gap_4()
-                    .child(
-                        v_flex()
-                            .w(px(170.))
-                            .gap_1()
-                            .children(category_buttons),
-                    )
+                    .child(v_flex().w(px(170.)).gap_1().children(category_buttons))
                     .child(
                         v_flex()
                             .flex_1()
@@ -3076,7 +3433,9 @@ impl HyprDesk {
         self.layout_status = "Reading general:layout from Hyprland IPC…".to_owned();
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { read_runtime_layout() }).await;
+            let result = cx
+                .background_spawn(async move { read_runtime_layout() })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 view.layout_status = result
                     .map(|layout| format!("Current layout · {layout}"))
@@ -3107,10 +3466,26 @@ impl HyprDesk {
 
     fn render_animation_studio(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let options = [
-            ("animations:enabled", "Animations", "Hyprland window and workspace animations"),
-            ("decoration:blur:enabled", "Blur", "Window and layer blur effects"),
-            ("decoration:shadow:enabled", "Shadows", "Window shadow rendering"),
-            ("misc:vfr", "Variable Frame Rate", "Reduce redraws when the desktop is idle"),
+            (
+                "animations:enabled",
+                "Animations",
+                "Hyprland window and workspace animations",
+            ),
+            (
+                "decoration:blur:enabled",
+                "Blur",
+                "Window and layer blur effects",
+            ),
+            (
+                "decoration:shadow:enabled",
+                "Shadows",
+                "Window shadow rendering",
+            ),
+            (
+                "misc:vfr",
+                "Variable Frame Rate",
+                "Reduce redraws when the desktop is idle",
+            ),
         ];
         v_flex()
             .size_full()
@@ -3192,9 +3567,7 @@ impl HyprDesk {
         let option_for_call = option.clone();
         cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move {
-                    set_runtime_bool_option(&option_for_call, enabled)
-                })
+                .background_spawn(async move { set_runtime_bool_option(&option_for_call, enabled) })
                 .await;
             let _ = this.update(cx, |view, cx| {
                 view.runtime_option_status = match result {
@@ -3370,7 +3743,9 @@ impl HyprDesk {
                     Ok(devices) => {
                         view.wifi_device_status = devices
                             .iter()
-                            .map(|device| format!("{} · {} · {}", device.interface, device.kind, device.state))
+                            .map(|device| {
+                                format!("{} · {} · {}", device.interface, device.kind, device.state)
+                            })
                             .collect::<Vec<_>>()
                             .join("\n");
                         view.wifi_status =
@@ -3581,9 +3956,7 @@ impl HyprDesk {
             cx.notify();
             return;
         }
-        self.bluetooth_status = format!(
-            "Pairing {address} through the BlueZ system agent…"
-        );
+        self.bluetooth_status = format!("Pairing {address} through the BlueZ system agent…");
         cx.notify();
         let worker_address = address.clone();
         cx.spawn(async move |this, cx| {
@@ -3608,7 +3981,8 @@ impl HyprDesk {
                         } else {
                             snapshot.known_devices.join("\n")
                         };
-                        view.bluetooth_status = format!("Paired {address} · BlueZ inventory read back");
+                        view.bluetooth_status =
+                            format!("Paired {address} · BlueZ inventory read back");
                     }
                     Err(error) => view.bluetooth_status = format!("Pairing failed: {error}"),
                 }
@@ -3723,7 +4097,7 @@ impl HyprDesk {
                                 (if snapshot.muted { "Muted" } else { "Not muted" }).to_owned()
                             })
                             .unwrap_or_else(|error| format!("Unavailable · {error}"));
-                        
+
                         view.audio_muted =
                             if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_devices = devices
@@ -3850,21 +4224,25 @@ impl HyprDesk {
         self.audio_status = format!("Setting output volume to {percent}%…");
         cx.notify();
         cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move {
-                set_default_audio_volume((percent as f32 / 100.0).clamp(0.0, 1.5))
-            }).await;
+            let result = cx
+                .background_spawn(async move {
+                    set_default_audio_volume((percent as f32 / 100.0).clamp(0.0, 1.5))
+                })
+                .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(snapshot) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
-                        view.audio_muted = if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_muted =
+                            if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_status = "Volume changed · read-back verified".to_owned();
                     }
                     Err(error) => view.audio_status = error.to_string(),
                 }
                 cx.notify();
             });
-        }).detach();
+        })
+        .detach();
     }
 
     fn change_audio_volume(&mut self, delta: f32, cx: &mut Context<Self>) {
@@ -3959,10 +4337,16 @@ impl HyprDesk {
                         view.media_status = snapshot
                             .status
                             .unwrap_or_else(|| "Status unavailable".to_owned());
-                        view.media_metadata = snapshot.metadata.unwrap_or_else(|| "Metadata unavailable".to_owned());
-                    view.media_title = snapshot.title.unwrap_or_else(|| "Unknown track".to_owned());
-                    view.media_artist = snapshot.artist.unwrap_or_else(|| "Unknown artist".to_owned());
-                    view.media_album = snapshot.album.unwrap_or_else(|| "Unknown album".to_owned());
+                        view.media_metadata = snapshot
+                            .metadata
+                            .unwrap_or_else(|| "Metadata unavailable".to_owned());
+                        view.media_title =
+                            snapshot.title.unwrap_or_else(|| "Unknown track".to_owned());
+                        view.media_artist = snapshot
+                            .artist
+                            .unwrap_or_else(|| "Unknown artist".to_owned());
+                        view.media_album =
+                            snapshot.album.unwrap_or_else(|| "Unknown album".to_owned());
                     }
                     Err(error) => view.media_status = error.to_string(),
                 }
@@ -4041,8 +4425,7 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.brightness_percent = format!("{}%", snapshot.percent);
-                        
-                    },
+                    }
                     Err(error) => view.brightness_status = error.to_string(),
                 }
                 cx.notify();
@@ -5379,12 +5762,7 @@ impl Render for HyprDesk {
             .flex_1()
             .min_w_0()
             .child(page_header)
-            .child(
-                div()
-                    .flex_1()
-                    .overflow_y_scrollbar()
-                    .child(page_content),
-            );
+            .child(div().flex_1().overflow_y_scrollbar().child(page_content));
         let layout = if self.standalone_page {
             main_panel.into_any_element()
         } else {
@@ -5394,10 +5772,7 @@ impl Render for HyprDesk {
                 .child(main_panel)
                 .into_any_element()
         };
-        v_flex()
-            .size_full()
-            .bg(cx.theme().background)
-            .child(layout)
+        v_flex().size_full().bg(cx.theme().background).child(layout)
     }
 }
 
@@ -5417,10 +5792,8 @@ fn list_config_profiles() -> Vec<(String, PathBuf)> {
             }
             let path = file.path();
             let name = path.file_name()?.to_str()?.to_owned();
-            name.ends_with(".profile").then_some((
-                name.trim_end_matches(".profile").to_owned(),
-                path,
-            ))
+            name.ends_with(".profile")
+                .then_some((name.trim_end_matches(".profile").to_owned(), path))
         })
         .collect::<Vec<_>>();
     profiles.sort_by(|left, right| left.0.cmp(&right.0));
@@ -5439,8 +5812,7 @@ fn list_config_backups() -> Vec<(String, PathBuf)> {
                     }
                     let path = file.path();
                     let name = path.file_name()?.to_str()?.to_owned();
-                    (name.starts_with(&prefix) && name.contains(".backup-"))
-                        .then_some((name, path))
+                    (name.starts_with(&prefix) && name.contains(".backup-")).then_some((name, path))
                 }));
             }
         }
@@ -5454,8 +5826,7 @@ fn list_config_backups() -> Vec<(String, PathBuf)> {
                 }
                 let path = file.path();
                 let name = path.file_name()?.to_str()?.to_owned();
-                name.starts_with("hyprdesk-config-")
-                    .then_some((name, path))
+                name.starts_with("hyprdesk-config-").then_some((name, path))
             }));
         }
     }
@@ -5525,15 +5896,19 @@ fn format_inventory_lines(entries: &[String]) -> String {
 }
 
 fn window_rule_inventory(content: &str) -> String {
-    let rules = content.lines().enumerate().filter(|(_, line)| {
-        let trimmed = line.trim();
-        !trimmed.starts_with('#') && (
-            trimmed.starts_with("windowrule")
-            || trimmed.starts_with("windowrulev2")
-            || trimmed.contains("windowrule =")
-            || trimmed.contains("windowrulev2 =")
-        )
-    }).map(|(number, line)| format!("{:>5}  {}", number + 1, line)).collect::<Vec<_>>();
+    let rules = content
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| {
+            let trimmed = line.trim();
+            !trimmed.starts_with('#')
+                && (trimmed.starts_with("windowrule")
+                    || trimmed.starts_with("windowrulev2")
+                    || trimmed.contains("windowrule =")
+                    || trimmed.contains("windowrulev2 ="))
+        })
+        .map(|(number, line)| format!("{:>5}  {}", number + 1, line))
+        .collect::<Vec<_>>();
     if rules.is_empty() {
         "No literal window-rule directives found. Lua-generated/dynamic rules require parser-aware inspection.".to_owned()
     } else {
@@ -5593,22 +5968,25 @@ mod desktop_entry_tests {
 
     #[test]
     fn window_rule_inventory_reports_empty_or_dynamic_configs_honestly() {
-        assert!(window_rule_inventory("exec = lua-generated-rules").contains("Lua-generated/dynamic"));
+        assert!(
+            window_rule_inventory("exec = lua-generated-rules").contains("Lua-generated/dynamic")
+        );
     }
     use super::desktop_entry_info;
 
     #[test]
     fn launcher_only_includes_visible_application_entries() {
         let desktop = "[Desktop Entry]\nType=Application\nName=Terminal\nExec=kitty\n";
-        assert_eq!(desktop_entry_info(desktop), Some(("Terminal".to_owned(), Vec::new())));
+        assert_eq!(
+            desktop_entry_info(desktop),
+            Some(("Terminal".to_owned(), Vec::new()))
+        );
         assert_eq!(
             desktop_entry_info("[Desktop Entry]\nType=Link\nName=Website\n"),
             None
         );
         assert_eq!(
-            desktop_entry_info(
-                "[Desktop Entry]\nType=Application\nName=Hidden\nNoDisplay=true\n"
-            ),
+            desktop_entry_info("[Desktop Entry]\nType=Application\nName=Hidden\nNoDisplay=true\n"),
             None
         );
     }
@@ -5628,8 +6006,12 @@ mod desktop_entry_tests {
 
     #[test]
     fn launcher_ignores_names_outside_desktop_entry_group() {
-        let desktop = "[Desktop Action New]\nName=Action\n[Desktop Entry]\nType=Application\nName=Main App\n";
-        assert_eq!(desktop_entry_info(desktop), Some(("Main App".to_owned(), Vec::new())));
+        let desktop =
+            "[Desktop Action New]\nName=Action\n[Desktop Entry]\nType=Application\nName=Main App\n";
+        assert_eq!(
+            desktop_entry_info(desktop),
+            Some(("Main App".to_owned(), Vec::new()))
+        );
     }
 }
 

@@ -51,7 +51,9 @@ pub fn parse_default_audio_output(output: &str) -> Result<AudioSnapshot, AudioPr
         .ok_or_else(|| AudioProviderError::InvalidOutput(output.trim().to_owned()))?;
     Ok(AudioSnapshot {
         volume,
-        muted: output.split_whitespace().any(|field| field.eq_ignore_ascii_case("[MUTED]")),
+        muted: output
+            .split_whitespace()
+            .any(|field| field.eq_ignore_ascii_case("[MUTED]")),
     })
 }
 
@@ -319,8 +321,7 @@ mod inventory_validation_tests {
 
     #[test]
     fn marks_default_only_when_provider_row_has_star() {
-        let devices =
-            parse_audio_devices("Audio\n ├─ Sinks:\n │  * 1. Default\n │    2. Other\n");
+        let devices = parse_audio_devices("Audio\n ├─ Sinks:\n │  * 1. Default\n │    2. Other\n");
         assert!(devices[0].is_default);
         assert!(!devices[1].is_default);
     }

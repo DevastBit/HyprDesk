@@ -17,9 +17,10 @@ mod config_tests;
 
 pub mod system;
 pub use system::{
-    BatterySnapshot, CpuSnapshot, DiskSnapshot, GpuSnapshot, HostReadError, HostSnapshot, MemorySnapshot,
-    ProcessSnapshot, NetworkSnapshot, read_network_snapshot, read_disk_snapshot, read_cpu_temperature_celsius, read_batteries, read_cpu, read_gpu_snapshots, read_host_snapshot, read_memory,
-    read_processes, read_uptime,
+    BatterySnapshot, CpuSnapshot, DiskSnapshot, GpuSnapshot, HostReadError, HostSnapshot,
+    MemorySnapshot, NetworkSnapshot, ProcessSnapshot, read_batteries, read_cpu,
+    read_cpu_temperature_celsius, read_disk_snapshot, read_gpu_snapshots, read_host_snapshot,
+    read_memory, read_network_snapshot, read_processes, read_uptime,
 };
 
 pub mod providers;
@@ -34,16 +35,17 @@ pub use network::{
 
 pub mod bluetooth;
 pub use bluetooth::{
-    BluetoothDevice, BluetoothProviderError, BluetoothSnapshot, read_bluetooth_snapshot,
-    forget_bluetooth_device, pair_bluetooth_device, set_bluetooth_device_connection,
+    BluetoothDevice, BluetoothProviderError, BluetoothSnapshot, forget_bluetooth_device,
+    pair_bluetooth_device, read_bluetooth_snapshot, set_bluetooth_device_connection,
     set_bluetooth_discovery, set_bluetooth_power,
 };
 
 pub mod audio;
 pub use audio::{
     AudioDevice, AudioProviderError, AudioSnapshot, parse_audio_devices, read_audio_devices,
-    read_default_audio, read_default_audio_source, set_default_audio_device, set_default_audio_mute,
-    set_default_audio_source, set_default_audio_source_mute, set_default_audio_volume,
+    read_default_audio, read_default_audio_source, set_default_audio_device,
+    set_default_audio_mute, set_default_audio_source, set_default_audio_source_mute,
+    set_default_audio_volume,
 };
 
 pub mod media;

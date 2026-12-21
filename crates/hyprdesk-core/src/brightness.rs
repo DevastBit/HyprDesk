@@ -36,8 +36,9 @@ fn brightnessctl(args: &[&str]) -> Result<String, BrightnessProviderError> {
     if !super::providers::discover_provider_capabilities().brightness_cli {
         return Err(BrightnessProviderError::ProviderMissing);
     }
-    let output = super::providers::command_output_timeout("brightnessctl", args, Duration::from_secs(4))
-        .map_err(|error| BrightnessProviderError::CommandFailed(error.to_string()))?;
+    let output =
+        super::providers::command_output_timeout("brightnessctl", args, Duration::from_secs(4))
+            .map_err(|error| BrightnessProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(BrightnessProviderError::CommandFailed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),

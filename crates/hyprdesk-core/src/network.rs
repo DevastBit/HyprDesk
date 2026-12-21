@@ -229,8 +229,12 @@ pub fn activate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, Netwo
             "invalid saved profile name".to_owned(),
         ));
     }
-    let output = super::providers::command_output_timeout("nmcli", &["--wait", "15", "connection", "up", "id", name], Duration::from_secs(20))
-        .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
+    let output = super::providers::command_output_timeout(
+        "nmcli",
+        &["--wait", "15", "connection", "up", "id", name],
+        Duration::from_secs(20),
+    )
+    .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(NetworkProviderError::CommandFailed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -257,8 +261,12 @@ pub fn deactivate_saved_connection(name: &str) -> Result<Vec<NetworkDevice>, Net
             "invalid saved profile name".to_owned(),
         ));
     }
-    let output = super::providers::command_output_timeout("nmcli", &["--wait", "15", "connection", "down", "id", name], Duration::from_secs(20))
-        .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
+    let output = super::providers::command_output_timeout(
+        "nmcli",
+        &["--wait", "15", "connection", "down", "id", name],
+        Duration::from_secs(20),
+    )
+    .map_err(|error| NetworkProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(NetworkProviderError::CommandFailed(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),

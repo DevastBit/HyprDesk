@@ -72,7 +72,11 @@ impl HyprlandIpc {
     }
 
     pub fn hyprctl_json<T: DeserializeOwned>(&self, command: &str) -> Result<T, IpcError> {
-        let output = crate::providers::command_output_timeout(&self.session.hyprctl, &["-j", command], Duration::from_secs(4))?;
+        let output = crate::providers::command_output_timeout(
+            &self.session.hyprctl,
+            &["-j", command],
+            Duration::from_secs(4),
+        )?;
         if !output.status.success() {
             return Err(IpcError::Command(
                 String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -82,7 +86,11 @@ impl HyprlandIpc {
     }
 
     pub fn version(&self) -> Result<String, IpcError> {
-        let output = crate::providers::command_output_timeout(&self.session.hyprctl, &["version"], Duration::from_secs(4))?;
+        let output = crate::providers::command_output_timeout(
+            &self.session.hyprctl,
+            &["version"],
+            Duration::from_secs(4),
+        )?;
         if !output.status.success() {
             return Err(IpcError::Command(
                 String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -127,7 +135,11 @@ mod tests {
 /// Read the current runtime Hyprland layout from the allowlisted general:layout option.
 pub fn read_runtime_layout() -> Result<String, IpcError> {
     let ipc = HyprlandIpc::discover()?;
-    let output = crate::providers::command_output_timeout(&ipc.session.hyprctl, &["getoption", "general:layout"], Duration::from_secs(4))?;
+    let output = crate::providers::command_output_timeout(
+        &ipc.session.hyprctl,
+        &["getoption", "general:layout"],
+        Duration::from_secs(4),
+    )?;
     if !output.status.success() {
         return Err(IpcError::Command(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -139,7 +151,12 @@ pub fn read_runtime_layout() -> Result<String, IpcError> {
         .find_map(|line| line.trim().strip_prefix("str:"))
         .map(str::trim)
         .filter(|value| matches!(*value, "dwindle" | "master"))
-        .ok_or_else(|| IpcError::Command(format!("unrecognized general:layout output: {}", text.trim())))?;
+        .ok_or_else(|| {
+            IpcError::Command(format!(
+                "unrecognized general:layout output: {}",
+                text.trim()
+            ))
+        })?;
     Ok(layout.to_owned())
 }
 
@@ -151,14 +168,26 @@ pub fn set_runtime_layout(layout: &str) -> Result<String, IpcError> {
     let ipc = HyprlandIpc::discover()?;
     let output = if config_uses_lua()? {
         let expression = format!("hl.config({{ general = {{ layout = \"{layout}\" }} }})");
-        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["eval", &expression], Duration::from_secs(4))?
+        crate::providers::command_output_timeout(
+            &ipc.session.hyprctl,
+            &["eval", &expression],
+            Duration::from_secs(4),
+        )?
     } else {
-        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["keyword", "general:layout", layout], Duration::from_secs(4))?
+        crate::providers::command_output_timeout(
+            &ipc.session.hyprctl,
+            &["keyword", "general:layout", layout],
+            Duration::from_secs(4),
+        )?
     };
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
     if !output.status.success() || (!stdout.is_empty() && stdout != "ok") || !stderr.is_empty() {
-        return Err(IpcError::Command(if stderr.is_empty() { stdout } else { stderr }));
+        return Err(IpcError::Command(if stderr.is_empty() {
+            stdout
+        } else {
+            stderr
+        }));
     }
     let current = read_runtime_layout()?;
     if current != layout {
@@ -172,11 +201,19 @@ pub fn set_runtime_layout(layout: &str) -> Result<String, IpcError> {
 fn lua_runtime_option_expression(option: &str, enabled: bool) -> Result<String, IpcError> {
     let value = if enabled { "true" } else { "false" };
     match option {
-        "animations:enabled" => Ok(format!("hl.config({{ animations = {{ enabled = {value} }} }})")),
-        "decoration:blur:enabled" => Ok(format!("hl.config({{ decoration = {{ blur = {{ enabled = {value} }} }} }})")),
-        "decoration:shadow:enabled" => Ok(format!("hl.config({{ decoration = {{ shadow = {{ enabled = {value} }} }} }})")),
+        "animations:enabled" => Ok(format!(
+            "hl.config({{ animations = {{ enabled = {value} }} }})"
+        )),
+        "decoration:blur:enabled" => Ok(format!(
+            "hl.config({{ decoration = {{ blur = {{ enabled = {value} }} }} }})"
+        )),
+        "decoration:shadow:enabled" => Ok(format!(
+            "hl.config({{ decoration = {{ shadow = {{ enabled = {value} }} }} }})"
+        )),
         "misc:vfr" => Ok(format!("hl.config({{ misc = {{ vfr = {value} }} }})")),
-        _ => Err(IpcError::Command(format!("unsupported runtime option: {option}"))),
+        _ => Err(IpcError::Command(format!(
+            "unsupported runtime option: {option}"
+        ))),
     }
 }
 
@@ -196,14 +233,26 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
     let value = if enabled { "true" } else { "false" };
     let output = if config_uses_lua()? {
         let expression = lua_runtime_option_expression(option, enabled)?;
-        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["eval", &expression], Duration::from_secs(4))?
+        crate::providers::command_output_timeout(
+            &ipc.session.hyprctl,
+            &["eval", &expression],
+            Duration::from_secs(4),
+        )?
     } else {
-        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["keyword", option, value], Duration::from_secs(4))?
+        crate::providers::command_output_timeout(
+            &ipc.session.hyprctl,
+            &["keyword", option, value],
+            Duration::from_secs(4),
+        )?
     };
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
     if !output.status.success() || (!stdout.is_empty() && stdout != "ok") || !stderr.is_empty() {
-        return Err(IpcError::Command(if stderr.is_empty() { stdout } else { stderr }));
+        return Err(IpcError::Command(if stderr.is_empty() {
+            stdout
+        } else {
+            stderr
+        }));
     }
     ipc.hyprctl_json(&format!("getoption {option}"))
 }
@@ -211,18 +260,31 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
 /// Switch to a numbered workspace in the active Hyprland session.
 /// Only conventional positive workspace IDs are accepted; no dispatcher text is exposed.
 fn config_uses_lua() -> Result<bool, IpcError> {
-    let config = crate::ConfigFile::discover()
-        .map_err(|error| IpcError::Command(format!("cannot determine Hyprland config parser: {error}")))?;
-    Ok(config.path.extension().and_then(|extension| extension.to_str()) == Some("lua"))
+    let config = crate::ConfigFile::discover().map_err(|error| {
+        IpcError::Command(format!("cannot determine Hyprland config parser: {error}"))
+    })?;
+    Ok(config
+        .path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        == Some("lua"))
 }
 
 fn dispatch_expression(dispatcher: &str) -> Result<(), IpcError> {
     let ipc = HyprlandIpc::discover()?;
-    let output = crate::providers::command_output_timeout(&ipc.session.hyprctl, &["dispatch", dispatcher], Duration::from_secs(4))?;
+    let output = crate::providers::command_output_timeout(
+        &ipc.session.hyprctl,
+        &["dispatch", dispatcher],
+        Duration::from_secs(4),
+    )?;
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
     if !output.status.success() || (!stdout.is_empty() && stdout != "ok") || !stderr.is_empty() {
-        return Err(IpcError::Command(if stderr.is_empty() { stdout } else { stderr }));
+        return Err(IpcError::Command(if stderr.is_empty() {
+            stdout
+        } else {
+            stderr
+        }));
     }
     Ok(())
 }
@@ -332,9 +394,18 @@ mod lua_runtime_expression_tests {
 
     #[test]
     fn lua_runtime_option_expressions_are_allowlisted_and_structured() {
-        assert_eq!(lua_runtime_option_expression("animations:enabled", true).unwrap(), "hl.config({ animations = { enabled = true } })");
-        assert_eq!(lua_runtime_option_expression("decoration:blur:enabled", false).unwrap(), "hl.config({ decoration = { blur = { enabled = false } } })");
-        assert_eq!(lua_runtime_option_expression("misc:vfr", true).unwrap(), "hl.config({ misc = { vfr = true } })");
+        assert_eq!(
+            lua_runtime_option_expression("animations:enabled", true).unwrap(),
+            "hl.config({ animations = { enabled = true } })"
+        );
+        assert_eq!(
+            lua_runtime_option_expression("decoration:blur:enabled", false).unwrap(),
+            "hl.config({ decoration = { blur = { enabled = false } } })"
+        );
+        assert_eq!(
+            lua_runtime_option_expression("misc:vfr", true).unwrap(),
+            "hl.config({ misc = { vfr = true } })"
+        );
         assert!(lua_runtime_option_expression("exec:arbitrary", true).is_err());
     }
 }

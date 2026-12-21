@@ -23,7 +23,7 @@ use gpui_kit::component::{
 use gpui_kit::*;
 use gpui::prelude::FluentBuilder;
 use hyprdesk_core::{
-    AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, NetworkSnapshot,
+    AudioDevice, ConfigFile, DiskSnapshot, EventStream, HostSnapshot, HyprlandEvent, HyprlandIpc, NetworkSnapshot, WifiNetwork,
     SavedConnection, activate_saved_connection, close_window, deactivate_saved_connection,
     discover_provider_capabilities, focus_window, forget_bluetooth_device, media_transport,
     read_audio_devices, read_backlight_brightness, read_bluetooth_snapshot, read_default_audio,
@@ -858,6 +858,7 @@ struct HyprDesk {
     wifi_status: String,
     wifi_radio: String,
     wifi_networks: String,
+    wifi_scan: Vec<WifiNetwork>,
     wifi_saved_profiles: String,
     wifi_first_profile: String,
     wifi_profiles: Vec<SavedConnection>,
@@ -1169,6 +1170,7 @@ impl HyprDesk {
             wifi_status: "Not queried yet · NetworkManager provider required".to_owned(),
             wifi_radio: "—".to_owned(),
             wifi_networks: "—".to_owned(),
+            wifi_scan: Vec::new(),
             wifi_saved_profiles: "Saved profile inventory not queried".to_owned(),
             wifi_first_profile: String::new(),
             wifi_profiles: Vec::new(),
@@ -1915,6 +1917,7 @@ impl HyprDesk {
             let _ = this.update(cx, |view, cx| {
                 match result {
                     (Ok(snapshot), profiles) => {
+                        view.wifi_scan = snapshot.networks.clone();
                         view.wifi_radio = if snapshot.radio_enabled {
                             "Enabled".to_owned()
                         } else {
@@ -1975,6 +1978,7 @@ impl HyprDesk {
                     }
                     (Err(error), _) => {
                         view.wifi_radio = "Unavailable".to_owned();
+                        view.wifi_scan.clear();
                         view.wifi_networks = "No network data".to_owned();
                         view.wifi_saved_profiles = "Saved profile list unavailable".to_owned();
                         view.wifi_first_profile.clear();
@@ -2965,6 +2969,15 @@ impl HyprDesk {
                                     .text_color(cx.theme().foreground)
                                     .child(self.wifi_networks.clone()),
                             )
+                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().muted_foreground).child("Nearby scanned networks"))
+                            .child(v_flex().gap_1().children(self.wifi_scan.iter().enumerate().map(|(index, network)| {
+                                let profile = self.wifi_profiles.iter().find(|profile| profile.name == network.ssid).map(|profile| profile.name.clone());
+                                let target = profile.clone().unwrap_or_default();
+                                let label = format!("{}{} · {}% · {}", if network.in_use { "● " } else { "" }, network.ssid, network.signal_percent.unwrap_or(0), if profile.is_some() { "Saved · Connect" } else { "Not saved · connect unavailable" });
+                                h_flex().items_center().justify_between().gap_2()
+                                    .child(div().flex_1().min_w_0().text_xs().text_color(cx.theme().foreground).child(label))
+                                    .child(Button::new(format!("cc-wifi-scan-connect-{index}")).ghost().label("Connect").disabled(target.is_empty()).on_click(cx.listener(move |view, _, _, cx| view.activate_saved_network_profile(target.clone(), cx))))
+                            }))
                             .child(
                                 v_flex().gap_1().children(self.wifi_profiles.iter().enumerate().map(|(index, profile)| {
                                     let activate_name = profile.name.clone();

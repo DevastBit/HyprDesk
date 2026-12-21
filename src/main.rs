@@ -1532,6 +1532,16 @@ impl HyprDesk {
                 ])),
             )
             .child(
+                SidebarGroup::new("CONTROL CENTER").child(SidebarMenu::new().children([
+                    self.nav_item(Page::ControlCenter, "Control Center", IconName::LayoutDashboard, cx),
+                    self.nav_item(Page::Launcher, "App Launcher", IconName::Folder, cx),
+                    self.nav_item(Page::Network, "Network Studio", IconName::Settings, cx),
+                    self.nav_item(Page::Sound, "Audio & Microphone Studio", IconName::Settings, cx),
+                    self.nav_item(Page::Bluetooth, "Bluetooth Studio", IconName::Settings, cx),
+                    self.nav_item(Page::Display, "Display & Focus", IconName::Monitor, cx),
+                ])),
+            )
+            .child(
                 SidebarGroup::new("DESIGN").child(SidebarMenu::new().children([
                     self.nav_item(Page::ThemeStudio, "Theme Studio", IconName::Settings, cx),
                     self.nav_item(Page::Windows, "Window Manager", IconName::Folder, cx),

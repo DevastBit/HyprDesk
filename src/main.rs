@@ -659,7 +659,7 @@ impl Default for SystemSnapshot {
 }
 
 fn read_local_clock() -> (String, String) {
-    let output = std::process::Command::new("date").arg("+%H|%A, %d %B").output();
+    let output = std::process::Command::new("date").env("LC_TIME", "C").arg("+%H|%A, %d %B").output();
     let Ok(output) = output else { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); };
     if !output.status.success() { return ("Welcome back".to_owned(), "Date unavailable".to_owned()); }
     let value = String::from_utf8_lossy(&output.stdout);

@@ -6,6 +6,7 @@
 use std::os::unix::fs::PermissionsExt;
 use std::{
     env,
+    ffi::OsStr,
     io::{self, Read},
     path::Path,
     process::{Command, Output, Stdio},
@@ -16,7 +17,7 @@ use std::{
 /// Run an argv-safe optional provider command with a bounded wait.
 /// Pipe readers run on dedicated threads so a full output pipe cannot block
 /// the child while the timeout supervisor is waiting.
-pub fn command_output_timeout(program: &str, args: &[&str], timeout: Duration) -> io::Result<Output> {
+pub fn command_output_timeout(program: impl AsRef<OsStr>, args: &[&str], timeout: Duration) -> io::Result<Output> {
     let mut child = Command::new(program)
         .args(args)
         .stdout(Stdio::piped())
@@ -44,7 +45,7 @@ pub fn command_output_timeout(program: &str, args: &[&str], timeout: Duration) -
                 let _ = stderr_reader.join();
                 return Err(io::Error::new(
                     io::ErrorKind::TimedOut,
-                    format!("{program} exceeded {} ms timeout", timeout.as_millis()),
+                    format!("{} exceeded {} ms timeout", program.as_ref().to_string_lossy(), timeout.as_millis()),
                 ));
             }
             Err(error) => {

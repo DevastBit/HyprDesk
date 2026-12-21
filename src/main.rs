@@ -846,8 +846,10 @@ impl HyprDesk {
     fn new(cx: &mut Context<Self>, light_theme: bool) -> Self {
         let (sender, receiver) = mpsc::channel();
         let (system_sender, system_receiver) = mpsc::channel();
-        let audio_slider = cx.new(|_| SliderState::new().min(0.0).max(150.0).step(1.0).default_value(50.0));
-        let brightness_slider = cx.new(|_| SliderState::new().min(0.0).max(100.0).step(1.0).default_value(50.0));
+        let audio_initial = read_default_audio_snapshot().ok().map(|snapshot| (snapshot.volume * 100.0).clamp(0.0, 150.0)).unwrap_or(50.0);
+        let brightness_initial = read_backlight_snapshot().ok().map(|snapshot| snapshot.percent as f32).unwrap_or(50.0);
+        let audio_slider = cx.new(|_| SliderState::new().min(0.0).max(150.0).step(1.0).default_value(audio_initial));
+        let brightness_slider = cx.new(|_| SliderState::new().min(0.0).max(100.0).step(1.0).default_value(brightness_initial));
         cx.subscribe(&audio_slider, |view, _, event: &SliderEvent, cx| match event {
             SliderEvent::Change(_) => cx.notify(),
             SliderEvent::Release(value) => view.set_audio_volume_absolute(value.start().round() as u8, cx),

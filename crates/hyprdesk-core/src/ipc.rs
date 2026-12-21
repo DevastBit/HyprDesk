@@ -1,5 +1,5 @@
 use serde::de::DeserializeOwned;
-use std::{env, io, os::unix::net::UnixStream, path::PathBuf, process::Command, time::Duration};
+use std::{env, io, os::unix::net::UnixStream, path::PathBuf, time::Duration};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -72,9 +72,7 @@ impl HyprlandIpc {
     }
 
     pub fn hyprctl_json<T: DeserializeOwned>(&self, command: &str) -> Result<T, IpcError> {
-        let output = Command::new(&self.session.hyprctl)
-            .args(["-j", command])
-            .output()?;
+        let output = crate::providers::command_output_timeout(&self.session.hyprctl, &["-j", command], Duration::from_secs(4))?;
         if !output.status.success() {
             return Err(IpcError::Command(
                 String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -84,9 +82,7 @@ impl HyprlandIpc {
     }
 
     pub fn version(&self) -> Result<String, IpcError> {
-        let output = Command::new(&self.session.hyprctl)
-            .arg("version")
-            .output()?;
+        let output = crate::providers::command_output_timeout(&self.session.hyprctl, &["version"], Duration::from_secs(4))?;
         if !output.status.success() {
             return Err(IpcError::Command(
                 String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -131,9 +127,7 @@ mod tests {
 /// Read the current runtime Hyprland layout from the allowlisted general:layout option.
 pub fn read_runtime_layout() -> Result<String, IpcError> {
     let ipc = HyprlandIpc::discover()?;
-    let output = Command::new(&ipc.session.hyprctl)
-        .args(["getoption", "general:layout"])
-        .output()?;
+    let output = crate::providers::command_output_timeout(&ipc.session.hyprctl, &["getoption", "general:layout"], Duration::from_secs(4))?;
     if !output.status.success() {
         return Err(IpcError::Command(
             String::from_utf8_lossy(&output.stderr).trim().to_owned(),
@@ -157,11 +151,9 @@ pub fn set_runtime_layout(layout: &str) -> Result<String, IpcError> {
     let ipc = HyprlandIpc::discover()?;
     let output = if config_uses_lua()? {
         let expression = format!("hl.config({{ general = {{ layout = \"{layout}\" }} }})");
-        Command::new(&ipc.session.hyprctl).args(["eval", &expression]).output()?
+        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["eval", &expression], Duration::from_secs(4))?
     } else {
-        Command::new(&ipc.session.hyprctl)
-            .args(["keyword", "general:layout", layout])
-            .output()?
+        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["keyword", "general:layout", layout], Duration::from_secs(4))?
     };
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
@@ -199,9 +191,9 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
             "misc:vfr" => format!("hl.config({{ misc = {{ vfr = {value} }} }})"),
             _ => return Err(IpcError::Command(format!("unsupported runtime option: {option}"))),
         };
-        Command::new(&ipc.session.hyprctl).args(["eval", &expression]).output()?
+        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["eval", &expression], Duration::from_secs(4))?
     } else {
-        Command::new(&ipc.session.hyprctl).args(["keyword", option, value]).output()?
+        crate::providers::command_output_timeout(&ipc.session.hyprctl, &["keyword", option, value], Duration::from_secs(4))?
     };
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
@@ -221,9 +213,7 @@ fn config_uses_lua() -> Result<bool, IpcError> {
 
 fn dispatch_expression(dispatcher: &str) -> Result<(), IpcError> {
     let ipc = HyprlandIpc::discover()?;
-    let output = Command::new(&ipc.session.hyprctl)
-        .args(["dispatch", dispatcher])
-        .output()?;
+    let output = crate::providers::command_output_timeout(&ipc.session.hyprctl, &["dispatch", dispatcher], Duration::from_secs(4))?;
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_owned();
     if !output.status.success() || (!stdout.is_empty() && stdout != "ok") || !stderr.is_empty() {

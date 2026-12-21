@@ -36,9 +36,7 @@ fn noctalia(args: &[&str]) -> Result<String, NoctaliaProviderError> {
     if !env::split_paths(&path).any(|directory| directory.join("noctalia").is_file()) {
         return Err(NoctaliaProviderError::ProviderMissing);
     }
-    let output = Command::new("noctalia")
-        .args(args)
-        .output()
+    let output = super::providers::command_output_timeout("noctalia", args, Duration::from_secs(4))
         .map_err(|error| NoctaliaProviderError::CommandFailed(error.to_string()))?;
     if !output.status.success() {
         return Err(NoctaliaProviderError::CommandFailed(

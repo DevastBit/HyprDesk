@@ -456,7 +456,7 @@ mod network_snapshot_tests {
 
     #[test]
     fn network_snapshot_sums_physical_interfaces_and_skips_loopback() {
-        let sample = "Inter-| Receive | Transmit\\n face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\\n lo: 100 1 0 0 0 0 0 0 200 2 0 0 0 0 0 0\\n enp2s0: 300 3 0 0 0 0 0 0 400 4 0 0 0 0 0 0\\n wlan0: 50 1 0 0 0 0 0 0 70 1 0 0 0 0 0 0";
+        let sample = "Inter-| Receive | Transmit\n face |bytes packets errs drop fifo frame compressed multicast|bytes packets errs drop fifo colls carrier compressed\n lo: 100 1 0 0 0 0 0 0 200 2 0 0 0 0 0 0\n enp2s0: 300 3 0 0 0 0 0 0 400 4 0 0 0 0 0 0\n wlan0: 50 1 0 0 0 0 0 0 70 1 0 0 0 0 0 0";
         let snapshot = parse_network_dev(sample).expect("network counters should parse");
         assert_eq!(snapshot.received_bytes, 350);
         assert_eq!(snapshot.transmitted_bytes, 470);
@@ -464,7 +464,7 @@ mod network_snapshot_tests {
 
     #[test]
     fn network_snapshot_rejects_missing_interface_counters() {
-        assert!(parse_network_dev("header\\nheader\\n lo: 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0").is_err());
+        assert!(parse_network_dev("header\nheader\n lo: 1 1 0 0 0 0 0 0 1 1 0 0 0 0 0 0").is_err());
     }
 }
 

@@ -2015,8 +2015,10 @@ impl HyprDesk {
             _ => "",
         };
         let known_categories = ["Network", "AudioVideo", "Development", "Office", "Graphics", "Utility"];
-        let entries = read_desktop_entries()
-            .into_iter()
+        let all_entries = read_desktop_entries();
+        let entries = all_entries
+            .iter()
+            .cloned()
             .filter(|(name, _, categories)| {
                 let matches_query = name.to_lowercase().contains(&query);
                 let matches_category = match selected_category.as_str() {
@@ -2053,6 +2055,8 @@ impl HyprDesk {
         });
         let app_rows = entries.into_iter().map(|(name, path, _categories)| {
             let launch_path = path.clone();
+            let favorite_name = name.clone();
+            let is_favorite = self.launcher_favorites.contains(&name);
             h_flex()
                 .items_center()
                 .justify_between()
@@ -2084,7 +2088,46 @@ impl HyprDesk {
                         view.launch_desktop_entry(launch_path.clone(), cx)
                     })),
                 )
+                .child(
+                    Button::new(format!("favorite-{}", favorite_name.replace(' ', "-")))
+                        .ghost()
+                        .label(if is_favorite { "★" } else { "☆" })
+                        .on_click(cx.listener(move |view, _, _, cx| {
+                            view.toggle_launcher_favorite(favorite_name.clone(), cx)
+                        })),
+                )
         });
+        let favorite_rows = all_entries
+            .into_iter()
+            .filter(|(name, _, _)| self.launcher_favorites.contains(name))
+            .map(|(name, path, _)| {
+                let launch_path = path.clone();
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_2()
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .text_xs()
+                            .text_color(cx.theme().foreground)
+                            .child(name),
+                    )
+                    .child(
+                        Button::new(format!(
+                            "favorite-launch-{}",
+                            path.file_name()
+                                .and_then(|value| value.to_str())
+                                .unwrap_or("entry")
+                        ))
+                        .ghost()
+                        .label("Launch")
+                        .on_click(cx.listener(move |view, _, _, cx| {
+                            view.launch_desktop_entry(launch_path.clone(), cx)
+                        })),
+                    )
+            });
         v_flex()
             .size_full()
             .gap_4()
@@ -2142,6 +2185,19 @@ impl HyprDesk {
                             .gap_2()
                             .overflow_y_scrollbar()
                             .children(app_rows),
+                    )
+                    .child(
+                        v_flex()
+                            .w(px(180.))
+                            .gap_2()
+                            .child(
+                                div()
+                                    .text_sm()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(cx.theme().foreground)
+                                    .child("Favorites"),
+                            )
+                            .children(favorite_rows),
                     ),
             )
             .into_any_element()

@@ -587,6 +587,8 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-003 Show actual Hyprland workspace/window inventory and focus actions, without demo windows.
 - [x] HOME-004 Provide Home quick navigation to live Wi-Fi, Bluetooth, Focus, Sound, Display and media controls.
 - [x] HOME-005 Show live session status and uptime in the Home header.
+- [x] HOME-005a Show time-aware greeting and local date from the Linux clock, refreshed once per minute; include real uptime.
+- [ ] HOME-005b Add provider-derived attention count, safe power menu and reference pill/button visuals.
 - [x] HOME-006 Use the reference's four-card dashboard grouping: System Pulse, Control Center, Workspaces, Needs Attention.
 - [x] HOME-007 Show live battery state only from host telemetry; no hard-coded charge or health.
 - [ ] HOME-008 Commit the owner-supplied exact Home screenshot as `docs/design/reference/home-reference.webp` and embed it in the design document.

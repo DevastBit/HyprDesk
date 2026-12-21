@@ -108,14 +108,14 @@ mod verification_tests {
     #[test]
     fn reload_verification_requires_both_live_ipc_and_clean_configerrors() {
         assert!(post_reload_is_verified(true, &Ok(String::new())));
-        assert!(!post_reload_is_verified(false, &Ok(())));
+        assert!(!post_reload_is_verified(false, &Ok(String::new())));
         assert!(!post_reload_is_verified(
             true,
             &Err(ValidationError::Failed("parse error".to_owned()))
         ));
         assert!(!post_reload_is_verified(
             false,
-            &Err(ValidationError::Command("parse error".to_owned()))
+            &Err(ValidationError::Failed("parse error".to_owned()))
         ));
     }
 }

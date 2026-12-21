@@ -422,7 +422,7 @@ pub fn read_cpu_temperature_celsius() -> Option<f32> {
     let entries = std::fs::read_dir("/sys/class/hwmon").ok()?;
     for entry in entries.flatten() {
         let base = entry.path();
-        let name = std::fs::read_to_string(base.join("name")).ok()?.trim().to_owned();
+        let Ok(name) = std::fs::read_to_string(base.join("name")) else { continue; };\n        let name = name.trim().to_owned();
         let wanted = match name.as_str() {
             "coretemp" => vec!["Package id 0"],
             "k10temp" | "zenpower" => vec!["Tctl", "Tdie"],
@@ -432,7 +432,7 @@ pub fn read_cpu_temperature_celsius() -> Option<f32> {
             let label = std::fs::read_to_string(base.join(format!("temp{index}_label"))).ok();
             let Some(label) = label.map(|value| value.trim().to_owned()) else { continue };
             if !wanted.iter().any(|candidate| *candidate == label) { continue; }
-            let milli = std::fs::read_to_string(base.join(format!("temp{index}_input"))).ok()?.trim().parse::<i32>().ok()?;
+            let Ok(input) = std::fs::read_to_string(base.join(format!("temp{index}_input"))) else { continue; };\n            let Ok(milli) = input.trim().parse::<i32>() else { continue; };
             let celsius = milli as f32 / 1000.0;
             if (-10.0..=150.0).contains(&celsius) { return Some(celsius); }
         }

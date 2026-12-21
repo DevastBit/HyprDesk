@@ -169,7 +169,9 @@ mod tests {
     #[test]
     fn atomic_save_preserves_symlink_and_writes_to_target() {
         use std::os::unix::fs::symlink;
-        let dir = temp_config("symlink", "before").parent().unwrap().to_path_buf();
+        let config_path = temp_config("symlink", "before");
+        let dir = config_path.parent().unwrap().to_path_buf();
+        fs::remove_file(&config_path).expect("remove temporary config");
         let target = dir.join("real-hyprland.lua");
         fs::write(&target, "before").expect("create target");
         let link = dir.join("hyprland.lua");

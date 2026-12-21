@@ -53,7 +53,7 @@ pub fn parse_default_audio_output(output: &str) -> Result<AudioSnapshot, AudioPr
         .ok_or_else(|| AudioProviderError::InvalidOutput(output.trim().to_owned()))?;
     Ok(AudioSnapshot {
         volume,
-        muted: output.split_whitespace().any(|field| field == "MUTED"),
+        muted: output.split_whitespace().any(|field| field.eq_ignore_ascii_case("[MUTED]")),
     })
 }
 

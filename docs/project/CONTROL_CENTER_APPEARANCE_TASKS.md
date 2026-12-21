@@ -604,7 +604,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-011b Implement four quick-control tiles in 2×2 rows with active accent and inactive ghost states.
 - [ ] HOME-011c Add matching line icons and click-to-expand detail panels.
 - [x] HOME-012 Add a continuous volume slider; provider writes occur on release rather than on every drag event, then PipeWire state is read back.
-- [ ] HOME-013 Add a continuous brightness slider with provider detection, release-only writes and read-back; hide when unsupported.
+- [x] HOME-013 Add a continuous brightness slider with provider detection, release-only writes and read-back; hide when unsupported.
 - [x] HOME-013a Implement the brightness slider with provider state and read-back on release.
 - [x] HOME-013b Hide the brightness slider row entirely when no supported backlight provider is detected.
 - [ ] HOME-014 Implement MPRIS Now Playing artwork/title/artist and capability-gated play/pause/next/previous actions.

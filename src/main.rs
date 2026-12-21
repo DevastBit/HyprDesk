@@ -1515,6 +1515,7 @@ impl HyprDesk {
                 .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(accent).child(value))
         };
         let update_count = self.system_snapshot.updates_status.split_whitespace().next().and_then(|value| value.parse::<usize>().ok());
+        let battery_percent = self.system_snapshot.battery.split_whitespace().find_map(|part| part.strip_suffix('%').and_then(|value| value.parse::<u8>().ok())).filter(|value| *value <= 100);
         let attention_label = match update_count {
             Some(count) if count > 0 => format!("{count} updates need review"),
             Some(_) => "No package updates".to_owned(),
@@ -1779,6 +1780,12 @@ impl HyprDesk {
                         .bg(cx.theme().background)
                         .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Battery"))
                         .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.battery.clone()))
+                        .when(battery_percent.is_some(), |panel| {
+                            panel.child(
+                                div().w_full().h(px(10.)).rounded(px(5.)).bg(cx.theme().muted)
+                                    .child(div().h_full().w(px(200. * battery_percent.unwrap_or(0) as f32 / 100.0)).rounded(px(5.)).bg(cx.theme().primary))),
+                            )
+                        })
                         .into_any_element(),
                 )
                 .into_any_element(),

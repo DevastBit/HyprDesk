@@ -3323,6 +3323,7 @@ impl HyprDesk {
                                                     })),
                                             )
                                     }),
+                            ),
                             )
                             .child(
                                 v_flex().gap_1().children(self.wifi_profiles.iter().enumerate().map(|(index, profile)| {

@@ -1610,32 +1610,242 @@ impl HyprDesk {
             .bg(cx.theme().popover)
             .border_1()
             .border_color(cx.theme().border)
-            .child(v_flex().flex_1().gap_3()
-                .child(div().text_xs().font_weight(FontWeight::BOLD).text_color(cx.theme().primary).child("HYPRLAND DESKTOP COMPANION"))
-                .child(div().text_3xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Welcome to HyprDesk"))
-                .child(div().text_sm().text_color(cx.theme().muted_foreground).child("Your Hyprland control center · powered by live system state"))
-                .child(Button::new("home-quick-actions").primary().label("Quick Actions →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::ControlCenter; view.refresh_wifi(cx); view.refresh_bluetooth(cx); view.refresh_audio(cx); view.refresh_media(cx); view.refresh_brightness(cx); view.refresh_dnd(cx); cx.notify(); })))
-                .into_any_element())
-            .child(v_flex().w(px(230.)).h(px(125.)).gap_2().justify_center().items_center().rounded(px(18.)).bg(cx.theme().background)
-                .child(h_flex().items_end().gap_2().child(div().w(px(24.)).h(px(40.)).rounded(px(8.)).bg(cx.theme().primary)).child(div().w(px(24.)).h(px(68.)).rounded(px(8.)).bg(cx.theme().secondary)).child(div().w(px(24.)).h(px(52.)).rounded(px(8.)).bg(cx.theme().accent)))
-                .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Live desktop · adaptive theme")))
+            .child(
+                v_flex()
+                    .flex_1()
+                    .gap_3()
+                    .child(
+                        div()
+                            .text_xs()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(cx.theme().primary)
+                            .child("HYPRLAND DESKTOP COMPANION"),
+                    )
+                    .child(
+                        div()
+                            .text_3xl()
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(cx.theme().foreground)
+                            .child("Welcome to HyprDesk"),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Your Hyprland control center · powered by live system state"),
+                    )
+                    .child(
+                        Button::new("home-quick-actions")
+                            .primary()
+                            .label("Quick Actions →")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::ControlCenter;
+                                view.refresh_wifi(cx);
+                                view.refresh_bluetooth(cx);
+                                view.refresh_audio(cx);
+                                view.refresh_media(cx);
+                                view.refresh_brightness(cx);
+                                view.refresh_dnd(cx);
+                                cx.notify();
+                            })),
+                    )
+                    .into_any_element(),
+            )
+            .child(
+                v_flex()
+                    .w(px(230.))
+                    .h(px(125.))
+                    .gap_2()
+                    .justify_center()
+                    .items_center()
+                    .rounded(px(18.))
+                    .bg(cx.theme().background)
+                    .child(
+                        h_flex()
+                            .items_end()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .w(px(24.))
+                                    .h(px(40.))
+                                    .rounded(px(8.))
+                                    .bg(cx.theme().primary),
+                            )
+                            .child(
+                                div()
+                                    .w(px(24.))
+                                    .h(px(68.))
+                                    .rounded(px(8.))
+                                    .bg(cx.theme().secondary),
+                            )
+                            .child(
+                                div()
+                                    .w(px(24.))
+                                    .h(px(52.))
+                                    .rounded(px(8.))
+                                    .bg(cx.theme().accent),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child("Live desktop · adaptive theme"),
+                    ),
+            )
             .into_any_element();
-        let theme_preview = v_flex().gap_3().p_4().rounded(px(20.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-            .child(h_flex().items_center().justify_between().child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Theme Preview"))
-                .child(Button::new("home-theme-studio").ghost().label("View All →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Appearance; cx.notify(); }))))
-            .child(h_flex().gap_3().children([cx.theme().primary, cx.theme().secondary, cx.theme().accent, cx.theme().success, cx.theme().warning].into_iter().map(|color| div().flex_1().h(px(54.)).rounded(px(12.)).bg(color))))
-            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(format!("{} appearance · {}", if self.light_theme { "Light" } else { "Dark" }, self.preference_notice)))
+        let theme_preview = v_flex()
+            .gap_3()
+            .p_4()
+            .rounded(px(20.))
+            .bg(cx.theme().popover)
+            .border_1()
+            .border_color(cx.theme().border)
+            .child(
+                h_flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .text_lg()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(cx.theme().foreground)
+                            .child("Theme Preview"),
+                    )
+                    .child(
+                        Button::new("home-theme-studio")
+                            .ghost()
+                            .label("View All →")
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.page = Page::Appearance;
+                                cx.notify();
+                            })),
+                    ),
+            )
+            .child(
+                h_flex()
+                    .gap_3()
+                    .children(
+                        [
+                            cx.theme().primary,
+                            cx.theme().secondary,
+                            cx.theme().accent,
+                            cx.theme().success,
+                            cx.theme().warning,
+                        ]
+                        .into_iter()
+                        .map(|color| {
+                            div()
+                                .flex_1()
+                                .h(px(54.))
+                                .rounded(px(12.))
+                                .bg(color)
+                        }),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(format!(
+                        "{} appearance · {}",
+                        if self.light_theme { "Light" } else { "Dark" },
+                        self.preference_notice
+                    )),
+            )
             .into_any_element();
-        let system_status = v_flex().gap_3().p_4().rounded(px(20.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("System Status"))
-            .child(h_flex().items_center().gap_2().child(div().size(px(8.)).rounded(px(4.)).bg(if self.snapshot.connected { cx.theme().success } else { cx.theme().warning })).child(div().text_sm().text_color(cx.theme().foreground).child(format!("Hyprland · {}", if self.snapshot.connected { "Running" } else { "Waiting" }))))
-            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Compositor {} · {} workspaces · {} windows", self.snapshot.version, workspace_count, window_count)))
-            .child(div().text_sm().text_color(cx.theme().muted_foreground).child(format!("Appearance · {}", if self.light_theme { "Light" } else { "Dark" })))
-            .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.status.clone()))
+        let system_status = v_flex()
+            .gap_3()
+            .p_4()
+            .rounded(px(20.))
+            .bg(cx.theme().popover)
+            .border_1()
+            .border_color(cx.theme().border)
+            .child(
+                div()
+                    .text_lg()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(cx.theme().foreground)
+                    .child("System Status"),
+            )
+            .child(
+                h_flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .size(px(8.))
+                            .rounded(px(4.))
+                            .bg(if self.snapshot.connected {
+                                cx.theme().success
+                            } else {
+                                cx.theme().warning
+                            }),
+                    )
+                    .child(
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().foreground)
+                            .child(format!(
+                                "Hyprland · {}",
+                                if self.snapshot.connected {
+                                    "Running"
+                                } else {
+                                    "Waiting"
+                                }
+                            )),
+                    ),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(format!(
+                        "Compositor {} · {} workspaces · {} windows",
+                        self.snapshot.version, workspace_count, window_count
+                    )),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(format!(
+                        "Appearance · {}",
+                        if self.light_theme { "Light" } else { "Dark" }
+                    )),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(self.system_snapshot.status.clone()),
+            )
             .into_any_element();
-        let session_activity = v_flex().gap_3().p_4().rounded(px(20.)).bg(cx.theme().popover).border_1().border_color(cx.theme().border)
-            .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Recent Activity"))
-            .children(self.activity_log.iter().rev().take(5).map(|event| div().text_sm().text_color(cx.theme().foreground).child(format!("• {event}"))))
+        let session_activity = v_flex()
+            .gap_3()
+            .p_4()
+            .rounded(px(20.))
+            .bg(cx.theme().popover)
+            .border_1()
+            .border_color(cx.theme().border)
+            .child(
+                div()
+                    .text_lg()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(cx.theme().foreground)
+                    .child("Recent Activity"),
+            )
+            .children(
+                self.activity_log
+                    .iter()
+                    .rev()
+                    .take(5)
+                    .map(|event| {
+                        div()
+                            .text_sm()
+                            .text_color(cx.theme().foreground)
+                            .child(format!("• {event}"))
+                    }),
+            )
             .into_any_element();
 
         let header = h_flex()

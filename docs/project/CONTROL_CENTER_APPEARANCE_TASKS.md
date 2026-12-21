@@ -591,7 +591,7 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-008a Bundle and load GPUI Kit dark/light themes using the reference navy, teal, indigo, amber, sidebar and surface colors.
 - [ ] HOME-009 Implement true concentric nested CPU/memory/GPU rings matching the reference geometry and visual comparison.
 - [x] HOME-009a Implement individual provider-driven CPU/memory/GPU circular percentage gauges with tracks and progress arcs using native GPUI SVG rendering.
-- [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.\n- [x] HOME-010a Collect bounded real CPU/GPU utilization samples and render live sparklines.\n- [ ] HOME-010b Collect real network throughput samples and render a live network graph.
+- [ ] HOME-010 Collect bounded real CPU/network/GPU history samples and render live sparklines; no demo curves.\n- [x] HOME-010a Collect bounded real CPU/GPU utilization samples and render live sparklines.\n- [x] HOME-010b Read /proc/net/dev counters, calculate RX/TX bytes-per-second from consecutive real samples, retain a bounded 60-sample history and render the live network sparkline.
 - [ ] HOME-011 Implement the exact compact Control Center tile visual states, iconography, 2×2 geometry and tile detail expansion.
 - [x] HOME-012 Add a continuous volume slider; provider writes occur on release rather than on every drag event, then PipeWire state is read back.
 - [ ] HOME-013 Add a continuous brightness slider with provider detection, release-only writes and read-back; hide when unsupported.\n- [x] HOME-013a Implement the brightness slider with provider state and read-back on release.

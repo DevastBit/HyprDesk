@@ -79,7 +79,10 @@ impl Page {
             Self::Bluetooth => "Bluetooth",
             Self::Sound => "Sound",
             Self::Display => "Display",
-            Self::Appearance => "Theme Studio",
+            Self::Appearance => "Appearance",
+            Self::ThemeStudio => "Theme Studio",
+            Self::LayoutStudio => "Layout Studio",
+            Self::AnimationStudio => "Animation Studio",
             Self::Windows => "Window Studio",
             Self::Keybinds => "Keybinds",
             Self::ConfigEditor => "Config Editor",
@@ -964,13 +967,13 @@ impl HyprDesk {
             }
         })
         .detach();
-        cx.subscribe(&profile_name_input, |view, _, event: &InputEvent, cx| {
+        cx.subscribe(&profile_name_input, |_view, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 cx.notify();
             }
         })
         .detach();
-        cx.subscribe(&launcher_search, |view, state, event: &InputEvent, cx| {
+        cx.subscribe(&launcher_search, |_view, state, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 let _query = state.read(cx).value();
                 cx.notify();
@@ -2027,6 +2030,8 @@ impl HyprDesk {
                                     cx,
                                 );
                             })),
+                    )
+                    .child(
                         Button::new("home-control-center-window")
                             .ghost()
                             .label("Control Center")
@@ -2687,6 +2692,7 @@ impl HyprDesk {
                     cx.notify();
                 }))
         });
+        let entry_count = entries.len();
         let app_rows = entries.into_iter().map(|(name, path, _categories)| {
             let launch_path = path.clone();
             let favorite_name = name.clone();
@@ -2793,7 +2799,7 @@ impl HyprDesk {
                             .text_color(cx.theme().muted_foreground)
                             .child(format!(
                                 "{} matching applications · {}",
-                                entries.len(),
+                                entry_count,
                                 self.preference_notice
                             )),
                     ),
@@ -4299,7 +4305,6 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-all")
                             .primary()
-                            .icon(IconName::LayoutDashboard)
                             .label("All")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::ControlCenter;
@@ -4309,7 +4314,6 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-network")
                             .ghost()
-                            .icon(IconName::Wifi)
                             .label("Wi-Fi")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Network;
@@ -4320,7 +4324,6 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-bluetooth")
                             .ghost()
-                            .icon(IconName::Bluetooth)
                             .label("BT")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Bluetooth;
@@ -4331,7 +4334,6 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-sound")
                             .ghost()
-                            .icon(IconName::Volume2)
                             .label("Sound")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Sound;
@@ -4342,7 +4344,6 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-display")
                             .ghost()
-                            .icon(IconName::Monitor)
                             .label("Display")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::Display;
@@ -4353,7 +4354,6 @@ impl HyprDesk {
                     .child(
                         Button::new("cc-rail-focus")
                             .ghost()
-                            .icon(IconName::Moon)
                             .label("Focus")
                             .on_click(cx.listener(|view, _, _, cx| {
                                 view.page = Page::ControlCenter;
@@ -4782,6 +4782,7 @@ impl HyprDesk {
                                     )
                                     .into_any(),
                             )
+                            .into_any_element(),
                     ))
                     .child(quick_tile(
                         "Now Playing",

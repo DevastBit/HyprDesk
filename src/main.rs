@@ -1406,7 +1406,7 @@ impl HyprDesk {
                                     div()
                                         .text_xs()
                                         .text_color(cx.theme().muted_foreground)
-                                        .child("HYPRLAND · NOCTALIA"),
+                                        .child("HYPRLAND CONTROL CENTER"),
                                 ),
                         ),
                 ),
@@ -1414,29 +1414,6 @@ impl HyprDesk {
             .child(
                 SidebarGroup::new("HOME").child(SidebarMenu::new().children([
                     self.nav_item(Page::Home, "Home", IconName::LayoutDashboard, cx),
-                    self.nav_item(
-                        Page::ControlCenter,
-                        "Control Center",
-                        IconName::PanelLeft,
-                        cx,
-                    ),
-                    self.nav_item(Page::Activity, "Activity Center", IconName::Settings, cx),
-                    self.nav_item(Page::Launcher, "App Launcher", IconName::Folder, cx),
-                ])),
-            )
-            .child(
-                SidebarGroup::new("CONNECT").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Network, "Network", IconName::Globe, cx),
-                    self.nav_item(Page::Bluetooth, "Bluetooth", IconName::Bot, cx),
-                    self.nav_item(Page::Sound, "Sound", IconName::Settings, cx),
-                    self.nav_item(Page::Display, "Display", IconName::LayoutDashboard, cx),
-                ])),
-            )
-            .child(
-                SidebarGroup::new("DESKTOP").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Windows, "Window Studio", IconName::Folder, cx),
-                    self.nav_item(Page::Workspaces, "Workspaces", IconName::Calendar, cx),
-                    self.nav_item(Page::Keybinds, "Keybinds", IconName::Inbox, cx),
                 ])),
             )
             .child(
@@ -1873,6 +1850,7 @@ impl HyprDesk {
                     .items_center()
                     .gap_2()
                     .child(attention_button.label(attention_label).disabled(true))
+                    .child(Button::new("home-launcher").ghost().label("App Launcher").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Launcher; cx.notify(); })))
                     .child(Button::new("home-theme").ghost().label(if self.light_theme { "Dark theme" } else { "Light theme" }).on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))))
                     .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| {
                         view.refresh_now(cx);

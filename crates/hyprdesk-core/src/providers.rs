@@ -116,7 +116,7 @@ mod tests {
 
     #[test]
     fn command_timeout_kills_a_stuck_child() {
-        let result = command_output_timeout("sh", &["-c", "sleep 2"], Duration::from_millis(50));
+        let result = command_output_timeout("sleep", &["2"], Duration::from_millis(50));
         assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
     }
 

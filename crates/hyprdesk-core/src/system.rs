@@ -443,6 +443,45 @@ pub fn read_cpu_temperature_celsius() -> Option<f32> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiskSnapshot {
+    pub total_bytes: u64,
+    pub used_bytes: u64,
+    pub available_bytes: u64,
+    pub used_percent: u8,
+}
+
+/// Read root filesystem usage using df's POSIX output; no privileged action
+/// or fake capacity is used.
+pub fn read_disk_snapshot() -> Result<DiskSnapshot, HostReadError> {
+    let output = std::process::Command::new("df").args(["-P", "/"]).output()
+        .map_err(|_| HostReadError::MissingField("df filesystem provider"))?;
+    if !output.status.success() { return Err(HostReadError::InvalidField("df filesystem output")); }
+    let text = String::from_utf8_lossy(&output.stdout);
+    parse_df_root(&text)
+}
+
+fn parse_df_root(text: &str) -> Result<DiskSnapshot, HostReadError> {
+    let line = text.lines().skip(1).find(|line| line.trim_end().ends_with(" /"))
+        .ok_or(HostReadError::MissingField("root filesystem row"))?;
+    let fields = line.split_whitespace().collect::<Vec<_>>();
+    if fields.len() < 5 { return Err(HostReadError::MissingField("root filesystem usage fields")); }
+    let total_blocks = fields[1].parse::<u64>().map_err(|_| HostReadError::InvalidField("disk total blocks"))?;
+    let used_blocks = fields[2].parse::<u64>().map_err(|_| HostReadError::InvalidField("disk used blocks"))?;
+    let available_blocks = fields[3].parse::<u64>().map_err(|_| HostReadError::InvalidField("disk available blocks"))?;
+    let percent = fields[4].strip_suffix('%').ok_or(HostReadError::InvalidField("disk usage percent"))?
+        .parse::<u8>().map_err(|_| HostReadError::InvalidField("disk usage percent"))?;
+    if percent > 100 || used_blocks > total_blocks || available_blocks > total_blocks {
+        return Err(HostReadError::InvalidField("disk usage bounds"));
+    }
+    Ok(DiskSnapshot {
+        total_bytes: total_blocks.saturating_mul(1024),
+        used_bytes: used_blocks.saturating_mul(1024),
+        available_bytes: available_blocks.saturating_mul(1024),
+        used_percent: percent,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NetworkSnapshot {
     pub received_bytes: u64,
     pub transmitted_bytes: u64,
@@ -474,6 +513,27 @@ fn parse_network_dev(text: &str) -> Result<NetworkSnapshot, HostReadError> {
     }
     if interfaces == 0 { return Err(HostReadError::MissingField("network interface counters")); }
     Ok(NetworkSnapshot { received_bytes, transmitted_bytes })
+}
+
+#[cfg(test)]
+mod disk_snapshot_tests {
+    use super::*;
+
+    #[test]
+    fn disk_snapshot_parses_posix_root_usage() {
+        let sample = "Filesystem 1024-blocks Used Available Capacity Mounted on\\n/dev/root 100000 63000 37000 63% /";
+        let snapshot = parse_df_root(sample).expect("df root usage should parse");
+        assert_eq!(snapshot.used_percent, 63);
+        assert_eq!(snapshot.total_bytes, 102_400_000);
+        assert_eq!(snapshot.used_bytes, 64_512_000);
+        assert_eq!(snapshot.available_bytes, 37_888_000);
+    }
+
+    #[test]
+    fn disk_snapshot_rejects_invalid_percent_and_missing_root() {
+        assert!(parse_df_root("header\\n/dev/root 100 120 0 120% /").is_err());
+        assert!(parse_df_root("header\\n/dev/root 100 50 50 50% /home").is_err());
+    }
 }
 
 #[cfg(test)]

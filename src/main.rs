@@ -2070,6 +2070,7 @@ impl HyprDesk {
                                     cx.notify();
                                 }))
                             }),
+                    ),
                     )
                     .child(
                         v_flex().flex_1().gap_2().overflow_y_scrollbar().children(entries.into_iter().map(|(name, path, _categories)| {

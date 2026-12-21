@@ -75,6 +75,26 @@ pub fn set_default_audio_volume(volume: f32) -> Result<AudioSnapshot, AudioProvi
     read_default_audio()
 }
 
+/// Read the actual default PipeWire capture-source mute state.
+pub fn read_default_audio_source() -> Result<AudioSnapshot, AudioProviderError> {
+    let output = wpctl(&["get-volume", "@DEFAULT_AUDIO_SOURCE@"])?;
+    parse_default_audio_output(&output)
+}
+
+/// Set default capture-source mute state and verify it by reading back.
+pub fn set_default_audio_source_mute(muted: bool) -> Result<AudioSnapshot, AudioProviderError> {
+    let value = if muted { "1" } else { "0" };
+    let _ = wpctl(&["set-mute", "@DEFAULT_AUDIO_SOURCE@", value])?;
+    let snapshot = read_default_audio_source()?;
+    if snapshot.muted != muted {
+        return Err(AudioProviderError::CommandFailed(format!(
+            "PipeWire source mute read-back is {}, expected {muted}",
+            snapshot.muted
+        )));
+    }
+    Ok(snapshot)
+}
+
 /// Set default sink mute state and read back from PipeWire.
 pub fn set_default_audio_mute(muted: bool) -> Result<AudioSnapshot, AudioProviderError> {
     let value = if muted { "1" } else { "0" };

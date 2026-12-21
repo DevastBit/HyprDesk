@@ -124,6 +124,13 @@ mod tests {
     }
 
     #[test]
+    fn active_config_parser_is_detected_by_file_extension() {
+        assert!(config_path_uses_lua(std::path::Path::new("/home/user/.config/hypr/hyprland.lua")));
+        assert!(!config_path_uses_lua(std::path::Path::new("/home/user/.config/hypr/hyprland.conf")));
+        assert!(!config_path_uses_lua(std::path::Path::new("/home/user/.config/hypr/fragment.conf")));
+    }
+
+    #[test]
     fn runtime_layout_rejects_unlisted_values_before_provider_call() {
         assert!(set_runtime_layout("monocle").is_err());
         assert!(set_runtime_layout("shell-command").is_err());
@@ -259,15 +266,15 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
 
 /// Switch to a numbered workspace in the active Hyprland session.
 /// Only conventional positive workspace IDs are accepted; no dispatcher text is exposed.
+fn config_path_uses_lua(path: &std::path::Path) -> bool {
+    path.extension().and_then(|extension| extension.to_str()) == Some("lua")
+}
+
 fn config_uses_lua() -> Result<bool, IpcError> {
     let config = crate::ConfigFile::discover().map_err(|error| {
         IpcError::Command(format!("cannot determine Hyprland config parser: {error}"))
     })?;
-    Ok(config
-        .path
-        .extension()
-        .and_then(|extension| extension.to_str())
-        == Some("lua"))
+    Ok(config_path_uses_lua(&config.path))
 }
 
 fn dispatch_expression(dispatcher: &str) -> Result<(), IpcError> {

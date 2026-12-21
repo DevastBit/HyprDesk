@@ -1477,12 +1477,12 @@ impl HyprDesk {
         let ring_svg = |radius: f32, stroke: f32, percent: u8| {
             let circumference = 2.0 * std::f32::consts::PI * radius;
             let offset = circumference * (1.0 - percent.min(100) as f32 / 100.0);
-            format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"{radius}\" fill=\"none\" stroke=\"white\" stroke-width=\"{stroke}\" stroke-linecap=\"round\" stroke-dasharray=\"{circumference}\" stroke-dashoffset=\"{offset}\" transform=\"rotate(-90 110 110)\"/></svg>")
+            format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"{radius}\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"{stroke}\" stroke-linecap=\"round\" stroke-dasharray=\"{circumference}\" stroke-dashoffset=\"{offset}\" transform=\"rotate(-90 110 110)\"/></svg>")
         };
         let cpu_percent = percent_value(&cpu).unwrap_or(0);
         let memory_percent = percent_value(&memory).unwrap_or(0);
         let disk_percent_value = percent_value(&disk).unwrap_or(0);
-        let track_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"98\" fill=\"none\" stroke=\"white\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"76\" fill=\"none\" stroke=\"white\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"54\" fill=\"none\" stroke=\"white\" stroke-width=\"15\" stroke-opacity=\"0.13\"/></svg>";
+        let track_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 220\"><circle cx=\"110\" cy=\"110\" r=\"98\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"76\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-opacity=\"0.13\"/><circle cx=\"110\" cy=\"110\" r=\"54\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-opacity=\"0.13\"/></svg>";
         let cpu_ring = ring_svg(98., 15., cpu_percent);
         let memory_ring = ring_svg(76., 15., memory_percent);
         let disk_ring = ring_svg(54., 15., disk_percent_value);

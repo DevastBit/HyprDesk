@@ -1994,7 +1994,7 @@ impl HyprDesk {
                 let matches_category = match selected_category.as_str() {
                     "All Apps" => true,
                     "Others" => !categories.iter().any(|category| known_categories.contains(&category.as_str())),
-                    _ => categories.iter().any(|category| category == category_key),
+                    _ => categories.iter().any(|category| category.as_str() == category_key),
                 };
                 matches_query && matches_category
             })

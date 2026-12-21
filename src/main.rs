@@ -54,6 +54,8 @@ enum Page {
     Sound,
     Display,
     Appearance,
+    ThemeStudio,
+    AnimationStudio,
     Windows,
     Keybinds,
     Workspaces,
@@ -1489,12 +1491,12 @@ impl HyprDesk {
             )
             .child(
                 SidebarGroup::new("DESIGN").child(SidebarMenu::new().children([
-                    self.nav_item(Page::Appearance, "Theme Studio", IconName::Settings, cx),
+                    self.nav_item(Page::ThemeStudio, "Theme Studio", IconName::Settings, cx),
                     self.nav_item(Page::Windows, "Window Manager", IconName::Folder, cx),
                     self.nav_item(Page::Keybinds, "Keybind Manager", IconName::Inbox, cx),
                     self.nav_item(Page::Workspaces, "Workspace Manager", IconName::Calendar, cx),
                     self.nav_item(Page::Workspaces, "Layout Studio", IconName::LayoutDashboard, cx),
-                    self.nav_item(Page::Settings, "Animation Studio", IconName::Settings, cx),
+                    self.nav_item(Page::AnimationStudio, "Animation Studio", IconName::Settings, cx),
                     self.nav_item(Page::Appearance, "Appearance", IconName::Settings, cx),
                 ])),
             )
@@ -4698,6 +4700,8 @@ impl HyprDesk {
                     .child(Button::new("display-refresh-dnd").ghost().label("Refresh DND").on_click(cx.listener(|view, _, _, cx| view.refresh_dnd(cx)))))
                 .into_any_element(),
             Page::Appearance => self.render_appearance(cx).into_any_element(),
+            Page::ThemeStudio => self.render_appearance(cx).into_any_element(),
+            Page::AnimationStudio => self.render_animation_studio(cx).into_any_element(),
             Page::Windows => v_flex()
                 .size_full()
                 .gap_5()

@@ -149,8 +149,6 @@ mod tests {
         assert!(output.status.success());
         assert_eq!(String::from_utf8_lossy(&output.stdout), "provider-ok");
     }
-    use super::*;
-
     #[test]
     fn discovery_is_a_stable_capability_record() {
         let capabilities = discover_provider_capabilities();

@@ -60,6 +60,7 @@ enum Page {
     LayoutStudio,
     AnimationStudio,
     Windows,
+    WindowRules,
     Keybinds,
     ConfigEditor,
     Workspaces,
@@ -88,7 +89,8 @@ impl Page {
             Self::LayoutStudio => "Layout Studio",
             Self::AnimationStudio => "Animation Studio",
             Self::Windows => "Window Studio",
-            Self::Keybinds => "Keybinds",
+            Self::WindowRules => "Window Rules Studio",
+            Self::Keybinds => "Keybind Studio",
             Self::ConfigEditor => "Config Editor",
             Self::Workspaces => "Workspaces",
             Self::Settings => "Settings",
@@ -1545,7 +1547,8 @@ impl HyprDesk {
                 SidebarGroup::new("DESIGN").child(SidebarMenu::new().children([
                     self.nav_item(Page::ThemeStudio, "Theme Studio", IconName::Settings, cx),
                     self.nav_item(Page::Windows, "Window Manager", IconName::Folder, cx),
-                    self.nav_item(Page::Keybinds, "Keybind Manager", IconName::Inbox, cx),
+                    self.nav_item(Page::WindowRules, "Window Rules Studio", IconName::Settings, cx),
+                    self.nav_item(Page::Keybinds, "Keybind Studio", IconName::Inbox, cx),
                     self.nav_item(Page::Workspaces, "Workspace Manager", IconName::Calendar, cx),
                     self.nav_item(Page::LayoutStudio, "Layout Studio", IconName::LayoutDashboard, cx),
                     self.nav_item(Page::AnimationStudio, "Animation Studio", IconName::Settings, cx),
@@ -5226,6 +5229,29 @@ impl HyprDesk {
                 })))
                 .into_any_element(),
             Page::ConfigEditor => self.render_config_editor(cx).into_any_element(),
+            Page::WindowRules => {
+                let config = ConfigFile::discover();
+                let (path, lines) = match config {
+                    Ok(config) => {
+                        let rules = config.content.lines().enumerate().filter(|(_, line)| {
+                            let trimmed = line.trim();
+                            trimmed.starts_with("windowrule") || trimmed.starts_with("windowrulev2")
+                                || trimmed.contains("windowrule =") || trimmed.contains("windowrulev2 =")
+                        }).map(|(number, line)| format!("{:>5}  {}", number + 1, line)).collect::<Vec<_>>();
+                        (config.path.display().to_string(), if rules.is_empty() { "No literal window-rule directives found. Lua-generated/dynamic rules require parser-aware inspection.".to_owned() } else { rules.join("\n") })
+                    }
+                    Err(error) => ("Unavailable".to_owned(), error.to_string()),
+                };
+                v_flex().size_full().gap_5().p_6()
+                    .child(div().text_2xl().font_weight(FontWeight::BOLD).text_color(cx.theme().foreground).child("Window Rules Studio"))
+                    .child(info_panel("Active config source", &path, cx))
+                    .child(info_panel("Detected rule directives", &lines, cx))
+                    .child(info_panel("Safe editing", "Rule editing is intentionally routed through Config Studio's backup-first apply, reload, IPC verification and rollback pipeline. No unvalidated rule is applied directly.", cx))
+                    .child(h_flex().gap_2()
+                        .child(Button::new("rules-refresh").ghost().label("Refresh rules").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); cx.notify(); })))
+                        .child(Button::new("rules-open-config").primary().label("Edit source in Config Studio").on_click(cx.listener(|view, _, _, cx| { view.page = Page::ConfigEditor; cx.notify(); }))))
+                    .into_any_element()
+            },
             Page::Keybinds => v_flex()
                 .size_full()
                 .gap_5()

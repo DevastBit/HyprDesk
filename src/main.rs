@@ -2072,7 +2072,7 @@ impl HyprDesk {
                 match result {
                     (Ok(snapshot), devices) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
-                        view.audio_slider.update(cx, |state, window, cx| state.set_value((snapshot.volume * 100.0).clamp(0.0, 150.0), window, cx));
+                        view.audio_slider.update_in(cx, |state, window, cx| state.set_value((snapshot.volume * 100.0).clamp(0.0, 150.0), window, cx));
                         view.audio_muted =
                             if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
                         view.audio_devices = devices
@@ -2355,7 +2355,7 @@ impl HyprDesk {
                 match result {
                     Ok(snapshot) => {
                         view.brightness_percent = format!("{}%", snapshot.percent);
-                        view.brightness_slider.update(cx, |state, window, cx| state.set_value(snapshot.percent as f32, window, cx));
+                        view.brightness_slider.update_in(cx, |state, window, cx| state.set_value(snapshot.percent as f32, window, cx));
                     },
                     Err(error) => view.brightness_status = error.to_string(),
                 }

@@ -116,10 +116,11 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
                     key.trim() == "Trusted" && value.trim() == "yes"
                 })
             });
+            let paired = paired_addresses.contains(&address);
             Some(BluetoothDevice {
                 address,
                 name,
-                paired: paired_addresses.contains(device.split_whitespace().next().unwrap_or_default()),
+                paired,
                 connected,
                 trusted,
             })

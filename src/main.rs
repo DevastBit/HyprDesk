@@ -2084,8 +2084,7 @@ impl HyprDesk {
             .child(
                 Editor::new(&self.config_editor)
                     .h(px(580.))
-                    .bordered(true)
-                    .font_family("JetBrains Mono"),
+                    .bordered(true),
             )
             .into_any_element()
     }

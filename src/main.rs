@@ -4555,6 +4555,8 @@ impl HyprDesk {
                             .child(
                                 v_flex().gap_1().children(self.bluetooth_inventory.iter().enumerate().map(|(index, device)| {
                                     let address = device.address.clone();
+                                    let connected = device.connected;
+                                    let display = format!("{} · {}", device.name, if connected { "Connected" } else if device.paired { "Paired" } else { "Discovered" });
                                     let connect_address = address.clone();
                                     let disconnect_address = address.clone();
                                     h_flex().items_center().justify_between().gap_2()

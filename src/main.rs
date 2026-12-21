@@ -1328,7 +1328,7 @@ impl HyprDesk {
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child("Network / graphics activity"))
                             .child(div().text_sm().text_color(cx.theme().foreground).child(self.system_snapshot.gpu.clone()))
                             .child(Button::new("home-open-activity").ghost().label("Open Activity Center →").on_click(cx.listener(|view, _, _, cx| { view.page = Page::Activity; cx.notify(); })))
-                        ).into_any_element()).flex_basis(px(700.)))
+                        ).into_any_element()).flex_basis(px(700.)).into_any_element())
                 .child(card("Control Center", "Quick system controls",
                     v_flex().gap_3()
                         .child(h_flex().gap_2()
@@ -1352,7 +1352,7 @@ impl HyprDesk {
                             .child(Button::new("home-media-toggle").ghost().label("Play / Pause").on_click(cx.listener(|view, _, _, cx| view.media_action("play-pause", cx))))
                             .child(Button::new("home-media-next").ghost().label("Next").on_click(cx.listener(|view, _, _, cx| view.media_action("next", cx))))
                             .child(Button::new("home-media-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| view.refresh_media(cx)))))
-                ).into_any_element()).flex_basis(px(340.)))
+                ).into_any_element()).flex_basis(px(340.)).into_any_element())
             .child(h_flex().gap_4().items_stretch().flex_wrap()
                 .child(card("Workspaces", "Live Hyprland inventory",
                     v_flex().gap_3()

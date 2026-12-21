@@ -5141,10 +5141,10 @@ impl HyprDesk {
                 .child(info_panel("Monitor inventory", &self.snapshot.monitors_summary, cx))
                 .child(info_panel("Workspace inventory", &self.snapshot.workspaces_summary, cx))
                 .child(info_panel("Client inventory", &self.snapshot.windows_summary, cx))
-                .child(info_panel("Provider discovery", &self.provider_status, cx))
+                .child(info_panel("Provider discovery", &provider_diagnostics(), cx))
                 .child(info_panel("Integration safety", "Config changes use validation, automatic backup, reload, IPC verification and rollback on failure.", cx))
                 .child(h_flex().gap_2()
-                    .child(Button::new("integration-refresh").primary().label("Refresh IPC & providers").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_providers(cx); })))
+                    .child(Button::new("integration-refresh").primary().label("Refresh IPC & providers").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); })))
                     .child(Button::new("integration-open-config").ghost().label("Open Config Studio").on_click(cx.listener(|view, _, _, cx| { view.page = Page::ConfigEditor; cx.notify(); }))))
                 .into_any_element(),
             Page::Sound => v_flex().size_full().gap_5().p_6()

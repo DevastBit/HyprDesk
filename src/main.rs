@@ -1381,7 +1381,7 @@ impl HyprDesk {
                         .child(v_flex().gap_1().p_3().rounded(px(16.)).bg(cx.theme().background)
                             .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child("Battery"))
                             .child(div().text_xs().text_color(cx.theme().muted_foreground).child(self.system_snapshot.battery.clone())))
-                ).into_any_element()).flex_basis(px(340.)))
+                ).into_any_element())
     }
     fn render_appearance(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()

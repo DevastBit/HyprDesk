@@ -1,34 +1,26 @@
-name: Rust GPUI Kit CI
+name: HyprDesk GPUI CI
 on:
   push:
   pull_request:
   workflow_dispatch:
 
 jobs:
-  check:
+  verify:
     runs-on: ubuntu-latest
     container: archlinux:latest
     steps:
-      - name: Install Git, Rust and GPUI platform libraries
-        run: pacman -Syu --noconfirm --needed git rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
-      - name: Fetch source with an in-container Git checkout
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          git config --global --add safe.directory '*'
-          git init .
-          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch --depth=1 origin "${GITHUB_REF}"
-          if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
-            git checkout -B main FETCH_HEAD
-          else
-            git checkout --detach FETCH_HEAD
-          fi
-      - name: Format Rust sources
-        run: cargo fmt --all
+      - uses: actions/checkout@v4
+      - name: Install native GPUI dependencies
+        run: pacman -Syu --noconfirm --needed rust base-devel pkgconf fontconfig wayland libxkbcommon libxcb libxkbcommon-x11 vulkan-icd-loader
+      - name: Verify Rust formatting
+        run: cargo fmt --all -- --check
       - name: Check workspace against Cargo.lock
         run: cargo check --workspace --locked
       - name: Run workspace tests
         run: cargo test --workspace --locked
-      - name: Run Clippy
+      - name: Run Clippy with warnings denied
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Build optimized application
+        run: cargo build --release --workspace --locked
+      - name: Verify no GTK dependencies or linkage
+        run: scripts/verify-no-gtk.sh

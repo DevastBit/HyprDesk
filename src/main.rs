@@ -2029,7 +2029,7 @@ impl HyprDesk {
                     .flex_wrap()
                     .child(metric_card(
                         "HYPRLAND IPC",
-                        if self.snapshot.connected { "Connected" } else { "Unavailable" }.to_owned(),
+                        (if self.snapshot.connected { "Connected" } else { "Unavailable" }).to_owned(),
                         "Live compositor snapshot",
                         cx,
                     ))
@@ -2041,11 +2041,11 @@ impl HyprDesk {
                     ))
                     .child(metric_card(
                         "CONFIG PREFLIGHT",
-                        if config_status.starts_with("Readable") {
+                        (if config_status.starts_with("Readable") {
                             "Passed"
                         } else {
                             "Unavailable"
-                        }
+                        })
                         .to_owned(),
                         "Read-only check · no config writes",
                         cx,

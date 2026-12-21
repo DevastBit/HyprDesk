@@ -601,7 +601,8 @@ Home must follow `docs/design/HOME_DESIGN_REFERENCE.md` and the owner's 1440×90
 - [x] HOME-010b Read /proc/net/dev counters, calculate RX/TX bytes-per-second from consecutive real samples, retain a bounded 60-sample history and render the live network sparkline.
 - [ ] HOME-011 Implement the exact compact Control Center tile visual states, iconography, 2×2 geometry and tile detail expansion.
 - [x] HOME-011a Connect Home Wi-Fi and Bluetooth quick tiles to real radio power toggles with read-back status.
-- [x] HOME-011b Implement four quick-control tiles in 2×2 rows with active accent and inactive ghost states.\n- [ ] HOME-011c Add matching line icons and click-to-expand detail panels.
+- [x] HOME-011b Implement four quick-control tiles in 2×2 rows with active accent and inactive ghost states.
+- [ ] HOME-011c Add matching line icons and click-to-expand detail panels.
 - [x] HOME-012 Add a continuous volume slider; provider writes occur on release rather than on every drag event, then PipeWire state is read back.
 - [ ] HOME-013 Add a continuous brightness slider with provider detection, release-only writes and read-back; hide when unsupported.
 - [x] HOME-013a Implement the brightness slider with provider state and read-back on release.

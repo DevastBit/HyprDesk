@@ -19,7 +19,8 @@
 - [x] Consolidate duplicate GitHub Actions workflows; strict fmt check, tests, Clippy, release build and no-GTK gate are now configured in one workflow.
 - [x] Declare Rust 1.100 MSRV in both workspace application and core manifests based on GPUI Kit dependency requirements.
 - [ ] Add command/provider timeouts and read-back tests for every external operation.
-- [ ] Finish parser/provider regression suite, CI fmt/check/test/Clippy/release build and source-removal gate.
+- [x] `cargo fmt --all -- --check` passes in CI for current formatted source.
+- [ ] Finish parser/provider regression suite and pass CI check/test/Clippy/release build plus source-removal gate.
 - [ ] Target Arch + Hyprland runtime acceptance — pending owner verification.
 
 ## Migration gate — GPUI Kit only

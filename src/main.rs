@@ -35,7 +35,8 @@ use hyprdesk_core::{
     requires_state_refresh, set_backlight_brightness, pair_bluetooth_device,
     set_bluetooth_device_connection, set_bluetooth_discovery, set_bluetooth_power,
     set_default_audio_device, set_default_audio_mute, set_default_audio_source,
-    set_default_audio_volume, set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
+    set_default_audio_volume, read_default_audio_source, set_default_audio_source_mute,
+    set_noctalia_dnd, set_noctalia_theme_mode, set_ntp_enabled,
     set_runtime_bool_option, set_wifi_radio, switch_workspace, validate_config,
 };
 
@@ -876,6 +877,7 @@ struct HyprDesk {
     audio_status: String,
     audio_volume: String,
     audio_muted: String,
+    microphone_muted: String,
     audio_devices: String,
     audio_first_sink: Option<u32>,
     audio_inventory: Vec<AudioDevice>,
@@ -1218,6 +1220,7 @@ impl HyprDesk {
             audio_status: "Not queried yet · wpctl provider required".to_owned(),
             audio_volume: "—".to_owned(),
             audio_muted: "—".to_owned(),
+            microphone_muted: "—".to_owned(),
             audio_devices: "Device inventory not queried".to_owned(),
             audio_first_sink: None,
             audio_inventory: Vec::new(),
@@ -2703,12 +2706,23 @@ impl HyprDesk {
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx
-                .background_spawn(async move { (read_default_audio(), read_audio_devices()) })
+                .background_spawn(async move {
+                    (
+                        read_default_audio(),
+                        read_audio_devices(),
+                        read_default_audio_source(),
+                    )
+                })
                 .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    (Ok(snapshot), devices) => {
+                    (Ok(snapshot), devices, source) => {
                         view.audio_volume = format!("{:.0}%", snapshot.volume * 100.0);
+                        view.microphone_muted = source
+                            .map(|snapshot| {
+                                if snapshot.muted { "Muted" } else { "Not muted" }.to_owned()
+                            })
+                            .unwrap_or_else(|error| format!("Unavailable · {error}"));
                         
                         view.audio_muted =
                             if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
@@ -2740,7 +2754,14 @@ impl HyprDesk {
                         view.audio_status =
                             "Read from wpctl · default output and device inventory".to_owned();
                     }
-                    (Err(error), _) => view.audio_status = error.to_string(),
+                    (Err(error), _, source) => {
+                        view.audio_status = error.to_string();
+                        view.microphone_muted = source
+                            .map(|snapshot| {
+                                if snapshot.muted { "Muted" } else { "Not muted" }.to_owned()
+                            })
+                            .unwrap_or_else(|error| format!("Unavailable · {error}"));
+                    }
                 }
                 cx.notify();
             });
@@ -2865,6 +2886,33 @@ impl HyprDesk {
                         view.audio_status = "Volume changed · state verified".to_owned();
                     }
                     Err(error) => view.audio_status = error.to_string(),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn change_microphone_mute(&mut self, muted: bool, cx: &mut Context<Self>) {
+        self.audio_status = if muted {
+            "Muting default PipeWire capture source…".to_owned()
+        } else {
+            "Unmuting default PipeWire capture source…".to_owned()
+        };
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx
+                .background_spawn(async move { set_default_audio_source_mute(muted) })
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(snapshot) => {
+                        view.microphone_muted =
+                            if snapshot.muted { "Muted" } else { "Not muted" }.to_owned();
+                        view.audio_status =
+                            "Microphone mute changed · PipeWire state read back".to_owned();
+                    }
+                    Err(error) => view.audio_status = format!("Microphone mute failed: {error}"),
                 }
                 cx.notify();
             });

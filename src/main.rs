@@ -1288,10 +1288,18 @@ impl HyprDesk {
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(if values.is_empty() { "Collecting samples" } else { "Last 60 real samples" }))
         };
         let metric = |label: &'static str, value: String, detail: String, accent: gpui::Hsla| {
+            let progress = percent_value(&value).unwrap_or(0);
+            let circumference = 264.0_f32;
+            let offset = circumference * (1.0 - progress as f32 / 100.0);
+            let track_svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"42\" fill=\"none\" stroke=\"white\" stroke-width=\"9\" stroke-opacity=\"0.14\"/></svg>";
+            let progress_svg = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><circle cx=\"50\" cy=\"50\" r=\"42\" fill=\"none\" stroke=\"white\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-dasharray=\"264\" stroke-dashoffset=\"{offset}\" transform=\"rotate(-90 50 50)\"/></svg>");
             v_flex().flex_1().min_w_0().items_center().gap_2().p_2()
-                .child(div().size(px(86.)).rounded(px(99.)).border_2().border_color(accent)
-                    .bg(cx.theme().background).items_center().justify_center()
-                    .child(div().text_lg().font_weight(FontWeight::BOLD).text_color(accent).child(value)))
+                .child(div().relative().size(px(86.))
+                    .child(svg().data(track_svg.as_bytes()).size_full().text_color(cx.theme().muted_foreground))
+                    .child(div().absolute().top_0().left_0().size_full()
+                        .child(svg().data(progress_svg.as_bytes()).size_full().text_color(accent)))
+                    .child(div().absolute().top_0().left_0().size_full().items_center().justify_center()
+                        .child(div().text_lg().font_weight(FontWeight::BOLD).text_color(accent).child(value))))
                 .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(label))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
         };

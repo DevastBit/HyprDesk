@@ -4114,14 +4114,27 @@ mod desktop_entry_tests {
         let desktop = "[Desktop Entry]\nType=Application\nName=Terminal\nExec=kitty\n";
         assert_eq!(desktop_entry_info(desktop), Some(("Terminal".to_owned(), Vec::new())));
         assert_eq!(
-            desktop_entry_name("[Desktop Entry]\nType=Link\nName=Website\n"),
+            desktop_entry_info("[Desktop Entry]\nType=Link\nName=Website\n"),
             None
         );
         assert_eq!(
-            desktop_entry_name(
+            desktop_entry_info(
                 "[Desktop Entry]\nType=Application\nName=Hidden\nNoDisplay=true\n"
             ),
             None
+        );
+    }
+
+    #[test]
+    fn launcher_parses_category_list_from_application_group() {
+        let desktop =
+            "[Desktop Entry]\nType=Application\nName=Browser\nCategories=Network;WebBrowser;\n";
+        assert_eq!(
+            desktop_entry_info(desktop),
+            Some((
+                "Browser".to_owned(),
+                vec!["Network".to_owned(), "WebBrowser".to_owned()]
+            ))
         );
     }
 

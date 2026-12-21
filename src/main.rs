@@ -1303,7 +1303,7 @@ impl HyprDesk {
                 .child(h_flex().items_center().gap_2()
                     .child(Button::new("home-attention").ghost().label(if self.snapshot.connected { "All systems ready" } else { "Session unavailable" }).disabled(true))
                     .child(Button::new("home-theme").ghost().label(if self.light_theme { "Dark theme" } else { "Light theme" }).on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))))
-                    .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_system(cx); })))))
+                    .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| { view.refresh_now(cx); view.refresh_wifi(cx); view.refresh_bluetooth(cx); view.refresh_audio(cx); view.refresh_media(cx); view.refresh_brightness(cx); view.refresh_dnd(cx); })))))
             .child(h_flex().gap_4().items_stretch().flex_wrap()
                 .child(card("System pulse", "Live Linux telemetry",
                     v_flex().gap_3()

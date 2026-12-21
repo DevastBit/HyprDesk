@@ -1451,6 +1451,19 @@ impl HyprDesk {
                 .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(label))
                 .child(div().text_xs().text_color(cx.theme().muted_foreground).child(detail))
         };
+        let update_count = self.system_snapshot.updates_status.split_whitespace().next().and_then(|value| value.parse::<usize>().ok());
+        let attention_label = match update_count {
+            Some(count) if count > 0 => format!("{count} updates need review"),
+            Some(_) => "No package updates".to_owned(),
+            None if self.system_snapshot.updates_status.starts_with("No updates") => "No package updates".to_owned(),
+            None => "Attention status unavailable".to_owned(),
+        };
+        let attention_button = if update_count.unwrap_or(0) > 0 {
+            Button::new("home-attention").warning()
+        } else {
+            Button::new("home-attention").ghost()
+        };
+
         let header = h_flex()
             .items_center()
             .justify_between()
@@ -1466,7 +1479,7 @@ impl HyprDesk {
                 h_flex()
                     .items_center()
                     .gap_2()
-                    .child(Button::new("home-attention").ghost().label(if self.snapshot.connected { "Hyprland connected" } else { "Session unavailable" }).disabled(true))
+                    .child(attention_button.label(attention_label).disabled(true))
                     .child(Button::new("home-theme").ghost().label(if self.light_theme { "Dark theme" } else { "Light theme" }).on_click(cx.listener(|view, _, _, cx| view.set_theme(!view.light_theme, cx))))
                     .child(Button::new("home-refresh").ghost().label("Refresh").on_click(cx.listener(|view, _, _, cx| {
                         view.refresh_now(cx);

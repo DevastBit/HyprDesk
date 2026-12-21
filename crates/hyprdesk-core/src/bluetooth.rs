@@ -74,12 +74,11 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
         _ => None,
     });
     let discovering = field("Discovering")
-        .map(|value| match value.as_str() {
+        .and_then(|value| match value.as_str() {
             "yes" => Some(true),
             "no" => Some(false),
             _ => None,
-        })
-        .flatten();
+        });
     let devices = bluetoothctl(&["devices", "Paired"])?;
     let all_devices = bluetoothctl(&["devices"])?;
     let known_devices: Vec<String> = all_devices

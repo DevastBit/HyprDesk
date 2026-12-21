@@ -1488,18 +1488,20 @@ impl HyprDesk {
         cx.spawn(async move |this, cx| {
             let result = cx
                 .background_spawn(async move {
-                    std::process::Command::new("gio")
-                        .arg("launch")
-                        .arg(&path)
-                        .output()
-                        .map_err(|error| error.to_string())
-                        .and_then(|output| {
-                            if output.status.success() {
-                                Ok(())
-                            } else {
-                                Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
-                            }
-                        })
+                    let path_arg = path.to_str().ok_or_else(|| "Desktop entry path is not valid UTF-8".to_owned())?;
+                    hyprdesk_core::providers::command_output_timeout(
+                        "gio",
+                        &["launch", path_arg],
+                        Duration::from_secs(10),
+                    )
+                    .map_err(|error| error.to_string())
+                    .and_then(|output| {
+                        if output.status.success() {
+                            Ok(())
+                        } else {
+                            Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
+                        }
+                    })
                 })
                 .await;
             let _ = this.update(cx, |view, cx| {

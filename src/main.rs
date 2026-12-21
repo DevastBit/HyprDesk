@@ -1732,7 +1732,7 @@ impl HyprDesk {
                     .w(px(300.))
                     .h(px(145.))
                     .rounded(px(18.))
-                    .clip(true)
+                    .overflow_hidden()
                     .child(svg().data(hero_art.as_bytes()).size_full()),
             )
             .into_any_element();

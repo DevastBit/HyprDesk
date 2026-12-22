@@ -8,6 +8,12 @@ The owner supplied the 2048×1280 dark Home mockup in chat on 2026-12-21. A comp
 
 ![Owner-provided Home reference](reference/home-reference.webp)
 
+A 1440×900 render of the same design (down-scaled from the 2880×1800 source) is committed at `docs/design/reference/home-reference-1440.webp` for pixel comparison:
+
+![Home reference, 1440×900](reference/home-reference-1440.webp)
+
+The implementation lives in `src/home.rs` (view, sidebar, samplers) and `crates/hyprdesk-core/src/overview.rs` (bounded providers).
+
 ## Canvas and layout
 
 - Target screenshot: 1440×900 logical px, dark theme, no fake device frame.

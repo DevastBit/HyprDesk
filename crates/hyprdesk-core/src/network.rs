@@ -151,10 +151,7 @@ mod tests {
             split_nmcli_fields("Cafe\\:East:73:WPA2:Enterprise", 4),
             vec!["Cafe:East", "73", "WPA2:Enterprise"]
         );
-        assert_eq!(
-            split_nmcli_fields("::0:", 4),
-            vec!["", "", "0", ""]
-        );
+        assert_eq!(split_nmcli_fields("::0:", 4), vec!["", "", "0", ""]);
     }
 
     #[test]

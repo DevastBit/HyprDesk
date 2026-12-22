@@ -145,6 +145,33 @@ mod tests {
             vec!["*", "Office:Guest", "82", "WPA2"]
         );
     }
+    #[test]
+    fn nmcli_parser_preserves_empty_fields_and_colons_in_final_field() {
+        assert_eq!(
+            split_nmcli_fields("Cafe\\:East:73:WPA2:Enterprise", 4),
+            vec!["Cafe:East", "73", "WPA2:Enterprise"]
+        );
+        assert_eq!(
+            split_nmcli_fields("::0:", 4),
+            vec!["", "", "0", ""]
+        );
+    }
+
+    #[test]
+    fn nmcli_parser_keeps_trailing_backslash_literal() {
+        assert_eq!(
+            split_nmcli_fields("Office\\\\:61:WPA2", 3),
+            vec!["Office\\", "61", "WPA2"]
+        );
+    }
+
+    #[test]
+    fn nmcli_parser_does_not_split_after_expected_field_count() {
+        assert_eq!(
+            split_nmcli_fields("eth0:ethernet:connected:Work:Profile", 4),
+            vec!["eth0", "ethernet", "connected", "Work:Profile"]
+        );
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

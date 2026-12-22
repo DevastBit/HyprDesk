@@ -520,7 +520,7 @@ impl HomeState {
                         && let Some((page, _, _)) =
                             nav_entries().find(|(_, title, _)| matches_query(title, &query))
                     {
-                        view.page = page;
+                        view.go_to(page, cx);
                     }
                 }
                 cx.notify();
@@ -1071,8 +1071,7 @@ impl HyprDesk {
                             .when(active, |this| this.font_weight(FontWeight::SEMIBOLD)),
                     )
                     .on_click(cx.listener(move |view, _, _, cx| {
-                        view.page = page;
-                        cx.notify();
+                        view.go_to(page, cx);
                     })),
             );
         }

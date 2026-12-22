@@ -995,6 +995,8 @@ struct HyprDesk {
     config_editor: Entity<EditorState>,
     config_editor_status: String,
     config_editor_loaded: bool,
+    /// Bit per `Page` whose provider data has been queried at least once.
+    pages_loaded: u32,
     _event_ui_task: Task<()>,
     _system_ui_task: Task<()>,
 }
@@ -1447,6 +1449,7 @@ impl HyprDesk {
             config_editor,
             config_editor_status,
             config_editor_loaded,
+            pages_loaded: 0,
             _event_ui_task: event_ui_task,
             _system_ui_task: system_ui_task,
         }
@@ -1674,6 +1677,39 @@ impl HyprDesk {
         .detach();
     }
 
+    /// Navigates to `page`, querying its providers the first time it is shown
+    /// so pages never open on "Not queried yet".
+    fn go_to(&mut self, page: Page, cx: &mut Context<Self>) {
+        self.page = page;
+        let bit = 1u32 << (page as u32);
+        if self.pages_loaded & bit == 0 {
+            self.pages_loaded |= bit;
+            match page {
+                Page::ControlCenter => {
+                    self.refresh_wifi(cx);
+                    self.refresh_bluetooth(cx);
+                    self.refresh_audio(cx);
+                    self.refresh_media(cx);
+                    self.refresh_brightness(cx);
+                    self.refresh_dnd(cx);
+                }
+                Page::Network => self.refresh_wifi(cx),
+                Page::Bluetooth => self.refresh_bluetooth(cx),
+                Page::Sound | Page::InputDevices => self.refresh_audio(cx),
+                Page::Display => {
+                    self.refresh_brightness(cx);
+                    self.refresh_dnd(cx);
+                }
+                Page::LayoutStudio => self.refresh_runtime_layout(cx),
+                Page::Keybinds => self.refresh_keybind_inventory(cx),
+                Page::Appearance => self.refresh_noctalia_theme(cx),
+                Page::Settings => self.refresh_time_settings(cx),
+                _ => {}
+            }
+        }
+        cx.notify();
+    }
+
     fn open_page_window(&self, page: Page, title: String, cx: &mut Context<Self>) {
         let light_theme = self.light_theme;
         let options = WindowOptions {
@@ -1688,8 +1724,8 @@ impl HyprDesk {
             window.set_window_title(&title);
             cx.new(move |cx| {
                 let mut view = HyprDesk::new(window, cx, light_theme);
-                view.page = page;
                 view.standalone_page = true;
+                view.go_to(page, cx);
                 view
             })
         })
@@ -3951,8 +3987,7 @@ impl HyprDesk {
                             .primary()
                             .label("All")
                             .on_click(cx.listener(|view, _, _, cx| {
-                                view.page = Page::ControlCenter;
-                                cx.notify();
+                                view.go_to(Page::ControlCenter, cx);
                             })),
                     )
                     .child(

@@ -72,7 +72,8 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Default PipeWire capture-source mute state and toggle are queried and verified by read-back, exposed in Home and Control Center.
 - [x] Dedicated Network, Bluetooth, Sound and Display pages in addition to Control Center overview.
 - [x] Activity Center process table (PID/name/RSS/state) with live procfs refresh and name/RSS sorting.
-- [x] Home follows the reference card structure: welcome/quick-action hero, live System Status, real Hyprland activity history, quick controls, Noctalia palette status and semantic-theme preview; detailed telemetry remains in Activity Center.
+- [x] Home implements the redesigned dashboard (`src/home.rs`): system pulse, Wi-Fi/Bluetooth/Focus/Night light tiles, volume and brightness sliders, now playing, workspace miniatures, needs-attention list, power menu with two-step confirm and the full grouped sidebar with search; every value comes from a provider and unavailable sources are shown as unavailable. Night light state cannot be queried from Noctalia, so the tile only toggles.
+- [x] Pages query their providers the first time they are opened (`HyprDesk::go_to`), so Control Center, Network, Bluetooth, Sound, Display, Layouts, Keybinds, Appearance and Settings never open on "Not queried yet".
 - [x] Home can open the full Control Center and App Launcher as independent undecorated client-side windows while retaining in-main-window navigation.
 - [x] Native App Launcher discovers visible user/system `.desktop` entries, supports live text search/category filters and a persistent favorites panel, and launches through GIO argv-safe execution with explicit errors.
 - [x] Backup & Restore page creates timestamped user backups, discovers automatic/manual copies, and restores through the existing backup-before-write + Hyprland reload/IPC verification/rollback pipeline.

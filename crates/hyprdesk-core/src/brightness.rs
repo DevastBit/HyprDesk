@@ -47,7 +47,10 @@ fn brightnessctl(args: &[&str]) -> Result<String, BrightnessProviderError> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
-fn parse_brightness_snapshot(current: &str, maximum: &str) -> Result<BrightnessSnapshot, BrightnessProviderError> {
+fn parse_brightness_snapshot(
+    current: &str,
+    maximum: &str,
+) -> Result<BrightnessSnapshot, BrightnessProviderError> {
     let current = current.parse::<u64>().map_err(|_| {
         BrightnessProviderError::InvalidOutput("current brightness is not numeric".to_owned())
     })?;

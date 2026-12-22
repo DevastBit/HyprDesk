@@ -47,7 +47,10 @@ fn noctalia(args: &[&str]) -> Result<String, NoctaliaProviderError> {
 }
 
 /// Read Noctalia's currently resolved mode and active palette through official IPC.
-fn parse_noctalia_theme(mode: &str, palette: &str) -> Result<NoctaliaThemeSnapshot, NoctaliaProviderError> {
+fn parse_noctalia_theme(
+    mode: &str,
+    palette: &str,
+) -> Result<NoctaliaThemeSnapshot, NoctaliaProviderError> {
     let mode = mode.trim();
     let palette = palette.trim();
     if !matches!(mode, "dark" | "light") {

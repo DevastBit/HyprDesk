@@ -68,13 +68,17 @@ pub fn set_noctalia_theme_mode(mode: &str) -> Result<NoctaliaThemeSnapshot, Noct
 }
 
 /// Read Noctalia's notification Do Not Disturb state.
-pub fn read_noctalia_dnd() -> Result<bool, NoctaliaProviderError> {
-    let output = noctalia(&["msg", "notification-dnd-status"])?;
-    match output.to_ascii_lowercase().as_str() {
+fn parse_noctalia_dnd(output: &str) -> Result<bool, NoctaliaProviderError> {
+    match output.trim().to_ascii_lowercase().as_str() {
         "on" | "enabled" | "true" => Ok(true),
         "off" | "disabled" | "false" => Ok(false),
         other => Err(NoctaliaProviderError::InvalidOutput(other.to_owned())),
     }
+}
+
+pub fn read_noctalia_dnd() -> Result<bool, NoctaliaProviderError> {
+    let output = noctalia(&["msg", "notification-dnd-status"])?;
+    parse_noctalia_dnd(&output)
 }
 
 /// Set Noctalia toast suppression and verify the actual DND state.
@@ -82,4 +86,31 @@ pub fn set_noctalia_dnd(enabled: bool) -> Result<bool, NoctaliaProviderError> {
     let value = if enabled { "on" } else { "off" };
     let _ = noctalia(&["msg", "notification-dnd-set", value])?;
     read_noctalia_dnd()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dnd_parser_accepts_boolean_words_and_trims_whitespace() {
+        for value in ["on", "enabled", "true", " ON\\n"] {
+            assert_eq!(parse_noctalia_dnd(value), Ok(true));
+        }
+        for value in ["off", "disabled", "false", " OFF\\n"] {
+            assert_eq!(parse_noctalia_dnd(value), Ok(false));
+        }
+    }
+
+    #[test]
+    fn dnd_parser_rejects_unknown_or_empty_provider_output() {
+        assert!(matches!(
+            parse_noctalia_dnd("toggle"),
+            Err(NoctaliaProviderError::InvalidOutput(_))
+        ));
+        assert!(matches!(
+            parse_noctalia_dnd(""),
+            Err(NoctaliaProviderError::InvalidOutput(_))
+        ));
+    }
 }

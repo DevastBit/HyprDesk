@@ -12,6 +12,7 @@
 - [x] Bound Bluetooth scan command startup and clean up timed-out process.
 - [x] Keep Wi-Fi scan list and NetworkManager interface state in separate UI fields after profile activation/deactivation.
 - [x] Add NetworkManager terse-output parser regressions for escaped SSID colons, empty fields, literal escaped backslashes and delimiter handling after the expected field count.
+- [x] Extract Noctalia DND output parser and cover enabled/disabled aliases, whitespace trimming and invalid/empty provider responses.
 - [x] Fix literal backslash-n output in Bluetooth/audio inventories and add multiline-render regression test.
 - [x] Fix README literal `\\n` in project status and document the declared Rust 1.100 MSRV.
 - [x] Move long-running compositor/system telemetry loops off GPUI's shared background executor.

@@ -90,7 +90,14 @@ pub fn set_backlight_brightness(
     }
     let value = format!("{percent}%");
     let _ = brightnessctl(&["set", &value])?;
-    read_backlight_brightness()
+    let snapshot = read_backlight_brightness()?;
+    if snapshot.percent.abs_diff(percent) > 1 {
+        return Err(BrightnessProviderError::CommandFailed(format!(
+            "brightness read-back is {}%, expected {percent}%",
+            snapshot.percent
+        )));
+    }
+    Ok(snapshot)
 }
 
 #[cfg(test)]

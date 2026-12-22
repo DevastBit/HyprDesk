@@ -47,11 +47,11 @@ fn brightnessctl(args: &[&str]) -> Result<String, BrightnessProviderError> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
-pub fn read_backlight_brightness() -> Result<BrightnessSnapshot, BrightnessProviderError> {
-    let current = brightnessctl(&["get"])?.parse::<u64>().map_err(|_| {
+fn parse_brightness_snapshot(current: &str, maximum: &str) -> Result<BrightnessSnapshot, BrightnessProviderError> {
+    let current = current.parse::<u64>().map_err(|_| {
         BrightnessProviderError::InvalidOutput("current brightness is not numeric".to_owned())
     })?;
-    let maximum = brightnessctl(&["max"])?.parse::<u64>().map_err(|_| {
+    let maximum = maximum.parse::<u64>().map_err(|_| {
         BrightnessProviderError::InvalidOutput("maximum brightness is not numeric".to_owned())
     })?;
     if maximum == 0 || current > maximum {
@@ -67,6 +67,12 @@ pub fn read_backlight_brightness() -> Result<BrightnessSnapshot, BrightnessProvi
         maximum,
         percent,
     })
+}
+
+pub fn read_backlight_brightness() -> Result<BrightnessSnapshot, BrightnessProviderError> {
+    let current = brightnessctl(&["get"])?;
+    let maximum = brightnessctl(&["max"])?;
+    parse_brightness_snapshot(&current, &maximum)
 }
 
 /// Set the default backlight to a user-selected percentage, then read it back.
@@ -94,5 +100,31 @@ mod validation_tests {
             set_backlight_brightness(101),
             Err(BrightnessProviderError::InvalidOutput(_))
         ));
+    }
+}
+
+#[cfg(test)]
+mod snapshot_parser_tests {
+    use super::*;
+
+    #[test]
+    fn brightness_snapshot_calculates_percent_from_provider_values() {
+        assert_eq!(
+            parse_brightness_snapshot("25", "100").unwrap(),
+            BrightnessSnapshot {
+                current: 25,
+                maximum: 100,
+                percent: 25
+            }
+        );
+        assert_eq!(parse_brightness_snapshot("1", "3").unwrap().percent, 33);
+        assert_eq!(parse_brightness_snapshot("3", "3").unwrap().percent, 100);
+    }
+
+    #[test]
+    fn brightness_snapshot_rejects_invalid_bounds_and_output() {
+        for (current, maximum) in [("x", "10"), ("11", "10"), ("0", "0"), ("-1", "10")] {
+            assert!(parse_brightness_snapshot(current, maximum).is_err());
+        }
     }
 }

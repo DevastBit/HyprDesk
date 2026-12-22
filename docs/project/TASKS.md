@@ -17,13 +17,18 @@
 - [x] Add unit coverage for Noctalia theme mode/palette validation and DND response parsing, including malformed values.
 - [x] Extract brightness snapshot parsing and test percent math, zero maximum, out-of-range values and malformed numeric output.
 - [x] Fix literal backslash-n output in Bluetooth/audio inventories and add multiline-render regression test.
-- [x] Fix README literal `\\n` in project status and document the declared Rust 1.100 MSRV.
+- [x] Fix README literal `\
+` in project status and document the declared Rust 1.100 MSRV.
 - [x] Move long-running compositor/system telemetry loops off GPUI's shared background executor.
 - [x] Add shared timeout runner for NetworkManager, PipeWire, BlueZ, MPRIS, brightness, Hyprland IPC, config reload/validation, Noctalia, timedatectl and system probes.
 - [x] Keep app-launch command in background and bound GIO desktop-entry launch to 10 seconds.
 - [x] Consolidate duplicate GitHub Actions workflows; strict fmt check, tests, Clippy, release build and no-GTK gate are now configured in one workflow with a 45-minute job timeout.
 - [x] Declare Rust 1.100 MSRV in both workspace application and core manifests based on GPUI Kit dependency requirements.
-- [x] Verify default PipeWire sink volume and mute setters against live provider read-back; retain strict capture-source mute verification.\n- [x] Verify NetworkManager Wi-Fi radio changes and brightnessctl percentage changes against provider read-back (bounded rounding tolerance for backlight).\n- [x] Add MPRIS transport action allowlist regression coverage so arbitrary command strings are rejected before provider invocation.\n- [x] Verify allowlisted Hyprland runtime boolean toggles against the returned `getoption` boolean state instead of treating a successful dispatch as proof.\n- [ ] Audit every provider mutation for command timeout, state read-back, and rollback/error reporting (remaining cross-provider acceptance).
+- [x] Verify default PipeWire sink volume and mute setters against live provider read-back; retain strict capture-source mute verification.
+- [x] Verify NetworkManager Wi-Fi radio changes and brightnessctl percentage changes against provider read-back (bounded rounding tolerance for backlight).
+- [x] Add MPRIS transport action allowlist regression coverage so arbitrary command strings are rejected before provider invocation.
+- [x] Verify allowlisted Hyprland runtime boolean toggles against the returned `getoption` boolean state instead of treating a successful dispatch as proof.
+- [ ] Audit every provider mutation for command timeout, state read-back, and rollback/error reporting (remaining cross-provider acceptance).
 - [x] `cargo fmt --all -- --check` passes in CI for current formatted source.
 - [x] `cargo check --workspace --locked` passes in CI for current main.
 - [ ] Finish provider regression tests and pass CI test/Clippy/release build plus source-removal gate.

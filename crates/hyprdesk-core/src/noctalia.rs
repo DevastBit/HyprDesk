@@ -94,10 +94,10 @@ mod tests {
 
     #[test]
     fn dnd_parser_accepts_boolean_words_and_trims_whitespace() {
-        for value in ["on", "enabled", "true", " ON\\n"] {
+        for value in ["on", "enabled", "true", " ON\n"] {
             assert_eq!(parse_noctalia_dnd(value), Ok(true));
         }
-        for value in ["off", "disabled", "false", " OFF\\n"] {
+        for value in ["off", "disabled", "false", " OFF\n"] {
             assert_eq!(parse_noctalia_dnd(value), Ok(false));
         }
     }

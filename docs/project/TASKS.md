@@ -1,6 +1,6 @@
 # Task Board
 
-## Phase 0 foundation audit — current branch
+## Phase 0 foundation audit — main
 
 - [x] Bluetooth UI extracts validated MAC addresses from rows; no display name is passed as the device selector.
 - [x] Bluetooth core exposes structured address/name/paired/connected/trusted inventory and UI actions consume typed fields.

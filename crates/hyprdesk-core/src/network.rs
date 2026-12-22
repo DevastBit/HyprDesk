@@ -217,7 +217,14 @@ pub fn read_network_devices() -> Result<Vec<NetworkDevice>, NetworkProviderError
 pub fn set_wifi_radio(enabled: bool) -> Result<WifiSnapshot, NetworkProviderError> {
     let state = if enabled { "on" } else { "off" };
     let _ = nmcli(&["radio", "wifi", state])?;
-    read_wifi_snapshot()
+    let snapshot = read_wifi_snapshot()?;
+    if snapshot.radio_enabled != enabled {
+        return Err(NetworkProviderError::CommandFailed(format!(
+            "Wi-Fi radio read-back is {}, expected {enabled}",
+            snapshot.radio_enabled
+        )));
+    }
+    Ok(snapshot)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

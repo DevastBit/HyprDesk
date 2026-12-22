@@ -23,7 +23,7 @@
 - [x] Keep app-launch command in background and bound GIO desktop-entry launch to 10 seconds.
 - [x] Consolidate duplicate GitHub Actions workflows; strict fmt check, tests, Clippy, release build and no-GTK gate are now configured in one workflow.
 - [x] Declare Rust 1.100 MSRV in both workspace application and core manifests based on GPUI Kit dependency requirements.
-- [x] Verify default PipeWire sink volume and mute setters against live provider read-back; retain strict capture-source mute verification.\n- [ ] Audit every provider mutation for command timeout, state read-back, and rollback/error reporting (remaining cross-provider acceptance).
+- [x] Verify default PipeWire sink volume and mute setters against live provider read-back; retain strict capture-source mute verification.\n- [x] Verify NetworkManager Wi-Fi radio changes and brightnessctl percentage changes against provider read-back (bounded rounding tolerance for backlight).\n- [ ] Audit every provider mutation for command timeout, state read-back, and rollback/error reporting (remaining cross-provider acceptance).
 - [x] `cargo fmt --all -- --check` passes in CI for current formatted source.
 - [x] `cargo check --workspace --locked` passes in CI for current main.
 - [ ] Finish provider regression tests and pass CI test/Clippy/release build plus source-removal gate.

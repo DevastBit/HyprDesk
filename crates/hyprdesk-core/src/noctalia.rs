@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn theme_parser_accepts_valid_mode_and_nonempty_palette() {
         assert_eq!(
-            parse_noctalia_theme(" dark\\n", "  Catppuccin  ").unwrap(),
+            parse_noctalia_theme(" dark ", "  Catppuccin  ").unwrap(),
             NoctaliaThemeSnapshot {
                 mode: "dark".to_owned(),
                 palette: "Catppuccin".to_owned()

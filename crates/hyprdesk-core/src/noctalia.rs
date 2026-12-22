@@ -64,7 +64,14 @@ pub fn set_noctalia_theme_mode(mode: &str) -> Result<NoctaliaThemeSnapshot, Noct
         ));
     }
     let _ = noctalia(&["msg", "theme-mode-set", mode])?;
-    read_noctalia_theme()
+    let snapshot = read_noctalia_theme()?;
+    if mode != "auto" && snapshot.mode != mode {
+        return Err(NoctaliaProviderError::CommandFailed(format!(
+            "theme mode read-back is {}, expected {mode}",
+            snapshot.mode
+        )));
+    }
+    Ok(snapshot)
 }
 
 /// Read Noctalia's notification Do Not Disturb state.
@@ -85,7 +92,13 @@ pub fn read_noctalia_dnd() -> Result<bool, NoctaliaProviderError> {
 pub fn set_noctalia_dnd(enabled: bool) -> Result<bool, NoctaliaProviderError> {
     let value = if enabled { "on" } else { "off" };
     let _ = noctalia(&["msg", "notification-dnd-set", value])?;
-    read_noctalia_dnd()
+    let actual = read_noctalia_dnd()?;
+    if actual != enabled {
+        return Err(NoctaliaProviderError::CommandFailed(format!(
+            "DND read-back is {actual}, expected {enabled}"
+        )));
+    }
+    Ok(actual)
 }
 
 #[cfg(test)]

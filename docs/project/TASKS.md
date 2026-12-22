@@ -99,7 +99,7 @@ No new feature modules are to be started until M008–M013 pass. Existing core f
 - [x] Socket event parsing and refresh policy.
 - [x] Config discovery, NUL guard, timestamped backup, atomic replacement and concurrent-edit guard.
 - [x] Guarded apply, reload, IPC verification and rollback attempt.
-- [ ] Connect configuration editing and diagnostics workflows to GPUI views.
+- [x] Connect guarded configuration editing, diagnostics/preflight and window-rule/keybind read-only inventories to GPUI views; advanced Lua-aware parsing and editing remain separate open tasks.
 
 ## Definition of done
 

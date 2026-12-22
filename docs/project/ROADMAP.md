@@ -31,7 +31,7 @@ Feature development remains paused until the Phase 0 CI and owner-machine accept
 - [x] Socket event-stream reader and event refresh policy.
 - [x] Config discovery and guarded atomic replacement.
 - [x] Backup, reload, IPC verification and rollback attempt.
-- [ ] Connect config diagnostics and editing workflows to GPUI views.
+- [x] Connect guarded config editor, diagnostics/preflight and read-only config inventories to GPUI views; advanced Lua-aware parsing/editing remains open.
 - [ ] Add complete Lua/hyprlang parsing and validation.
 - [ ] Add supported-version Hyprland integration tests.
 - [ ] Harden metadata preservation and rollback reporting.

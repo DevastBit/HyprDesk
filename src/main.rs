@@ -20,7 +20,9 @@ use gpui_kit::component::{
     v_flex,
 };
 use gpui_kit::*;
-use hyprdesk_core::overview::{ClientArea, MonitorArea, active_workspace, client_areas, monitor_areas};
+use hyprdesk_core::overview::{
+    ClientArea, MonitorArea, active_workspace, client_areas, monitor_areas,
+};
 use hyprdesk_core::{
     AudioDevice, BluetoothDevice, ConfigFile, EventStream, HostSnapshot, HyprlandEvent,
     HyprlandIpc, NetworkSnapshot, SavedConnection, WifiNetwork, activate_saved_connection,
@@ -1051,174 +1053,89 @@ impl HyprDesk {
             }
         })
         .detach();
-        let audio_initial = read_default_audio().ok().map(|snapshot| (snapshot.volume * 100.0).clamp(0.0, 150.0)).unwrap_or(50.0);
-        let brightness_initial = read_backlight_brightness().ok().map(|snapshot| snapshot.percent as f32).unwrap_or(50.0);
-        let audio_slider = cx.new(|_| SliderState::new().min(0.0).max(150.0).step(1.0).default_value(audio_initial));
-        let brightness_slider = cx.new(|_| SliderState::new().min(0.0).max(100.0).step(1.0).default_value(brightness_initial));
-        cx.subscribe(&audio_slider, |view, _, event: &SliderEvent, cx| match event {
-            SliderEvent::Change(_) => cx.notify(),
-            SliderEvent::Release(value) => view.set_audio_volume_absolute(value.start().round() as u8, cx),
-        }).detach();
-        cx.subscribe(&brightness_slider, |view, _, event: &SliderEvent, cx| match event {
-            SliderEvent::Change(_) => cx.notify(),
-            SliderEvent::Release(value) => view.set_brightness(value.start().round().clamp(0.0, 100.0) as u8, cx),
-        }).detach();
+        let audio_initial = read_default_audio()
+            .ok()
+            .map(|snapshot| (snapshot.volume * 100.0).clamp(0.0, 150.0))
+            .unwrap_or(50.0);
+        let brightness_initial = read_backlight_brightness()
+            .ok()
+            .map(|snapshot| snapshot.percent as f32)
+            .unwrap_or(50.0);
+        let audio_slider = cx.new(|_| {
+            SliderState::new()
+                .min(0.0)
+                .max(150.0)
+                .step(1.0)
+                .default_value(audio_initial)
+        });
+        let brightness_slider = cx.new(|_| {
+            SliderState::new()
+                .min(0.0)
+                .max(100.0)
+                .step(1.0)
+                .default_value(brightness_initial)
+        });
+        cx.subscribe(
+            &audio_slider,
+            |view, _, event: &SliderEvent, cx| match event {
+                SliderEvent::Change(_) => cx.notify(),
+                SliderEvent::Release(value) => {
+                    view.set_audio_volume_absolute(value.start().round() as u8, cx)
+                }
+            },
+        )
+        .detach();
+        cx.subscribe(
+            &brightness_slider,
+            |view, _, event: &SliderEvent, cx| match event {
+                SliderEvent::Change(_) => cx.notify(),
+                SliderEvent::Release(value) => {
+                    view.set_brightness(value.start().round().clamp(0.0, 100.0) as u8, cx)
+                }
+            },
+        )
+        .detach();
 
         thread::spawn(move || run_event_worker(sender));
 
         thread::spawn(move || {
-                let mut previous_cpu = None;
-                let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
-                let mut local_clock = read_local_clock();
-                let mut local_clock_updated = Instant::now();
-                let mut attention_status = read_attention_status();
-                let mut attention_updated = Instant::now();
-                let mut disk_status = read_disk_snapshot();
-                let mut disk_updated = Instant::now();
-                let mut process_summary = "Sampling processes…".to_owned();
-                let mut process_inventory = Vec::new();
-                let mut process_sample_counter = 0_u8;
-                loop {
-                    process_sample_counter = process_sample_counter.wrapping_add(1);
-                    if process_sample_counter.is_multiple_of(5) {
-                        match read_processes(20) {
-                            Ok(processes) => {
-                                process_inventory = processes;
-                                process_summary = process_inventory
-                                    .iter()
-                                    .map(|process| {
-                                        format!(
-                                            "PID {} · {} · {} · UID {} · {}",
-                                            process.pid,
-                                            process.name,
-                                            process
-                                                .resident_kib
-                                                .map(format_kib)
-                                                .unwrap_or_else(|| "RSS n/a".to_owned()),
-                                            process
-                                                .uid
-                                                .map(|value| value.to_string())
-                                                .unwrap_or_else(|| "n/a".to_owned()),
-                                            process.state.as_deref().unwrap_or("state n/a")
-                                        )
-                                    })
-                                    .collect::<Vec<_>>()
-                                    .join("\n");
-                            }
-                            Err(error) => {
-                                process_inventory.clear();
-                                process_summary = format!("Process inventory unavailable: {error}");
-                            }
-                        }
-                    }
-                    match read_host_snapshot() {
-                        Ok(host) => {
-                            let snapshot = system_snapshot_from_host(
-                                &host,
-                                previous_cpu.as_ref(),
-                                process_summary.clone(),
-                                process_inventory.clone(),
-                            );
-                            let mut snapshot = snapshot;
-                            if local_clock_updated.elapsed() >= Duration::from_secs(60) {
-                                local_clock = read_local_clock();
-                                local_clock_updated = Instant::now();
-                            }
-                            snapshot.greeting = local_clock.0.clone();
-                            snapshot.local_date = local_clock.1.clone();
-                            if attention_updated.elapsed() >= Duration::from_secs(300) {
-                                attention_status = read_attention_status();
-                                attention_updated = Instant::now();
-                            }
-                            snapshot.updates_status = attention_status.0.clone();
-                            snapshot.firewall_status = attention_status.1.clone();
-                            if disk_updated.elapsed() >= Duration::from_secs(60) {
-                                disk_status = read_disk_snapshot();
-                                disk_updated = Instant::now();
-                            }
-                            match &disk_status {
-                                Ok(disk) => {
-                                    snapshot.disk_percent = format!("{}%", disk.used_percent);
-                                    snapshot.disk_used = format_bytes(disk.used_bytes);
-                                    snapshot.disk_total = format_bytes(disk.total_bytes);
-                                }
-                                Err(error) => {
-                                    snapshot.disk_percent = format!("Unavailable · {error}");
-                                    snapshot.disk_used = "Unavailable".to_owned();
-                                    snapshot.disk_total = "Unavailable".to_owned();
-                                }
-                            }
-                            snapshot.cpu_temperature = read_cpu_temperature_celsius().map(|value| format!("{value:.0}°C")).unwrap_or_else(|| "Unavailable · no recognized CPU thermal sensor".to_owned());
-                            match read_network_snapshot() {
-                                Ok(network) => {
-                                    let now = Instant::now();
-                                    if let Some((previous, previous_at)) = previous_network.as_ref() {
-                                        let elapsed = now.duration_since(*previous_at).as_secs_f64().max(0.001);
-                                        let rx = network.received_bytes.saturating_sub(previous.received_bytes);
-                                        let tx = network.transmitted_bytes.saturating_sub(previous.transmitted_bytes);
-                                        let rx_rate = (rx as f64 / elapsed).round() as u64;
-                                        let tx_rate = (tx as f64 / elapsed).round() as u64;
-                                        snapshot.network_rx_rate = format_bytes_per_second(rx_rate);
-                                        snapshot.network_tx_rate = format_bytes_per_second(tx_rate);
-                                        snapshot.network_total_bytes_per_sec = Some(rx_rate.saturating_add(tx_rate));
-                                    }
-                                    previous_network = Some((network, now));
-                                }
-                                Err(error) => {
-                                    snapshot.network_rx_rate = format!("Unavailable · {error}");
-                                    snapshot.network_tx_rate = "Unavailable".to_owned();
-                                    snapshot.network_total_bytes_per_sec = None;
-                                }
-                            }
-                            let gpu_data = read_gpu_snapshots();
-                            snapshot.gpu = if gpu_data.is_empty() {
-                                "No supported GPU sysfs metrics found".to_owned()
-                            } else {
-                                gpu_data
-                                    .iter()
-                                    .map(|gpu| {
-                                        let busy = gpu
-                                            .busy_percent
-                                            .map(|value| format!("{}% busy", value))
-                                            .unwrap_or_else(|| "busy n/a".to_owned());
-                                        let vram = gpu
-                                            .vram_used_bytes
-                                            .zip(gpu.vram_total_bytes)
-                                            .map(|(used, total)| {
-                                                format!(
-                                                    "{:.1}/{:.1} GiB VRAM",
-                                                    used as f64 / 1073741824.0,
-                                                    total as f64 / 1073741824.0
-                                                )
-                                            })
-                                            .unwrap_or_else(|| "VRAM n/a".to_owned());
-                                        let temps = gpu
-                                            .temperatures_millidegrees
-                                            .iter()
-                                            .map(|(label, value)| {
-                                                format!("{label}: {:.1}°C", *value as f64 / 1000.0)
-                                            })
-                                            .collect::<Vec<_>>()
-                                            .join(", ");
-                                        format!(
-                                            "{} · {} · {} · {}",
-                                            gpu.name,
-                                            busy,
-                                            vram,
-                                            if temps.is_empty() {
-                                                "temperature n/a"
-                                            } else {
-                                                &temps
-                                            }
-                                        )
-                                    })
-                                    .collect::<Vec<_>>()
-                                    .join("\n")
-                            };
-                            previous_cpu = Some(host.cpu.clone());
-                            if system_sender.send(snapshot).is_err() {
-                                return;
-                            }
+            let mut previous_cpu = None;
+            let mut previous_network: Option<(NetworkSnapshot, Instant)> = None;
+            let mut local_clock = read_local_clock();
+            let mut local_clock_updated = Instant::now();
+            let mut attention_status = read_attention_status();
+            let mut attention_updated = Instant::now();
+            let mut disk_status = read_disk_snapshot();
+            let mut disk_updated = Instant::now();
+            let mut process_summary = "Sampling processes…".to_owned();
+            let mut process_inventory = Vec::new();
+            let mut process_sample_counter = 0_u8;
+            loop {
+                process_sample_counter = process_sample_counter.wrapping_add(1);
+                if process_sample_counter.is_multiple_of(5) {
+                    match read_processes(20) {
+                        Ok(processes) => {
+                            process_inventory = processes;
+                            process_summary = process_inventory
+                                .iter()
+                                .map(|process| {
+                                    format!(
+                                        "PID {} · {} · {} · UID {} · {}",
+                                        process.pid,
+                                        process.name,
+                                        process
+                                            .resident_kib
+                                            .map(format_kib)
+                                            .unwrap_or_else(|| "RSS n/a".to_owned()),
+                                        process
+                                            .uid
+                                            .map(|value| value.to_string())
+                                            .unwrap_or_else(|| "n/a".to_owned()),
+                                        process.state.as_deref().unwrap_or("state n/a")
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n");
                         }
                         Err(error) => {
                             process_inventory.clear();
@@ -1226,6 +1143,131 @@ impl HyprDesk {
                         }
                     }
                 }
+                match read_host_snapshot() {
+                    Ok(host) => {
+                        let snapshot = system_snapshot_from_host(
+                            &host,
+                            previous_cpu.as_ref(),
+                            process_summary.clone(),
+                            process_inventory.clone(),
+                        );
+                        let mut snapshot = snapshot;
+                        if local_clock_updated.elapsed() >= Duration::from_secs(60) {
+                            local_clock = read_local_clock();
+                            local_clock_updated = Instant::now();
+                        }
+                        snapshot.greeting = local_clock.0.clone();
+                        snapshot.local_date = local_clock.1.clone();
+                        if attention_updated.elapsed() >= Duration::from_secs(300) {
+                            attention_status = read_attention_status();
+                            attention_updated = Instant::now();
+                        }
+                        snapshot.updates_status = attention_status.0.clone();
+                        snapshot.firewall_status = attention_status.1.clone();
+                        if disk_updated.elapsed() >= Duration::from_secs(60) {
+                            disk_status = read_disk_snapshot();
+                            disk_updated = Instant::now();
+                        }
+                        match &disk_status {
+                            Ok(disk) => {
+                                snapshot.disk_percent = format!("{}%", disk.used_percent);
+                                snapshot.disk_used = format_bytes(disk.used_bytes);
+                                snapshot.disk_total = format_bytes(disk.total_bytes);
+                            }
+                            Err(error) => {
+                                snapshot.disk_percent = format!("Unavailable · {error}");
+                                snapshot.disk_used = "Unavailable".to_owned();
+                                snapshot.disk_total = "Unavailable".to_owned();
+                            }
+                        }
+                        snapshot.cpu_temperature = read_cpu_temperature_celsius()
+                            .map(|value| format!("{value:.0}°C"))
+                            .unwrap_or_else(|| {
+                                "Unavailable · no recognized CPU thermal sensor".to_owned()
+                            });
+                        match read_network_snapshot() {
+                            Ok(network) => {
+                                let now = Instant::now();
+                                if let Some((previous, previous_at)) = previous_network.as_ref() {
+                                    let elapsed =
+                                        now.duration_since(*previous_at).as_secs_f64().max(0.001);
+                                    let rx = network
+                                        .received_bytes
+                                        .saturating_sub(previous.received_bytes);
+                                    let tx = network
+                                        .transmitted_bytes
+                                        .saturating_sub(previous.transmitted_bytes);
+                                    let rx_rate = (rx as f64 / elapsed).round() as u64;
+                                    let tx_rate = (tx as f64 / elapsed).round() as u64;
+                                    snapshot.network_rx_rate = format_bytes_per_second(rx_rate);
+                                    snapshot.network_tx_rate = format_bytes_per_second(tx_rate);
+                                    snapshot.network_total_bytes_per_sec =
+                                        Some(rx_rate.saturating_add(tx_rate));
+                                }
+                                previous_network = Some((network, now));
+                            }
+                            Err(error) => {
+                                snapshot.network_rx_rate = format!("Unavailable · {error}");
+                                snapshot.network_tx_rate = "Unavailable".to_owned();
+                                snapshot.network_total_bytes_per_sec = None;
+                            }
+                        }
+                        let gpu_data = read_gpu_snapshots();
+                        snapshot.gpu = if gpu_data.is_empty() {
+                            "No supported GPU sysfs metrics found".to_owned()
+                        } else {
+                            gpu_data
+                                .iter()
+                                .map(|gpu| {
+                                    let busy = gpu
+                                        .busy_percent
+                                        .map(|value| format!("{}% busy", value))
+                                        .unwrap_or_else(|| "busy n/a".to_owned());
+                                    let vram = gpu
+                                        .vram_used_bytes
+                                        .zip(gpu.vram_total_bytes)
+                                        .map(|(used, total)| {
+                                            format!(
+                                                "{:.1}/{:.1} GiB VRAM",
+                                                used as f64 / 1073741824.0,
+                                                total as f64 / 1073741824.0
+                                            )
+                                        })
+                                        .unwrap_or_else(|| "VRAM n/a".to_owned());
+                                    let temps = gpu
+                                        .temperatures_millidegrees
+                                        .iter()
+                                        .map(|(label, value)| {
+                                            format!("{label}: {:.1}°C", *value as f64 / 1000.0)
+                                        })
+                                        .collect::<Vec<_>>()
+                                        .join(", ");
+                                    format!(
+                                        "{} · {} · {} · {}",
+                                        gpu.name,
+                                        busy,
+                                        vram,
+                                        if temps.is_empty() {
+                                            "temperature n/a"
+                                        } else {
+                                            &temps
+                                        }
+                                    )
+                                })
+                                .collect::<Vec<_>>()
+                                .join("\n")
+                        };
+                        previous_cpu = Some(host.cpu.clone());
+                        if system_sender.send(snapshot).is_err() {
+                            return;
+                        }
+                    }
+                    Err(error) => {
+                        process_inventory.clear();
+                        process_summary = format!("Process inventory unavailable: {error}");
+                    }
+                }
+            }
         });
 
         let system_ui_task = cx.spawn(async move |this, cx| {
@@ -2844,10 +2886,7 @@ impl HyprDesk {
                                 .collect::<Vec<_>>()
                                 .join("\n")
                         };
-                        view.wifi_profiles = profiles
-                            .as_ref()
-                            .cloned()
-                            .unwrap_or_default();
+                        view.wifi_profiles = profiles.as_ref().cloned().unwrap_or_default();
                         view.wifi_first_profile = view
                             .wifi_profiles
                             .iter()
@@ -4975,8 +5014,7 @@ fn list_config_backups() -> Vec<(String, PathBuf)> {
                 }
                 let path = file.path();
                 let name = path.file_name()?.to_str()?.to_owned();
-                (name.starts_with(&prefix) && name.contains(".backup-"))
-                    .then_some((name, path))
+                (name.starts_with(&prefix) && name.contains(".backup-")).then_some((name, path))
             }));
         }
     }

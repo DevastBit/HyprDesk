@@ -13,6 +13,7 @@
 - [x] Keep Wi-Fi scan list and NetworkManager interface state in separate UI fields after profile activation/deactivation.
 - [x] Add NetworkManager terse-output parser regressions for escaped SSID colons, empty fields, literal escaped backslashes and delimiter handling after the expected field count.
 - [x] Extract Noctalia DND output parser and cover enabled/disabled aliases, whitespace trimming and invalid/empty provider responses.
+- [x] Noctalia theme-mode and DND setters now reject successful commands whose authoritative read-back differs from the requested state (Auto mode is verified as a valid resolved mode).
 - [x] Extract brightness snapshot parsing and test percent math, zero maximum, out-of-range values and malformed numeric output.
 - [x] Fix literal backslash-n output in Bluetooth/audio inventories and add multiline-render regression test.
 - [x] Fix README literal `\\n` in project status and document the declared Rust 1.100 MSRV.

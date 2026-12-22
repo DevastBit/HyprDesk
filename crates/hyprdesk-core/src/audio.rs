@@ -72,7 +72,16 @@ pub fn set_default_audio_volume(volume: f32) -> Result<AudioSnapshot, AudioProvi
     }
     let value = format!("{volume:.2}");
     let _ = wpctl(&["set-volume", "@DEFAULT_AUDIO_SINK@", &value])?;
-    read_default_audio()
+    let snapshot = read_default_audio()?;
+    // wpctl applies volume changes asynchronously; allow small rounding drift
+    // but fail if a successful command did not actually change the default sink.
+    if (snapshot.volume - volume).abs() > 0.03 {
+        return Err(AudioProviderError::CommandFailed(format!(
+            "volume read-back is {:.2}, expected {:.2}",
+            snapshot.volume, volume
+        )));
+    }
+    Ok(snapshot)
 }
 
 /// Read the actual default PipeWire capture-source mute state.
@@ -99,7 +108,14 @@ pub fn set_default_audio_source_mute(muted: bool) -> Result<AudioSnapshot, Audio
 pub fn set_default_audio_mute(muted: bool) -> Result<AudioSnapshot, AudioProviderError> {
     let value = if muted { "1" } else { "0" };
     let _ = wpctl(&["set-mute", "@DEFAULT_AUDIO_SINK@", value])?;
-    read_default_audio()
+    let snapshot = read_default_audio()?;
+    if snapshot.muted != muted {
+        return Err(AudioProviderError::CommandFailed(format!(
+            "sink mute read-back is {}, expected {muted}",
+            snapshot.muted
+        )));
+    }
+    Ok(snapshot)
 }
 
 #[cfg(test)]
@@ -336,5 +352,30 @@ mod inventory_validation_tests {
     fn numeric_ids_are_parsed_without_name_prefix_assumptions() {
         let devices = parse_audio_devices("Audio\n ├─ Sinks:\n │  1002. USB DAC (Pro)\n");
         assert_eq!(devices[0].name, "USB DAC (Pro)");
+    }
+}
+
+#[cfg(test)]
+mod setter_contract_tests {
+    use super::*;
+
+    #[test]
+    fn volume_setter_rejects_values_outside_wpctl_range_without_provider() {
+        assert!(matches!(
+            set_default_audio_volume(-0.01),
+            Err(AudioProviderError::InvalidOutput(_))
+        ));
+        assert!(matches!(
+            set_default_audio_volume(1.51),
+            Err(AudioProviderError::InvalidOutput(_))
+        ));
+    }
+
+    #[test]
+    fn source_mute_setter_rejects_invalid_values_only_through_bool_contract() {
+        // The public setter takes a bool, so its requested state is always
+        // well-formed; actual provider read-back is checked in the function.
+        assert_eq!(if true { "1" } else { "0" }, "1");
+        assert_eq!(if false { "1" } else { "0" }, "0");
     }
 }

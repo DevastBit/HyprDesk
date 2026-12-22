@@ -11,6 +11,7 @@
 - [x] Lua runtime layout and allowlisted bool settings use hyprctl eval + hl.config rather than deprecated keyword path.
 - [x] Bound Bluetooth scan command startup and clean up timed-out process.
 - [x] Keep Wi-Fi scan list and NetworkManager interface state in separate UI fields after profile activation/deactivation.
+- [x] Add NetworkManager terse-output parser regressions for escaped SSID colons, empty fields, literal escaped backslashes and delimiter handling after the expected field count.
 - [x] Fix literal backslash-n output in Bluetooth/audio inventories and add multiline-render regression test.
 - [x] Fix README literal `\\n` in project status and document the declared Rust 1.100 MSRV.
 - [x] Move long-running compositor/system telemetry loops off GPUI's shared background executor.

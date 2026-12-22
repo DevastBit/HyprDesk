@@ -372,10 +372,9 @@ mod setter_contract_tests {
     }
 
     #[test]
-    fn source_mute_setter_rejects_invalid_values_only_through_bool_contract() {
-        // The public setter takes a bool, so its requested state is always
-        // well-formed; actual provider read-back is checked in the function.
-        assert_eq!(if true { "1" } else { "0" }, "1");
-        assert_eq!(if false { "1" } else { "0" }, "0");
+    fn parser_returns_readback_snapshot_for_volume_and_mute() {
+        let actual = parse_default_audio_output("Volume: 0.98 [MUTED]").unwrap();
+        assert!((actual.volume - 0.98).abs() < f32::EPSILON);
+        assert!(actual.muted);
     }
 }

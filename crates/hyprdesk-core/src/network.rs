@@ -148,7 +148,7 @@ mod tests {
     #[test]
     fn nmcli_parser_preserves_empty_fields_and_colons_in_final_field() {
         assert_eq!(
-            split_nmcli_fields("Cafe\\:East:73:WPA2:Enterprise", 4),
+            split_nmcli_fields("Cafe\\:East:73:WPA2:Enterprise", 3),
             vec!["Cafe:East", "73", "WPA2:Enterprise"]
         );
         assert_eq!(split_nmcli_fields("::0:", 4), vec!["", "", "0", ""]);

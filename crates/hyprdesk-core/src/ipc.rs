@@ -267,7 +267,18 @@ pub fn set_runtime_bool_option(option: &str, enabled: bool) -> Result<serde_json
             stderr
         }));
     }
-    ipc.hyprctl_json(&format!("getoption {option}"))
+    let actual: serde_json::Value = ipc.hyprctl_json(&format!("getoption {option}"))?;
+    let Some(actual_enabled) = actual.get("set").and_then(serde_json::Value::as_bool) else {
+        return Err(IpcError::Command(format!(
+            "Hyprland getoption {option} returned no boolean set value"
+        )));
+    };
+    if actual_enabled != enabled {
+        return Err(IpcError::Command(format!(
+            "runtime option {option} read-back is {actual_enabled}, expected {enabled}"
+        )));
+    }
+    Ok(actual)
 }
 
 /// Switch to a numbered workspace in the active Hyprland session.

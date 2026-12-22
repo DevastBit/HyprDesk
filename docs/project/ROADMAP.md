@@ -42,12 +42,15 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 
 - [ ] GPUI-only Control Center overview and module catalog, grouped like macOS Ventura Figure C.
 - [ ] Wi-Fi tile and dedicated network settings panel inspired by UTokyo macOS Wi-Fi Step 1, with real NetworkManager state/actions and secure system fallback.
-- [x] Bluetooth adapter state/power, paired-device connect/disconnect, known/discovered device inventory, and discovery start/stop through BlueZ with address validation.\n- [ ] Dynamic device picker, pairing workflow, forget action, and stronger command/read-back verification across BlueZ versions.
+- [x] Bluetooth adapter state/power, paired-device connect/disconnect, known/discovered device inventory, and discovery start/stop through BlueZ with address validation.
+- [ ] Dynamic device picker, pairing workflow, forget action, and stronger command/read-back verification across BlueZ versions.
 - [x] Initial real Wi-Fi radio/scan/device status and radio enable/disable through NetworkManager, with Control Center refresh and read-back.
-- [x] Real BlueZ adapter power/status/paired-device query and power controls in Control Center.\n- [x] Core API for validated BlueZ paired-device connect/disconnect, with hardware-address validation and argv-safe command execution; Control Center per-device actions remain to be wired.
+- [x] Real BlueZ adapter power/status/paired-device query and power controls in Control Center.
+- [x] Core API for validated BlueZ paired-device connect/disconnect, with hardware-address validation and argv-safe command execution; Control Center per-device actions remain to be wired.
 - [x] PipeWire default sink volume/mute query and controls in Control Center.
 - [x] MPRIS Now Playing metadata/status and play-pause/next/previous controls in Control Center.
-- [x] Saved NetworkManager profile inventory and first-profile activation/deactivation actions; activation uses NetworkManager's configured secret agent and reports provider errors.\n- [ ] Credential-safe network editor, profile chooser, and complete Ethernet/VPN/Proxy/DNS controls.
+- [x] Saved NetworkManager profile inventory and first-profile activation/deactivation actions; activation uses NetworkManager's configured secret agent and reports provider errors.
+- [ ] Credential-safe network editor, profile chooser, and complete Ethernet/VPN/Proxy/DNS controls.
 - [ ] Focus/DND, Display, advanced Sound device routing, Battery policy and VPN integrations through detected Linux providers.
 - [ ] Honest support map for AirDrop, Stage Manager, Screen Mirroring, True Tone, Siri, Time Machine and other Apple-only functions; Linux equivalents must be clearly named and backed by real capabilities.
 - [ ] Other Modules: Accessibility Shortcuts, Hearing, Fast User Switching and Keyboard Brightness, with device/service capability detection.
@@ -72,9 +75,12 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
 ## Later phases
 
 - [ ] Theme Studio advanced palette editor.
-- [x] Keybinds page reads current config path, inventories simple hyprlang bind directives, flags repeated key chords as possible conflicts and displays live `hyprctl configerrors` diagnostics; explicitly read-only and incomplete for Lua.\n- [ ] Keybind Studio with Lua/hyprlang parser, conflict detection, preview and guarded apply/rollback.
-- [x] Window Studio shows live Hyprland client class/title/workspace/address inventory and can focus or close the first listed client by validated address.\n- [ ] Per-window action list, full window rules editor, preview and safe apply/rollback.
-- [x] Workspace Studio has live workspace/monitor counts, ID/name/monitor/window inventory and direct switching controls for workspaces 1–5.\n- [ ] Workspace creation, dynamic workspace actions, Layout Studio and HyprDesk Workspace Focus presets.
+- [x] Keybinds page reads current config path, inventories simple hyprlang bind directives, flags repeated key chords as possible conflicts and displays live `hyprctl configerrors` diagnostics; explicitly read-only and incomplete for Lua.
+- [ ] Keybind Studio with Lua/hyprlang parser, conflict detection, preview and guarded apply/rollback.
+- [x] Window Studio shows live Hyprland client class/title/workspace/address inventory and can focus or close the first listed client by validated address.
+- [ ] Per-window action list, full window rules editor, preview and safe apply/rollback.
+- [x] Workspace Studio has live workspace/monitor counts, ID/name/monitor/window inventory and direct switching controls for workspaces 1–5.
+- [ ] Workspace creation, dynamic workspace actions, Layout Studio and HyprDesk Workspace Focus presets.
 - [ ] Animation Studio and Input Studio.
 - [ ] XDG App Launcher.
 - [ ] Activity Center and resource monitoring.
@@ -82,6 +88,7 @@ Detailed checklist: [CONTROL_CENTER_APPEARANCE_TASKS.md](CONTROL_CENTER_APPEARAN
   - [x] CPU delta math and live procfs/process-bound tests.
   - [x] CPU usage delta calculation rejects zero/regressing samples rather than reporting fabricated percentages.
   - [x] Background 1-second polling and GPUI Activity Center cards for CPU load, RAM, swap, uptime, battery/UPS; top 8 resident processes sampled every 5 seconds (CI and live desktop validation pending).
-  - [x] Add AMD DRM sysfs GPU busy percentage, VRAM used/total and hwmon temperature telemetry with unsupported metrics explicitly absent; Activity Center displays the available snapshot.\n- [ ] Add interactive sortable process table, multi-vendor GPU providers, sensor labels (edge/hotspot/memory junction/fan) and target hardware validation.
+  - [x] Add AMD DRM sysfs GPU busy percentage, VRAM used/total and hwmon temperature telemetry with unsupported metrics explicitly absent; Activity Center displays the available snapshot.
+- [ ] Add interactive sortable process table, multi-vendor GPU providers, sensor labels (edge/hotspot/memory junction/fan) and target hardware validation.
   - [ ] Verify build, unit tests and runtime behavior on Arch + Hyprland.
 - [ ] Profiles, backups and restore UI.

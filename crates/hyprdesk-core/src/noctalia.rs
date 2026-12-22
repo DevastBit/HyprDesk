@@ -47,13 +47,27 @@ fn noctalia(args: &[&str]) -> Result<String, NoctaliaProviderError> {
 }
 
 /// Read Noctalia's currently resolved mode and active palette through official IPC.
+fn parse_noctalia_theme(mode: &str, palette: &str) -> Result<NoctaliaThemeSnapshot, NoctaliaProviderError> {
+    let mode = mode.trim();
+    let palette = palette.trim();
+    if !matches!(mode, "dark" | "light") {
+        return Err(NoctaliaProviderError::InvalidOutput(mode.to_owned()));
+    }
+    if palette.is_empty() {
+        return Err(NoctaliaProviderError::InvalidOutput(
+            "Noctalia color scheme is empty".to_owned(),
+        ));
+    }
+    Ok(NoctaliaThemeSnapshot {
+        mode: mode.to_owned(),
+        palette: palette.to_owned(),
+    })
+}
+
 pub fn read_noctalia_theme() -> Result<NoctaliaThemeSnapshot, NoctaliaProviderError> {
     let mode = noctalia(&["msg", "theme-mode-get"])?;
-    if !matches!(mode.as_str(), "dark" | "light") {
-        return Err(NoctaliaProviderError::InvalidOutput(mode));
-    }
     let palette = noctalia(&["msg", "color-scheme-get"])?;
-    Ok(NoctaliaThemeSnapshot { mode, palette })
+    parse_noctalia_theme(&mode, &palette)
 }
 
 /// Set Noctalia's global mode by explicit user request, then verify read-back.
@@ -104,6 +118,29 @@ pub fn set_noctalia_dnd(enabled: bool) -> Result<bool, NoctaliaProviderError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn theme_parser_accepts_valid_mode_and_nonempty_palette() {
+        assert_eq!(
+            parse_noctalia_theme(" dark\\n", "  Catppuccin  ").unwrap(),
+            NoctaliaThemeSnapshot {
+                mode: "dark".to_owned(),
+                palette: "Catppuccin".to_owned()
+            }
+        );
+    }
+
+    #[test]
+    fn theme_parser_rejects_unknown_mode_and_empty_palette() {
+        assert!(matches!(
+            parse_noctalia_theme("auto", "Default"),
+            Err(NoctaliaProviderError::InvalidOutput(_))
+        ));
+        assert!(matches!(
+            parse_noctalia_theme("light", " "),
+            Err(NoctaliaProviderError::InvalidOutput(_))
+        ));
+    }
 
     #[test]
     fn dnd_parser_accepts_boolean_words_and_trims_whitespace() {

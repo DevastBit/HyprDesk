@@ -68,4 +68,4 @@ jobs:
       - name: Build optimized application
         run: cargo build --release --workspace --locked
       - name: Verify no GTK dependencies or linkage
-        run: scripts/verify-no-gtk.sh
+        run: bash scripts/verify-no-gtk.sh

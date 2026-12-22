@@ -110,7 +110,7 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
     let device_inventory: Vec<BluetoothDevice> = all_devices
         .lines()
         .filter_map(parse_device_entry)
-        .filter_map(|(address, name)| {
+        .map(|(address, name)| {
             let paired = paired_addresses.contains(&address);
             let info = if paired {
                 bluetoothctl(&["info", &address]).unwrap_or_default()
@@ -123,13 +123,13 @@ pub fn read_bluetooth_snapshot() -> Result<BluetoothSnapshot, BluetoothProviderE
                     .split_once(':')
                     .is_some_and(|(key, value)| key.trim() == "Trusted" && value.trim() == "yes")
             });
-            Some(BluetoothDevice {
+            BluetoothDevice {
                 address,
                 name,
                 paired,
                 connected,
                 trusted,
-            })
+            }
         })
         .collect();
     let known_devices: Vec<String> = device_inventory

@@ -65,3 +65,5 @@ pub use noctalia::{
 
 pub mod time;
 pub use time::{TimeProviderError, TimeSnapshot, read_time_snapshot, set_ntp_enabled};
+
+pub mod overview;

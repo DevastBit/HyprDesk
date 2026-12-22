@@ -436,7 +436,7 @@ pub fn read_cpu_temperature_celsius() -> Option<f32> {
             let Some(label) = label.map(|value| value.trim().to_owned()) else {
                 continue;
             };
-            if !wanted.iter().any(|candidate| label.as_str() == *candidate) {
+            if !wanted.contains(&label.as_str()) {
                 continue;
             }
             let Ok(input) = std::fs::read_to_string(base.join(format!("temp{index}_input"))) else {

@@ -89,3 +89,17 @@ pub fn media_transport(action: &str) -> Result<(), MediaProviderError> {
     let _ = playerctl(&[command])?;
     Ok(())
 }
+
+#[cfg(test)]
+mod transport_validation_tests {
+    use super::*;
+
+    #[test]
+    fn transport_rejects_arbitrary_commands_before_provider_access() {
+        assert!(matches!(
+            media_transport("shell-command"),
+            Err(MediaProviderError::CommandFailed(message))
+                if message == "unsupported transport action"
+        ));
+    }
+}

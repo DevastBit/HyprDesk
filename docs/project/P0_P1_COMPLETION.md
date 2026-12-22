@@ -10,7 +10,7 @@
 | socket2 event-driven Hyprland snapshot refresh | Implemented | Verify no-session, event filtering and reconnect behavior |
 | Former UI dependencies and assets removed | Implemented in source tree | Run repository-wide residual scan |
 | Arch setup, launcher, build scripts and CI updated | Implemented | Run CI and target build |
-| Owner reference-image comparison | Blocked | Reference image is not in repository |
+| Owner reference-image comparison | Reference assets present (`docs/design/reference/home-reference.webp`, `home-reference-1440.webp`) | Visual comparison still requires rendering the GPUI app on target desktop |
 | RAM/startup/GPU measurement | Not measured | Record on target machine |
 
 ## Core source work present
